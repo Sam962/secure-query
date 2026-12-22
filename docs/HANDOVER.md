@@ -58,6 +58,27 @@ Open, all waiting for Sam:
    lines). Git, pytest and ruff ignore it, but it shows up in every search; delete it when
    it is no longer needed.
 
+When the keys are back (load them with `set -a; source .env; set +a`; `C=data/kaggledbqa/runs`):
+
+- **5.7 and 5.8, one pair of runs.** `python -m secure_query.evals.run --suite
+  kaggledbqa-fewshot-docs --repeat 3 --llm-cache $C/cache.jsonl --json $C/p8-off.json`, then
+  the same with `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra` and `--json $C/p8-on.json`. The
+  shared cache replays the first reading in the second run, so only the second reader
+  differs. `python scripts/compare_runs.py $C/p8-off.json $C/p8-on.json` gives 5.7.
+  `p8-off`'s `unstable_answer` row (`second_right`, `either_right`) gives 5.8.
+- **5.9.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
+  SECURE_QUERY_CATALOG_FILE=data/h2h/kaggledbqa/GeoNuclearData/catalog.json
+  SECURE_QUERY_DATABRICKS_SCHEMA=workspace.kaggledbqa_geonucleardata python
+  scripts/databricks_smoke.py`. The schema name is the database name in lower case.
+- **P9.** In `workspace.kaggledbqa_worldsoccerdatabase`, `SELECT PSH FROM football_data
+  ORDER BY PSH LIMIT 1`. The local copy has `PSH` NULL in 119,261 of 179,571 rows and
+  returns the lowest number; a NULL row from the warehouse confirms P9.
+- **Databricks cost.** `scripts/cost_profile.py --h2h data/h2h/kaggledbqa/<DB> --recorded
+  data/h2h/kaggledbqa/<DB>/h2h.json --backend databricks --schema
+  workspace.kaggledbqa_<db>` (it sets `SECURE_QUERY_DATABRICKS_AUTH=shared`). Run commit
+  `57ca2c0` in a worktree for the before numbers. A worktree resolves `data/` inside
+  itself, so link the data in.
+
 A workspace exists since 2026-11-14: Chinook in `workspace.default` and Spider `aan_1`,
 `bakery_1` and `advertising_agencies` each in a schema of that name, each with a Genie
 space. Head-to-head on the three Spider databases, 237 questions (STATUS changelog,
