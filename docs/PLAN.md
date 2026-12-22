@@ -366,7 +366,7 @@ task, in order; the Verify block applies to each.
 - [x] **5.5 One run per distinct query per question.** The two readings share one
   single-flight cache for value lookups and gate runs. Done when outcomes are identical case
   for case and statements per question fall. Files: `planner/sql_plan.py`, tests, STATUS.
-- [ ] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate
+- [x] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate
   run instead of executing the same SQL again in `_finish`. Files: `api/service.py`, tests,
   ARCHITECTURE, STATUS.
 - [ ] **5.7 P8 measured.** Paired comparison of the recorded Spider dev runs with and without

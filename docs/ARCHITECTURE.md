@@ -9,7 +9,7 @@ loads the ask pipeline (`api.service`) but not FastAPI — import
 ## Flow
 
 ```
-question → SQL JSON (LLM, twice) → allowlist validate(catalog) → regenerate AST → execute → trace/audit + signed evidence
+question → SQL JSON (LLM, twice) → allowlist validate(catalog) → regenerate AST → run each reading once, compare → trace/audit + signed evidence
 ```
 
 Default path (ADR 005): the LLM emits SQL; `kernel.sql_validate` parses it,
@@ -29,7 +29,7 @@ flowchart TD
   kernel[4 Kernel allowlist and regenerate]
   gate[5 Gate compares the two answers]
   sign[6 Signed review 15 min]
-  execute[7 Execute regenerated SQL]
+  execute[7 Answer is the gate run of reading 1]
   evidence[8 Evidence]
   refuse[Refusal]
 
@@ -44,6 +44,11 @@ flowchart TD
 One repair: if the kernel rejects the SQL, the planner sends that reason back
 once. A second failure is a refusal. `/ask/review` shows the signed SQL
 (status `confirm`). Execute does not call the model again.
+
+Each distinct query runs once per question: the readings share their value
+lookups and, when they write the same SQL, its run. On `/ask` the answer is the
+run the gate checked, not a second execution; `/ask/execute` runs the reviewed
+SQL.
 
 ## System design
 

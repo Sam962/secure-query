@@ -68,6 +68,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.6: the answer is the run the gate checked.** `ask()` keeps reading
+  1's gate run (same options as the old final run, now with the question hash in its audit
+  row) and `_finish` answers from it instead of running the SQL again. `/ask/execute` and
+  clients without a second reader still execute in `_finish`. Against 5.5: Chinook dev,
+  same outcome 134 of 134, statements 285 → 168 (−41%); Spider dev, same outcome 399 of
+  400 plus the capped sample, 870 → 498 (−43%). **5.5 and 5.6 together, against 5.4:
+  statements per question 4.14 → 1.25 on Chinook dev (−70%) and 4.03 → 1.25 on Spider dev
+  (−69%)**; DuckDB warehouse time per question 38 → 15 ms and 37 → 15 ms. A capped answer
+  with no total order is now the sample the gate compared, where the shown answer used to
+  be a fresh sample. The Databricks saving, where every statement is a round trip, is not
+  measured (the token is rejected).
+
 - **2026-12-22 — PLAN 5.5: each distinct query runs once per question.** The two readings
   share one memo in `plan_sql_question` (`_OncePerQuery`): a value lookup or an answer query
   already run, or running, for this question is not sent again, and a failure is shared the

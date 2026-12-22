@@ -23,7 +23,7 @@ from secure_query.auth import (
     audit_principal_fields,
     catalog_for_principal,
 )
-from secure_query.engine.execute import ExecuteOptions
+from secure_query.engine.execute import ExecuteOptions, ExecutionResult
 from secure_query.engine.runtime import RuntimeConfig, execute_compiled_query
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
@@ -283,6 +283,15 @@ def ask(
     if active_client is None:
         active_client = get_client()
         model_id = _client_model_id(active_client)
+    gate_runs: dict[str, ExecutionResult] = {}
+
+    def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
+        # The gate compares the answers themselves, so it reads as many rows as an answer may
+        # hold, and the run it checked is the answer: _finish does not run the query again.
+        run = execute_compiled_query(reading, config, question=question, principal=principal, options=options)
+        gate_runs[reading.sql_hash] = run
+        return run.rows
+
     planned = plan_sql_question(
         question,
         scoped,
@@ -294,10 +303,7 @@ def ask(
         value_probe=lambda probe: execute_compiled_query(
             probe, config, principal=principal, options=_PROBE_OPTIONS
         ).rows,
-        # The gate compares the answers themselves, so it reads as many rows as an answer may hold.
-        answer_probe=lambda reading: execute_compiled_query(
-            reading, config, principal=principal, options=options
-        ).rows,
+        answer_probe=answer_probe,
         check_client=_second_reader(active_client),
     )
 
@@ -343,6 +349,7 @@ def ask(
         model_id=model_id,
         timer=timer,
         gate_fingerprints=getattr(planned, "gate_fingerprints", ()) or (),
+        executed=gate_runs.get(compiled.sql_hash),
     )
 
 
@@ -421,8 +428,12 @@ def _finish(
     model_id: str | None = None,
     timer: TraceTimer | None = None,
     gate_fingerprints: tuple[str, ...] = (),
+    executed: ExecutionResult | None = None,
 ) -> AskOutcome:
-    """Return the confirm view, or execute and format the answer."""
+    """Return the confirm view, or execute and format the answer.
+
+    `executed` is the run of `compiled` the gate already checked; the answer is that run.
+    """
     cat_hash = catalog_hash(scoped)
     audit_base = {
         **audit_principal_fields(principal),
@@ -473,7 +484,7 @@ def _finish(
             evidence=evidence,
         )
 
-    result = execute_compiled_query(
+    result = executed if executed is not None else execute_compiled_query(
         compiled,
         config,
         plan=plan,
