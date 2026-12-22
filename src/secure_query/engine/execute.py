@@ -111,6 +111,8 @@ def run_with_policy(
     started = time.perf_counter()
     try:
         columns, rows, truncated = runner()
+        # The kernel's own LIMIT cuts the answer before the fetch limit can see more rows.
+        truncated = truncated or (compiled.row_cap is not None and len(rows) >= compiled.row_cap)
         duration_ms = (time.perf_counter() - started) * 1000
         audit = _make_audit(
             status="ok",

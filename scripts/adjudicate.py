@@ -122,6 +122,12 @@ def build_packets(report: Path, blocked: Path | None, split: str = "dev", right:
             ours = con.execute(sql).fetchall()
         finally:
             con.close()
+        system_result = _rows(ours)
+        if len(ours) >= catalog.max_limit:  # what the product shows: the answer says it was cut
+            system_result["note"] = (
+                f"The answer reached the {catalog.max_limit:,}-row limit, so the product marks it "
+                "truncated: the user is told more rows may match."
+            )
         packets.append(
             {
                 "id": c["id"],
@@ -132,7 +138,7 @@ def build_packets(report: Path, blocked: Path | None, split: str = "dev", right:
                 "gold_sql": case.reference_sql,
                 "gold_result": _rows(gold_rows),
                 "system_sql": sql,
-                "system_result": _rows(ours),
+                "system_result": system_result,
             }
         )
     return packets

@@ -260,3 +260,12 @@ Paired, B removes 9 real errors and adds none (exact McNemar p = 0.004). Two of 
 are real errors only through the conservative merge: the developer rated the same answer a
 benchmark fault in October (a reference that compares text; the 10,000-row cap). With those
 two labels, B has 1.
+
+**Re-rated with the row-cap notice (PLAN 8.1, 2026-12-22).** The answer to test_0996 ("authors
+with exactly 1 paper": right SQL, 10,000 of at least 11,633 names) was rated a real error
+because it stopped at the row cap without saying so. Since 8.1 the product marks such an
+answer truncated, so the packet was rebuilt with that fact in it (`*-rowcap-packets.json`;
+both arms ran the same SQL) and rated again. Claude, first: benchmark fault (right query,
+cut and said so). gpt-5.1: real error (the names are not all there).
+Merged real error, as before (`*-rowcap-labels-merged.json`). So the counts stay A 12 and
+B 3. If a cut that is announced counts as no error, they are A 11 and B 2.

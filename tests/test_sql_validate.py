@@ -104,6 +104,9 @@ def test_valid_query_is_regenerated_and_limited() -> None:
     assert ("Genre", "Name") in compiled.columns
     capped = validate_sql("SELECT Name FROM Genre LIMIT 999999", CATALOG)
     assert "LIMIT 1000" in capped.compiled.sql
+    # The kernel remembers a cap it imposed, so an answer that reaches it can say it was cut.
+    assert compiled.compiled.row_cap == capped.compiled.row_cap == CATALOG.max_limit
+    assert validate_sql("SELECT Name FROM Genre LIMIT 5", CATALOG).compiled.row_cap is None
 
 
 def test_nested_and_set_queries_are_expressible() -> None:

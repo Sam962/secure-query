@@ -72,6 +72,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 8.1: an answer cut by the row limit says so.** The engine marked an
+  answer truncated only when its own fetch limit cut it. The kernel's LIMIT (catalog
+  `max_limit`) stops the query first, so an answer cut there said "Rows returned: 1000" and
+  nothing more (Chinook demo: 1,000 of 3,503 tracks). Now the kernel records a LIMIT it
+  imposed (`CompiledQuery.row_cap`) and the engine marks an answer that reaches it truncated:
+  "Rows returned: 1000 (truncated)", and in the audit row. A LIMIT the question asked for is
+  not marked. Adjudication packets now carry the same fact. Re-rated the one rated answer it
+  touches (Spider test_0996, 7.3: right SQL, 10,000 of at least 11,633 names): Claude benchmark
+  fault, gpt-5.1 real error, merged real error. So Spider test 400 stays at 12 real errors
+  (default) and 3 (P8 on); counting an announced cut as no error, 11 and 2. P10's product
+  question (cut, refuse or page through) stays Sam's.
+
 - **2026-12-22 — PLAN 7.5: pull request text for Phase 7.** `main` already had Phase 6 (a
   fast-forward to `c1166bc`), so the text covers 7.1–7.4. Sam opens the pull request.
 

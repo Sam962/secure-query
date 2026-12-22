@@ -76,6 +76,9 @@ class CompiledQuery:
     plan_hash: str
     sql_hash: str
     parameters: list[object]
+    row_cap: int | None = None
+    """The LIMIT the kernel imposed because the query asked for none or a larger one. An
+    answer that reaches it may be cut, and the engine marks it truncated."""
 
 
 def compile(
