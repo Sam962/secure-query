@@ -69,6 +69,15 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.4–5.6 on Databricks.** The stand-in's 146 questions (KaggleDBQA
+  test, eight schemas), replaying the SQL Secure Query wrote on 2026-11-22, on the warehouse
+  with its query result cache off (both versions run the same statements) after one warm-up
+  pass. 5.4 code (commit `57ca2c0`) vs now: same outcome **146 of 146**; statements 664 →
+  192 (**−71%**; lookups 340 → 84, gate runs 216 → 108, final runs 108 → 0), 4.55 → 1.32
+  a question; warehouse time 170 s → 52 s (**−69%**; a question p50 0.77 → 0.25 s, p90
+  2.50 → 0.85 s); the time a question spends outside the model, mean 0.70 → 0.38 s (p90
+  1.40 → 0.86 s). The model's two calls are not in these times.
+
 - **2026-12-22 — PLAN 5.9: the live smoke passes; P9 confirmed on the warehouse.** With
   the replaced token, `scripts/databricks_smoke.py` passed against a workspace for the first
   time (read-only, stand-in schema `kaggledbqa_geonucleardata`, the developer's token as

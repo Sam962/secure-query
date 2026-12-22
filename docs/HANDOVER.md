@@ -29,58 +29,53 @@ adjudicated wrong-rate (PLAN.md, Goal).
     refused 13%.
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
-- Phase 5 so far (2026-12-22): a question now runs about 1.25 warehouse statements instead
-  of about 4.1 (−70% on Chinook dev, −69% on Spider dev, same outcomes; 5.4–5.6). Runs can
+- **Phase 5 is done (2026-12-22).** A question now runs about 1.3 warehouse statements instead
+  of about 4.1–4.6, with the same outcomes: −70% on Chinook dev, −69% on Spider dev and, on
+  the Databricks warehouse, −71% statements and −69% warehouse time on the stand-in's 146
+  questions (5.4–5.6). The live smoke passes and P9 is confirmed on the warehouse (5.9). Runs can
   be compared case by case with an exact test (`scripts/compare_runs.py`) and replayed
   without the model (`--llm-cache`). P8 is now a paired result: wrong 42 → 29 (p = 0.001)
   for right 300 → 281 (p = 0.002) on Spider dev, the same direction and not significant on
   KaggleDBQA (5.7). A disagreement refusal on KaggleDBQA stopped a wrong first reading in 6
   of 7 (5.8). Two findings wait for Sam in the parking lot: P19 (a false disagreement) and
-  P20 (a grader hole that changes no recorded right answer). 5.9 waits for a Databricks
-  token.
-- **The OpenAI key works again (replaced 2026-12-22). The Databricks token does not:** the
-  workspace in `DATABRICKS_HOST` answers HTTP 403 "Invalid access token" to the replaced
-  token, on its REST API too. It is the only Databricks token set and has the usual shape
-  (36 characters, `dapi…`). Most likely it was made in another workspace; a token works
-  only in the workspace that issued it. No Genie run or warehouse smoke can run until then.
+  P20 (a grader hole that changes no recorded right answer).
+- Both keys in `.env` were replaced on 2026-12-22 and work. A Databricks token works only in
+  the workspace that issued it; a token from another workspace answers HTTP 403 "Invalid
+  access token".
 
 Open, all waiting for Sam:
 
-1. A Databricks token issued by the workspace in `DATABRICKS_HOST` (above). For a new
-   workspace, its host and HTTP path too, and the stand-in schemas reloaded with
-   `scripts/kaggledbqa_warehouse.py`. Then the 5.9 smoke and P9 (below).
-2. A real domain for 3.1 (owner, approved catalog, 200+ frozen questions), or a decision to
+1. A real domain for 3.1 (owner, approved catalog, 200+ frozen questions), or a decision to
    restate the bar for the stand-in.
-3. A human adjudication pass, all in `docs/adjudication/`: the 40 wrong-answer packets of
+2. A human adjudication pass, all in `docs/adjudication/`: the 40 wrong-answer packets of
    2026-11-12, the 2 of 2026-11-13 (`*-new2-packets.json`), the head-to-head packets
    (`genie-h2h-spider-*-packets.json`, `genie-h2h-kaggledbqa-*-packets.json`), and the 60
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
    matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors.
-4. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on), P9 (NULL ordering on Databricks), P19 (compare
-   readings that differ only in showing the measure), P20 (check grader ties on the sort
-   keys). P1 and P4 are done.
-5. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
+   different-model second reader on), P9 (NULL ordering on Databricks, confirmed there),
+   P19 (compare readings that differ only in showing the measure), P20 (check grader ties
+   on the sort keys). P1 and P4 are done.
+4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
-6. `data/rewrite/` is an untracked copy of the repository from 2026-10-06 (about 15,000
+5. `data/rewrite/` is an untracked copy of the repository from 2026-10-06 (about 15,000
    lines). Git, pytest and ruff ignore it, but it shows up in every search; delete it when
    it is no longer needed.
 
-When the Databricks token works (load the keys with `set -a; source .env; set +a`):
+Live checks on the stand-in workspace (load the keys with `set -a; source .env; set +a`;
+both ran on 2026-12-22, STATUS):
 
-- **5.9.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
+- **Smoke.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
   SECURE_QUERY_CATALOG_FILE=data/h2h/kaggledbqa/GeoNuclearData/catalog.json
   SECURE_QUERY_DATABRICKS_SCHEMA=workspace.kaggledbqa_geonucleardata python
   scripts/databricks_smoke.py`. The schema name is the database name in lower case.
-- **P9.** In `workspace.kaggledbqa_worldsoccerdatabase`, `SELECT PSH FROM football_data
-  ORDER BY PSH LIMIT 1`. The local copy has `PSH` NULL in 119,261 of 179,571 rows and
-  returns the lowest number; a NULL row from the warehouse confirms P9.
-- **Databricks cost.** `scripts/cost_profile.py --h2h data/h2h/kaggledbqa/<DB> --recorded
-  data/h2h/kaggledbqa/<DB>/h2h.json --backend databricks --schema
-  workspace.kaggledbqa_<db>` (it sets `SECURE_QUERY_DATABRICKS_AUTH=shared`). Run commit
-  `57ca2c0` in a worktree for the before numbers. A worktree resolves `data/` inside
-  itself, so link the data in.
+- **Cost on the warehouse.** `scripts/cost_profile.py --h2h data/h2h/kaggledbqa/<DB>
+  --recorded data/h2h/kaggledbqa/<DB>/h2h.json --backend databricks --schema
+  workspace.kaggledbqa_<db>` (it sets `SECURE_QUERY_DATABRICKS_AUTH=shared`). To compare
+  two versions, run the other one from a worktree (link `data/` in: a worktree resolves it
+  inside itself) and turn the warehouse's result cache off in the session
+  (`use_cached_result=false`), or the second run reads cached results.
 
 A workspace exists since 2026-11-14: Chinook in `workspace.default` and Spider `aan_1`,
 `bakery_1` and `advertising_agencies` each in a schema of that name, each with a Genie
@@ -97,8 +92,8 @@ eight KaggleDBQA databases are `workspace.kaggledbqa_<db>`, each with its own Ge
 (`scripts/kaggledbqa_warehouse.py`).
 
 Built but never run against the real thing: the Docker image (never built), OIDC sign-in
-(no real identity provider), the catalog draft from Unity Catalog, the drift check and
-`scripts/databricks_smoke.py`. Check each one live before relying on it.
+(no real identity provider), the catalog draft from Unity Catalog and the drift check.
+Check each one live before relying on it.
 
 ## Setup (once per machine)
 
