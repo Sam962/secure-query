@@ -27,6 +27,7 @@ from secure_query.planner.sql_values import (
     ValueProbe,
     case_insensitive_like,
     ground_literals,
+    nulls_last,
     show_ranking_measure,
     similar_stored,
     stored_elsewhere,
@@ -283,7 +284,7 @@ def _plan_one_reading(
                 sql = str(data["sql"])
                 validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
                 width = _model_width(sql, catalog.sql_dialect)
-                sql = show_ranking_measure(case_insensitive_like(sql, catalog), catalog)
+                sql = nulls_last(show_ranking_measure(case_insensitive_like(sql, catalog), catalog), catalog)
                 if value_probe is not None:
                     sql = ground_literals(sql, catalog, value_probe, row_filters=row_filters)
             validated = validate_sql(sql, catalog, row_filters=row_filters)

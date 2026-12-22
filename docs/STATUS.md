@@ -70,6 +70,15 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 7.1: NULLs sort last on every engine (P9).** Databricks puts NULLs
+  first in an ascending sort, so "the lowest X" could answer a row with no X. The rewrites of
+  model-written SQL now mark such a sort `NULLS LAST`, the order DuckDB uses in both
+  directions; a query that asks for `NULLS FIRST` keeps it, and certified answers still run
+  as approved. On the warehouse, "the lowest `PSH`" (WorldSoccerDataBase) answered NULL and
+  now 1.03. Nothing changes on DuckDB, where every dev suite runs. The stand-in's 146
+  questions replayed from their recorded SQL: same outcome 146 of 146, same statements; only
+  1 of their 107 queries sorts ascending, on a count, so this set could not show the gain.
+
 - **2026-12-22 — PLAN 6.2: a second reading that shows more columns no longer counts as a
   disagreement (P19).** The gate compared each reading at its own width, so when the second
   reading showed a column the first did not (the ranking measure the first left to the

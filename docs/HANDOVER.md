@@ -60,8 +60,7 @@ Open, all waiting for Sam:
    matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. The
    answers the 6.1 re-grade newly flags in the head-to-heads have no packets yet (STATUS).
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on), P9 (NULL ordering on Databricks, confirmed there).
-   P1, P4, P19 and P20 are done.
+   different-model second reader on). P1, P4, P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
