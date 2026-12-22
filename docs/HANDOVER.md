@@ -13,8 +13,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- `trusted-core` is merged into `main` (PR #17, 2026-11-22). Phase 5 commits since then are
-  on `trusted-core`; no pull request is open. Sam opens and merges them.
+- Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 commits
+  since then are on `trusted-core`; no pull request is open. Sam opens and merges them.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phase 5 (efficiency and
   sharper measurement, approved 2026-12-22) is done. **Phase 6** (two defects Phase 5 found,
