@@ -35,6 +35,9 @@ class PlannerResult:
     blocked: CompiledQuery | None = None
     """A valid query a guard refused. Never executed by the product; the eval harness
     runs it to score whether the guard blocked a right or wrong answer."""
+    second_blocked: CompiledQuery | None = None
+    """On an `unstable_answer` refusal, the second reading's query (None when it had none),
+    scored by the eval harness the same way: was either reading right?"""
     gate_fingerprints: tuple[str, ...] = ()
     """Execution fingerprints from the self-consistency gate."""
     certified_id: str | None = None

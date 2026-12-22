@@ -352,6 +352,12 @@ def _run_accuracy(args: argparse.Namespace) -> int:
                 f"  stopped-wrong={counts.get('blocked_wrong', 0):3}"
                 f"  cost-right={counts.get('blocked_right', 0):3}"
                 f"  false={counts.get('false', 0):3}"
+                + (
+                    f"  second reading right={counts.get('second_right', 0):3}"
+                    f" wrong={counts.get('second_wrong', 0):3}  either right={counts['either_right']:3}"
+                    if "either_right" in counts
+                    else ""
+                )
             )
     print("by tag")
     for tag, counts in stats["by_tag"].items():
@@ -450,6 +456,8 @@ def _case_report(r) -> dict:
         "detail": decisive.detail if decisive else None,
         "blocked": decisive.blocked if decisive else None,
         "blocked_sql": decisive.blocked_sql if decisive else None,
+        "second_blocked": decisive.second_blocked if decisive else None,
+        "second_sql": decisive.second_sql if decisive else None,
         "fingerprint": decisive.fingerprint if decisive else None,
         "outcomes": r.outcomes,
         "samples": r.samples,

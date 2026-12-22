@@ -354,6 +354,7 @@ def _plan_one_reading(
                         refused=True,
                         clarify_code="unstable_answer",
                         blocked=validated.compiled,
+                        second_blocked=second.compiled,
                     )
             return PlannerResult(
                 status="ok",

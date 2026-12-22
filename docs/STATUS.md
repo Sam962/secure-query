@@ -68,6 +68,19 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.8, code: a disagreement keeps both readings.** An `unstable_answer`
+  refusal now carries the second reading's query (`PlannerResult.second_blocked`), and the
+  eval harness scores it like the first: `second_right`, `second_wrong` and `either_right`
+  under `by_refusal_code`, and `second_blocked` / `second_sql` per case in `evals.run
+  --json`. Until a live run, only reading 1 is known. In the recorded dev-side runs (Spider
+  dev P16, KaggleDBQA fewshot and test with docs; each case's last refused repeat, result
+  match, not adjudicated), **reading 1 was right in 23 of 48 disagreements** and wrong in
+  25; Spider test 400 (2026-11-13), 6 right and 10 wrong; the stand-in head-to-head, 7 right,
+  7 wrong and 4 unscored of 18 refused questions. So a refusal on disagreement costs a right
+  answer about half the time. Showing both readings (P6) would offer a right answer in at
+  least 23 of the 48 and at most all of them. How often only the second reading is right
+  needs the live run, which waits for an OpenAI key.
+
 - **2026-12-22 — PLAN 5.7, first half: P8 measured as a paired test.** The recorded Spider
   dev 400 runs of 2026-11-14 (gpt-6-luna, 3 repeats, harness verdicts by result match, not
   adjudicated), with and without `gpt-6.1-terra` as the second reader, compared case by case

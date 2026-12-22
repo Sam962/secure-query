@@ -377,7 +377,8 @@ task, in order; the Verify block applies to each.
   disagreed, how often was each reading right? Bounds the value of showing both readings
   (P6). The refusal records the second reading's SQL so one live run answers it. Files:
   `planner/sql_plan.py`, `planner/result.py`, `evals/accuracy.py`, `evals/run.py`, tests,
-  STATUS.
+  STATUS. The code was done on 2026-12-22 (STATUS); the live run waits for a working OpenAI
+  key.
 - [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
   plus the P9 NULL-ordering check on the warehouse. Files: STATUS.
 

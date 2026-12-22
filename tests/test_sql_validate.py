@@ -319,6 +319,7 @@ def test_sql_path_refuses_when_two_readings_disagree() -> None:
 
     split = plan(invoices)
     assert split.clarify_code == "unstable_answer" and split.blocked is not None
+    assert "Customer" in split.blocked.sql and "Invoice" in split.second_blocked.sql  # both readings kept
     agreed = plan(customers)
     assert agreed.status == "ok"
 
