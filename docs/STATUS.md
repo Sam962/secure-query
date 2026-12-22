@@ -72,6 +72,17 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 8.3: one rating page for a person.** The page of 2026-11-16
+  ([Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), private to its owner) now holds every open blind packet
+  behind the headline numbers, 288 in five sets (Spider head-to-head; the stand-in
+  head-to-head; the 7.2 tie re-grade; every wrong answer of the 7.3 Spider test run; the 8.2
+  stand-in run's new ones), picked from a list that shows how many are rated. Packets show
+  the reference's rows without its LIMIT and the row-limit note where they apply. The first
+  139 keep their ids, so the 2 ratings already saved stay (r002 and r105, Genie's answers,
+  both rated benchmark fault; the model labels were defensible reading and real error). Key:
+  `docs/adjudication/review-desk-key.json`. Checked by running the page's script on a stub
+  page with the new packets.
+
 - **2026-12-22 — PLAN 8.2: the stand-in head-to-head with P8 on.** The stand-in's 146
   questions x3 on Databricks with fresh model replies: today's default (A) and `gpt-6.1-terra`
   as the second reader (B, replaying A's first readings), against Genie's answers of

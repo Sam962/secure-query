@@ -306,3 +306,29 @@ real error, gpt-5.1 benchmark fault): a likelihood computed per ballot, not per 
 (TheHistoryofBaseball_020), and fires with no recorded owner counted as public
 (USWildFires_016). B has neither.
 
+---
+
+# Rating page for a person (PLAN 8.3, 2026-12-22)
+
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 288 blind
+packets in five sets, one per round. A person picks a set, sees the question, the reference
+and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
+and the note on an answer the row limit cut), and rates real error, defensible reading or
+benchmark fault, with an optional note. Ratings save as they go, in the page's `ratings`
+collection, keyed by page id.
+
+| Set | Page ids | Packets |
+|---|---|---|
+| Spider head-to-head, 2026-11-16 | r001–r139 (as before) | 139 |
+| Stand-in head-to-head, 2026-11-22 | k001–k075 | 75 |
+| Head-to-head ties, re-graded 2026-12-22 (7.2) | g001–g019 | 19 |
+| Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
+| Stand-in, P8 run, 2026-12-22 (8.2: newly rated answers) | s001–s011 | 11 |
+
+`review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
+and SQL hash); keep it and the source keys from the person rating. To use the ratings, an
+agent reads the collection with the claude-artifacts tools (`db_list`, collection `ratings`)
+and maps ids with the key. Saved so far: 2, both in the first set (r002, r105, Genie's
+answers, both benchmark faults; Claude's evidence-checked labels were defensible reading and
+real error).
+

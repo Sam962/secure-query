@@ -456,9 +456,9 @@ his: P5, P6, a domain, a person's ratings, merging.
   answers rated as in 7.2; both arms against Genie's recorded answers. Done when STATUS gives
   real errors and acceptable answers for both arms against Genie's, paired. Done 2026-12-22
   (STATUS).
-- [ ] **8.3 A rating page for a person.** The open blind packets (stand-in, 7.2, 7.3) on one
+- [x] **8.3 A rating page for a person.** The open blind packets (stand-in, 7.2, 7.3) on one
   private page that saves the person's labels to a file. Done when published and HANDOVER
-  links it.
+  links it. Done 2026-12-22 (STATUS).
 - [ ] **8.4 Pull request text** for Phase 8, as in 7.5.
 
 ## Parking lot (needs Sam's decision; do not start)
