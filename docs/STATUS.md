@@ -72,6 +72,50 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 8.4: pull request text for Phase 8; Phase 8 done.** Phase 7 reached
+  `main` by pull request #18. The text for 8.1–8.3 is ready for Sam to open (HANDOVER: Sam
+  opens and merges).
+
+- **2026-12-22 — PLAN 8.3: one rating page for a person.** The page of 2026-11-16
+  ([Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), private to its owner) now holds every open blind packet
+  behind the headline numbers, 288 in five sets (Spider head-to-head; the stand-in
+  head-to-head; the 7.2 tie re-grade; every wrong answer of the 7.3 Spider test run; the 8.2
+  stand-in run's new ones), picked from a list that shows how many are rated. Packets show
+  the reference's rows without its LIMIT and the row-limit note where they apply. The first
+  139 keep their ids, so the 2 ratings already saved stay (r002 and r105, Genie's answers,
+  both rated benchmark fault; the model labels were defensible reading and real error). Key:
+  `docs/adjudication/review-desk-key.json`. Checked by running the page's script on a stub
+  page with the new packets.
+
+- **2026-12-22 — PLAN 8.2: the stand-in head-to-head with P8 on.** The stand-in's 146
+  questions x3 on Databricks with fresh model replies: today's default (A) and `gpt-6.1-terra`
+  as the second reader (B, replaying A's first readings), against Genie's answers of
+  2026-11-22. A wrong answer reuses a label when it returns the same rows as one labelled
+  before for the same question; 11 new ones rated by Claude and gpt-5.1 (agree 9 of 11,
+  merged as before). Real errors: A 14 (9.6%, 95% 5.8-15.5%), B 6 (4.1%, 1.9-8.7%), Genie 23
+  (15.8%, 10.7-22.5%). Paired, B removes 9 and adds 1 (p = 0.022); right answers 63 -> 59
+  (p = 0.22); refusals 46 -> 60 (p = 0.004). Against Genie's real errors: A 9 only ours, 18
+  only Genie's (p = 0.12, not significant); B 4 and 21 (p = 0.0009). Acceptable answers
+  (right, defensible or benchmark fault): A 86, B 80, Genie 121. Today's default made more
+  real errors than the run of 2026-11-22 (14 vs 10; it answered 100 questions, that run 94).
+  Of the 7 it made on questions that run refused, 5 were refused in some repeats and let
+  through in another: a case counts wrong if any repeat is, so the sampled second reading
+  makes the count move from run to run. B refused those 5 in every repeat. Model ratings,
+  not human. Files: `docs/baselines/standin-gpt6luna-p8-{off,on}-2026-12-22.json`,
+  `docs/adjudication/standin-gpt6luna-p8-2026-12-22-*`.
+
+- **2026-12-22 — PLAN 8.1: an answer cut by the row limit says so.** The engine marked an
+  answer truncated only when its own fetch limit cut it. The kernel's LIMIT (catalog
+  `max_limit`) stops the query first, so an answer cut there said "Rows returned: 1000" and
+  nothing more (Chinook demo: 1,000 of 3,503 tracks). Now the kernel records a LIMIT it
+  imposed (`CompiledQuery.row_cap`) and the engine marks an answer that reaches it truncated:
+  "Rows returned: 1000 (truncated)", and in the audit row. A LIMIT the question asked for is
+  not marked. Adjudication packets now carry the same fact. Re-rated the one rated answer it
+  touches (Spider test_0996, 7.3: right SQL, 10,000 of at least 11,633 names): Claude benchmark
+  fault, gpt-5.1 real error, merged real error. So Spider test 400 stays at 12 real errors
+  (default) and 3 (P8 on); counting an announced cut as no error, 11 and 2. P10's product
+  question (cut, refuse or page through) stays Sam's.
+
 - **2026-12-22 — PLAN 7.5: pull request text for Phase 7.** `main` already had Phase 6 (a
   fast-forward to `c1166bc`), so the text covers 7.1–7.4. Sam opens the pull request.
 

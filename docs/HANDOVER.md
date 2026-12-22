@@ -13,14 +13,18 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- `main` has Phases 5 and 6 (merge commit `02d83f5`, then a fast-forward to `c1166bc`, both
-  2026-12-22). Phase 7 is on `trusted-core`; no pull request is open. Sam opens and merges.
+- `main` has Phases 5 to 7 (Phase 7 by pull request #18, merged 2026-12-22). Phase 8 is on
+  `trusted-core`; no pull request is open. Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
   and 7 (as far as it goes without Sam, after his "go ahead take it as far as it can go")
-  are done (2026-12-22). No PLAN task is open that an agent can do alone.
-- Latest numbers. Models rated all of them; no person has rated any:
+  are done (2026-12-22), and so is 8 (after his second "go ahead take it as far as it can
+  go"). No PLAN task is open that an agent can do alone.
+- Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
+  Spider head-to-head, both benchmark faults; the model had called one a real error), too
+  few to use. Every open packet is on one private rating page, the
+  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; how to read the ratings back: `docs/adjudication/README.md`):
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
   - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22; the
@@ -28,9 +32,12 @@ adjudicated wrong-rate (PLAN.md, Goal).
     McNemar p = 0.024 (with gpt-5.1 alone rating every packet, 7 vs 28). Refused 52 vs 2.
     Per answer given 10.6% vs 16.0%, intervals overlap: much of the lead comes from
     refusing. Genie gives 121 acceptable answers to our 84.
+  - The stand-in again with today's code and fresh model replies (PLAN 8.2, 2026-12-22):
+    real errors 14 by default and 6 with P8 on, against Genie's 23 (paired p = 0.12 and
+    0.0009). Refused 46 and 60; acceptable answers 86 and 80 to Genie's 121.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
-    the re-grade; the intervals overlap. A blind rating page for a person exists.
+    the re-grade; the intervals overlap.
   - Spider test 400 (`gpt-6-luna`, re-run 2026-12-22, PLAN 7.3): 12 real errors (3.0%, 95%
     CI 1.7–5.2%), 77.8% right. With P8 on (`gpt-6.1-terra` as the second reader): 3 (0.75%,
     0.3–2.2%), 75.0% right: one real error short of the 2% bar on 400 questions.
@@ -56,14 +63,15 @@ Open, all waiting for Sam:
 
 1. A real domain for 3.1 (owner, approved catalog, 200+ frozen questions), or a decision to
    restate the bar for the stand-in.
-2. A human adjudication pass, all in `docs/adjudication/`: the 40 wrong-answer packets of
-   2026-11-12, the 2 of 2026-11-13 (`*-new2-packets.json`), the head-to-head packets
-   (`genie-h2h-spider-*-packets.json`, `genie-h2h-kaggledbqa-*-packets.json`), and the 60
-   right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
-   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. Also
-   the 19 packets of the 6.1 re-grade (`genie-h2h-regrade-2026-12-22-packets.json`).
+2. A human adjudication pass. The wrong answers behind today's numbers are on the rating
+   page (8.3): both head-to-heads, the 19 of the 6.1 re-grade, every wrong answer of the
+   7.3 Spider test run (including those that reuse labels from 2026-11-12 and 11-13) and the
+   11 of 8.2. Not on it: the 60 right answers (`*-right60-packets.json`,
+   `*-right-packets.json`), which take another rubric. They matter most: the model raters
+   flag between 1 and 11 of 60 of ours as hidden errors.
 3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
-   confirming run is done and recommends it, 7.3), P5 (masking), P6 (conversation). P1, P4,
+   confirming run on Spider test (7.3) and the stand-in run against Genie (8.2) both
+   recommend it), P5 (masking), P6 (conversation). P1, P4,
    P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older

@@ -438,6 +438,29 @@ ratings, merging.
   and 7) and the command to open it. Sam opens pull requests and merges (HANDOVER). Done
   2026-12-22: `main` already had Phase 6, so the text covers Phase 7.
 
+## Phase 8 — After Sam's second "go ahead take it as far as it can go" (agent, 2026-12-22)
+
+P8's switch stays Sam's call (parking lot); 8.2 measures it against Genie for that call. Also
+his: P5, P6, a domain, a person's ratings, merging.
+
+- [x] **8.1 An answer the row limit cut says so.** `truncated` only fires when the fetch is
+  cut; when the kernel's own LIMIT cuts the answer (a catalog `max_limit` at or below the
+  fetch limit, as in the Chinook demo: 1,000 of 3,503 tracks), the user sees "Rows returned:
+  1000" and nothing more. The kernel records the LIMIT it imposed and the engine marks an
+  answer that reaches it. Then correct P10 and re-rate the one rated answer that assumed a
+  silent cut, by both raters with the fact in the packet. Done when tested and STATUS gives
+  both figures. Files: `kernel/compile.py`, `kernel/sql_validate.py`, `engine/execute.py`,
+  `scripts/adjudicate.py`, tests, `docs/adjudication/`, STATUS. Done 2026-12-22 (STATUS).
+- [x] **8.2 The stand-in head-to-head with P8 on.** Secure Query's 146 questions ×3 on the
+  warehouse with and without `gpt-6.1-terra`, on the same recorded first readings; new wrong
+  answers rated as in 7.2; both arms against Genie's recorded answers. Done when STATUS gives
+  real errors and acceptable answers for both arms against Genie's, paired. Done 2026-12-22
+  (STATUS).
+- [x] **8.3 A rating page for a person.** The open blind packets (stand-in, 7.2, 7.3) on one
+  private page that saves the person's labels to a file. Done when published and HANDOVER
+  links it. Done 2026-12-22 (STATUS).
+- [x] **8.4 Pull request text** for Phase 8, as in 7.5. Done 2026-12-22 (STATUS).
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -475,15 +498,20 @@ ratings, merging.
   (p = 0.69). Part of that cost was P19; with 6.2, right 43 → 40 (p = 0.25), wrong 13 → 11
   (p = 0.69). Confirming run on Spider test 400, adjudicated (7.3, STATUS 2026-12-22): real
   errors 12 → 3 (0.75%, 95% upper bound 2.2%; exact McNemar p = 0.004), right answers 311 →
-  300 (p = 0.027), answer rate 75.0%. Recommended. Left: Sam's call on the answer-rate it
-  costs; to turn it on, set `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
+  300 (p = 0.027), answer rate 75.0%. On the stand-in against Genie (8.2): real errors
+  14 → 6 (p = 0.022), right answers 63 → 59 (p = 0.22), refusals 46 → 60 (p = 0.004); only
+  with P8 on are its real errors clearly below Genie's 23 (p = 0.0009; default p = 0.12).
+  Recommended. Left: Sam's call on the answer rate it costs; to turn it on, set
+  `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
 - **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
   1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
   last on DuckDB). Model-written SQL now sorts NULLs last on every engine.
 - **P10. Row caps in the head-to-head.** Done for Spider suites on 2026-11-15: the suite
   script leaves out an answer over 5,000 rows, an undetermined gold column and a gold LIMIT
   that cuts a tie. Apply the same three rules when the holdout is frozen in 3.4. Still
-  open, a product question: neither system told the user its answer was cut.
+  open, a product question: what an answer bigger than the cap should do (cut it, refuse,
+  or page through it). Since 8.1 Secure Query says when it cut one; before, it said so only
+  when its fetch limit cut it, not the kernel's LIMIT.
 - **P11. Refusals from a missing join.** Done 2026-11-15 for joins whose names agree:
   the catalog draft proposes them (`with_discovered_joins`, STATUS). Left: joins whose names
   do not agree (`bakery_1` `items.item -> goods.id`) stay for the owner's review. On `bakery_1` 31 of 94 questions were refused

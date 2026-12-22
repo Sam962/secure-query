@@ -284,13 +284,15 @@ def validate_sql(
     original_limit = _limit_value(tree)
     if original_limit is not None:
         _break_ties(tree)
-    _enforce_limit(tree, catalog)
+    row_cap = _enforce_limit(tree, catalog)
     # Comments are inert in one statement, but model-written text then never reaches the
     # warehouse's query history or the evidence record.
     out = tree.sql(dialect=catalog.sql_dialect, comments=False)
     digest = hashlib.sha256(out.encode()).hexdigest()
     return ValidatedSql(
-        compiled=CompiledQuery(sql=out, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[]),
+        compiled=CompiledQuery(
+            sql=out, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[], row_cap=row_cap
+        ),
         columns=frozenset(used),
         tables=read_tables,
         filter_strings=strings,
@@ -875,20 +877,23 @@ def _break_ties(tree: exp.Query) -> None:
     tree.set("order", order)
 
 
-def _enforce_limit(tree: exp.Query, catalog: Catalog) -> None:
+def _enforce_limit(tree: exp.Query, catalog: Catalog) -> int | None:
     """Cap the outer LIMIT, and push it into the CTE/subquery a bare projection reads.
 
     `WITH i AS (SELECT * FROM Invoice) SELECT * FROM i LIMIT 10` would otherwise
     materialize every Invoice row on a warehouse that does not inline the CTE.
+    Returns the cap when the kernel imposed it (the query asked for no limit or a larger one).
     """
     value = _limit_value(tree)
     if value is None and not catalog.require_limit:
-        return
+        return None
     cap = min(value or catalog.max_limit, catalog.max_limit)
-    if value is None or value > catalog.max_limit:
+    imposed = value is None or value > catalog.max_limit
+    if imposed:
         tree.set("limit", exp.Limit(expression=exp.Literal.number(cap)))
     source = _projected_source(tree)
     if source is not None:
         inner = _limit_value(source)
         if inner is None or inner > cap:
             source.set("limit", exp.Limit(expression=exp.Literal.number(cap)))
+    return cap if imposed else None

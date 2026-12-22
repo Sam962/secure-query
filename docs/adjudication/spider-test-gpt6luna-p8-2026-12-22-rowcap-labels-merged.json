@@ -1,0 +1,14 @@
+{
+ "test_0996_aan_1": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query adds a LIMIT 10000, so it omits many authors who satisfy the condition and thus does not return all names of authors with exactly one paper as requested."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "rater": "claude-opus-5-5",
+   "reason": "The query is right (authors with exactly one distinct paper). It differs from the reference only by the row limit, and the answer says it was cut, so the user is not misled."
+  }
+ }
+}

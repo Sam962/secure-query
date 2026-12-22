@@ -260,3 +260,75 @@ Paired, B removes 9 real errors and adds none (exact McNemar p = 0.004). Two of 
 are real errors only through the conservative merge: the developer rated the same answer a
 benchmark fault in October (a reference that compares text; the 10,000-row cap). With those
 two labels, B has 1.
+
+**Re-rated with the row-cap notice (PLAN 8.1, 2026-12-22).** The answer to test_0996 ("authors
+with exactly 1 paper": right SQL, 10,000 of at least 11,633 names) was rated a real error
+because it stopped at the row cap without saying so. Since 8.1 the product marks such an
+answer truncated, so the packet was rebuilt with that fact in it (`*-rowcap-packets.json`;
+both arms ran the same SQL) and rated again. Claude, first: benchmark fault (right query,
+cut and said so). gpt-5.1: real error (the names are not all there).
+Merged real error, as before (`*-rowcap-labels-merged.json`). So the counts stay A 12 and
+B 3. If a cut that is announced counts as no error, they are A 11 and B 2.
+
+---
+
+# Stand-in, P8 run (2026-12-22, PLAN 8.2)
+
+Runs: `../baselines/standin-gpt6luna-p8-off-2026-12-22.json` (A, today's default: the second
+reading by `gpt-6-luna` at temperature 0.7) and `-p8-on-2026-12-22.json` (B, `gpt-6.1-terra`
+as the second reader). The stand-in's 146 questions (KaggleDBQA test, eight schemas on
+Databricks), 3 repeats, fresh model replies. B replays A's recorded first readings, so only
+the second reader differs. Genie: its recorded answers of 2026-11-22 with their labels (that
+round and the 7.2 re-grade).
+
+- **Cases:** the wrong answers of both arms (A 37, B 27). An answer that returns the same rows
+  on the warehouse as an answer labelled before for the same question, by either system,
+  reuses that label (`standin-gpt6luna-p8-2026-12-22-labels-by-arm.json` names each label's
+  source). The other 11 (`*-packets.json`, key `*-packets.key.json`) were rated by Claude
+  (`claude-opus-5-5`, first) and gpt-5.1 at medium reasoning: they agree on 9 of 11, error vs
+  not, merged as before (`*-labels-merged.json` holds both raters' labels).
+- Labels reused from 2026-11-22 had one rater (gpt-5); Genie's come from the same rounds. A
+  new answer of ours meets the two-rater merge, which calls more real errors.
+- **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| A, default | 63 | 46 | 14 (9.6%) | 5.8–15.5% | 86 |
+| B, P8 on | 59 | 60 | 6 (4.1%) | 1.9–8.7% | 80 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Paired: B removes 9 of A's real errors and adds 1, a question A refused (exact McNemar
+p = 0.022); right answers 63 → 59 (5 lost, 1 gained, p = 0.22); refusals 46 → 60
+(p = 0.004). Against Genie's real errors: A has 9 that Genie does not, Genie 18 that A does
+not, 5 both (p = 0.12); B 4, 21 and 2 (p = 0.0009). Genie gives more acceptable answers
+against both. Two of A's real errors are real errors only through the merge (Claude said
+real error, gpt-5.1 benchmark fault): a likelihood computed per ballot, not per player
+(TheHistoryofBaseball_020), and fires with no recorded owner counted as public
+(USWildFires_016). B has neither.
+
+---
+
+# Rating page for a person (PLAN 8.3, 2026-12-22)
+
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 288 blind
+packets in five sets, one per round. A person picks a set, sees the question, the reference
+and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
+and the note on an answer the row limit cut), and rates real error, defensible reading or
+benchmark fault, with an optional note. Ratings save as they go, in the page's `ratings`
+collection, keyed by page id.
+
+| Set | Page ids | Packets |
+|---|---|---|
+| Spider head-to-head, 2026-11-16 | r001–r139 (as before) | 139 |
+| Stand-in head-to-head, 2026-11-22 | k001–k075 | 75 |
+| Head-to-head ties, re-graded 2026-12-22 (7.2) | g001–g019 | 19 |
+| Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
+| Stand-in, P8 run, 2026-12-22 (8.2: newly rated answers) | s001–s011 | 11 |
+
+`review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
+and SQL hash); keep it and the source keys from the person rating. To use the ratings, an
+agent reads the collection with the claude-artifacts tools (`db_list`, collection `ratings`)
+and maps ids with the key. Saved so far: 2, both in the first set (r002, r105, Genie's
+answers, both benchmark faults; Claude's evidence-checked labels were defensible reading and
+real error).
+

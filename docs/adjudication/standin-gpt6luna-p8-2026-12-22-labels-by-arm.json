@@ -1,0 +1,262 @@
+{
+ "off": {
+  "kaggledbqa_test_GeoNuclearData_014": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_GeoNuclearData_017": {
+   "label": "ambiguous",
+   "source": "rated here (s001)"
+  },
+  "kaggledbqa_test_GeoNuclearData_019": {
+   "label": "real_error",
+   "source": "rated here (s002)"
+  },
+  "kaggledbqa_test_Pesticide_001": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_012": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_014": {
+   "label": "real_error",
+   "source": "rated here (s004)"
+  },
+  "kaggledbqa_test_Pesticide_020": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-12-22 re-grade merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_021": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_025": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_031": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_032": {
+   "label": "benchmark_fault",
+   "source": "rated here (s005)"
+  },
+  "kaggledbqa_test_StudentMathScore_001": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_StudentMathScore_011": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_StudentMathScore_012": {
+   "label": "real_error",
+   "source": "rated here (s007)"
+  },
+  "kaggledbqa_test_StudentMathScore_013": {
+   "label": "real_error",
+   "source": "rated here (s008)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_002": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_003": {
+   "label": "benchmark_fault",
+   "source": "rated here (s009)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_004": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_009": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_011": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_020": {
+   "label": "real_error",
+   "source": "rated here (s010)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_021": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-12-22 re-grade merged (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_026": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_002": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_005": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_007": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_009": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_011": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_016": {
+   "label": "real_error",
+   "source": "rated here (s011)"
+  },
+  "kaggledbqa_test_USWildFires_022": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_007": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_019": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_021": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_001": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_007": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_009": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_010": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  }
+ },
+ "on": {
+  "kaggledbqa_test_GeoNuclearData_014": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_GeoNuclearData_017": {
+   "label": "ambiguous",
+   "source": "rated here (s003)"
+  },
+  "kaggledbqa_test_Pesticide_001": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_012": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_014": {
+   "label": "real_error",
+   "source": "rated here (s004)"
+  },
+  "kaggledbqa_test_Pesticide_020": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-12-22 re-grade merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_021": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_022": {
+   "label": "ambiguous",
+   "source": "rated here (s006)"
+  },
+  "kaggledbqa_test_Pesticide_025": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_031": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_032": {
+   "label": "benchmark_fault",
+   "source": "rated here (s005)"
+  },
+  "kaggledbqa_test_StudentMathScore_012": {
+   "label": "real_error",
+   "source": "rated here (s007)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_002": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_010": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-12-22 re-grade merged (secure_query)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_011": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_012": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_021": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-12-22 re-grade merged (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_026": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_002": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_005": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_007": {
+   "label": "ambiguous",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_009": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_011": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_022": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_019": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_021": {
+   "label": "real_error",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_009": {
+   "label": "benchmark_fault",
+   "source": "reused, same rows: 2026-11-22 gpt-5 (genie)"
+  }
+ }
+}

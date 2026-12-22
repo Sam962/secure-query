@@ -43,6 +43,19 @@ def tiny_db(tmp_path: Path) -> Path:
     return path
 
 
+def test_answer_cut_by_the_kernel_limit_is_marked_truncated(tiny_db: Path) -> None:
+    """The kernel's LIMIT stops the query before the fetch limit can see more rows."""
+    from secure_query.kernel.sql_validate import validate_sql
+
+    catalog = sample_catalog().model_copy(update={"max_limit": 2})
+    cut = execute_duckdb(validate_sql("SELECT InvoiceId FROM Invoice", catalog).compiled, tiny_db)
+    assert len(cut.rows) == 2 and cut.truncated and cut.audit.truncated
+    asked = execute_duckdb(validate_sql("SELECT InvoiceId FROM Invoice LIMIT 2", catalog).compiled, tiny_db)
+    assert len(asked.rows) == 2 and not asked.truncated  # the question asked for two
+    one = validate_sql("SELECT InvoiceId FROM Invoice WHERE InvoiceId = 1", catalog).compiled
+    assert not execute_duckdb(one, tiny_db).truncated
+
+
 def test_execute_ok_and_audit_file(tiny_db: Path, tmp_path: Path) -> None:
     catalog = sample_catalog()
     plan = (
