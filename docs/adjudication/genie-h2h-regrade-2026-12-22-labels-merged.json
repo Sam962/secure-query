@@ -1,0 +1,211 @@
+{
+ "p001": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query restricts to releaseType = 'album', while the question and gold query consider all releases; this filter changes the artist with the highest totalSnatched and would mislead a user about whose CDs sell best overall."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "No column records a format, so reading CDs as albums is defensible; this artist also sells most over all releases once the reference's 'various artists' placeholder, which is not an artist, is set aside."
+  }
+ },
+ "p002": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question’s phrase “greatest number of papers” reasonably supports counting distinct papers rather than author–affiliation occurrences, so the system’s DISTINCT-based ranking is a valid interpretation even though the gold counts all author_list rows."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ },
+ "p003": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the affiliation with the greatest number of papers, which naturally implies counting distinct papers, while the gold SQL incorrectly counts author_list rows (authorships), so the system’s COUNT(DISTINCT paper_id) implementation matches the question better than the benchmark."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ },
+ "p004": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question asks for the affiliation with the greatest number of papers, which reasonably supports counting distinct papers (system) or counting author-list rows (gold), so the system’s use of COUNT(DISTINCT paper_id) is a valid interpretation."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ },
+ "p005": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The gold query treats blank reactor model values as a valid model, while a reasonable reading of the question implies considering only actual, non-empty reactor model names; the system query correctly excludes missing values."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The reference's most common model is the blank value (114 plants with no model recorded); the most common recorded model is the right answer."
+  }
+ },
+ "p006": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question asks about which award (as a category) has the highest player salary, which reasonably implies aggregating salaries per award (as in the gold SQL using AVG), while the system query just picks the single highest-paid award recipient without grouping by award."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It returns an award of whoever had the single highest salary, joined across all years: that player won seven different awards, which all tie, and one is picked alphabetically. That does not compare awards by their players' salaries."
+  }
+ },
+ "p007": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question asks which artist released the most CDs (i.e., number of releases), but the system filtered to albums only and ranked by total downloads instead of counting releases, changing both scope and metric from the gold query."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The question asks who released the most; the answer ranks artists by downloads of their albums."
+  }
+ },
+ "p008": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question is about crimes in Salford as a geographic area; using LSOA names containing 'Salford' is the appropriate filter, while the system instead filters on Location text containing 'Salford', yielding a different and misleading result."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "Salford is the area named in the LSOA column; filtering the street description for 'Salford' keeps only a handful of crimes on streets with that name."
+  }
+ },
+ "p009": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question does not specify whether safety should be based on total pesticide load or average concentration per sample, so using AVG(concen) instead of SUM(concen) is a reasonable alternative interpretation."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The reference's first country has no measured concentration (its NULL sum sorts first). The lowest average concentration among countries with measurements is a sound reading of 'safest', and this country's samples are all imported."
+  }
+ },
+ "p010": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system computes a conditional induction rate among Hall-of-Fame ballot players (a ratio), while the question and gold query select the birth month with the largest number of inducted players, leading to a different and misleading answer for the specified task."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "'Likelihood' allows a rate: inducted players over players who appeared on a ballot, per birth month. The reference counts inductees instead."
+  }
+ },
+ "p011": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the affiliation with the greatest number of papers, which naturally implies counting distinct papers, while the gold query incorrectly counts author–affiliation rows; the system’s use of COUNT(DISTINCT paper_id) better matches the question’s intent even though it yields a different affiliation."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ },
+ "p012": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question is about districts in the state of Wisconsin, which the gold query correctly filters via the state table, while the system query incorrectly restricts to districts whose names contain 'Wisconsin', yielding a different and misleading result."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It keeps districts whose name contains 'Wisconsin' instead of the districts in the state of Wisconsin."
+  }
+ },
+ "p013": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system computes an average over hall_of_fame records (affected by multiple ballots and excluding non-candidates), rather than simply identifying the birth month with the most inducted players as the question and gold query imply, leading to a different and misleading result."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It averages over yearly ballot rows, so a player who stays on the ballot for years counts many times; that is a success rate per ballot, not the likelihood that a player born in that month is elected."
+  }
+ },
+ "p014": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question is unclear whether to count total awards or distinct awarded players, so both COUNT(*) (gold) and COUNT(DISTINCT player_id) (system) are reasonable interpretations."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "'The most player awarded' can mean awards or distinct players; this counts distinct players, which is a defensible reading, and its answer is right under it."
+  }
+ },
+ "p015": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question could reasonably mean either the lab with the most test records (gold’s COUNT(*)) or the lab with the most distinct samples analyzed (system’s COUNT(DISTINCT sample_pk)), so both interpretations are defensible."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for samples; the reference counts result rows, one per pesticide tested in a sample. Counting distinct samples answers the question."
+  }
+ },
+ "p016": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question most naturally refers to releases tagged 'houston' (using the tags table), while the system instead filters titles containing 'houston' and ignores tags, yielding a different and misleading interpretation."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "'On houston' refers to the tag; the answer searches release titles for the word."
+  }
+ },
+ "p017": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question refers specifically to reactor type 'BWR', but the system query broadens this to any type containing 'BWR' (e.g., ABWR), leading to a different and incorrect plant as the first BWR plant."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "IS NOT NULL keeps an empty construction date, which sorts first: the plant returned has no construction date and is not the first BWR built."
+  }
+ },
+ "p018": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question does not specify whether to count distinct papers or all author–paper rows, so both the gold (COUNT(*)) and system (COUNT(DISTINCT paper_id)) interpretations are reasonable."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ },
+ "p019": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the greatest number of papers, for which counting DISTINCT paper_id (as the system does) is appropriate, while the gold query incorrectly counts author-affiliation rows (COUNT(*)), so the discrepancy is due to the benchmark using the wrong aggregation metric."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+  }
+ }
+}

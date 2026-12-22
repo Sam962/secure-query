@@ -70,6 +70,20 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 7.2: the head-to-head answers the 6.1 re-grade newly flagged, rated.**
+  16 answers, 19 blind packets (three Genie cases answered two ways), in
+  `docs/adjudication/genie-h2h-regrade-2026-12-22-*` (method in its README). gpt-5-2025-08-07
+  is retired; `gpt-5.1-2025-11-13` at medium reasoning replaces it (it agrees with gpt-5 on 61
+  of gpt-5's 75 stand-in packets, error vs not) and Claude is the second rater, not blind;
+  real_error if either says so. Models only; no person has rated these. New real errors: ours
+  1 of 4, Genie's 7 of 12. **Stand-in head-to-head, real errors of 146: ours 10 (6.8%, 95%
+  3.8–12.1%), Genie 23 (15.8%, 10.7–22.5%)**; paired by question, only ours 8, only Genie's
+  21, both 2: exact McNemar p = 0.024. With gpt-5.1 alone rating all 94 packets: 7 vs 28 (p =
+  0.0002). Per answer given, 10 of 94 (10.6%, 5.9–18.5%) vs 23 of 144 (16.0%, 10.9–22.8%):
+  the intervals overlap, so much of the lead comes from refusing (52 vs 2). Genie gives 121
+  acceptable answers to our 84. Spider head-to-head: none of the 4 new packets is a real
+  error, so 16 vs 28 stands. `scripts/adjudicate.py rate` takes `--reasoning-effort`.
+
 - **2026-12-22 — PLAN 7.1: NULLs sort last on every engine (P9).** Databricks puts NULLs
   first in an ascending sort, so "the lowest X" could answer a row with no X. The rewrites of
   model-written SQL now mark such a sort `NULLS LAST`, the order DuckDB uses in both

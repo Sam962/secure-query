@@ -190,3 +190,45 @@ systems shuffled together with no system name; `*-packets.key.json` maps a packe
 system and must not go to a rater. Labels: `labels-gpt5` (gpt-5), `labels-second-rater`
 (the assistant, a model, which could tell the systems apart by SQL style), `labels-merged`
 (real_error if either says so). No person has rated these. Result in STATUS, 2026-11-15.
+
+---
+
+# Head-to-head answers the 6.1 tie rule newly grades wrong (2026-12-22, PLAN 7.2)
+
+The re-grade of 2026-12-22 (STATUS, PLAN 6.1) found 16 head-to-head answers the old tie rule
+had passed: 12 on the stand-in (2 ours, 10 Genie's) and 4 on Spider `aan_1` (2 each). Three
+Genie cases answered two different ways over their repeats, so there are 19 packets, one per
+distinct answer: `genie-h2h-regrade-2026-12-22-packets.json`, blind (shuffled, no system
+name). The key, `*-packets.key.json`, maps a packet to its system, case and attempt; keep it
+from raters. Each packet's `gold_result.without_limit` adds the reference's rows with its
+LIMIT removed, each followed by the values it is ordered by: without them nobody can tell
+whether another row ties.
+
+- **Raters.** gpt-5-2025-08-07 is retired (HTTP 404). Its successor `gpt-5.1-2025-11-13`
+  with `--reasoning-effort medium` replaces it, same rubric: gpt-5 reasoned at medium by
+  default, gpt-5.1 does not reason unless asked. Calibration on the 75 stand-in packets gpt-5
+  rated on 2026-11-22: they agree on 61 of 75 error-vs-not calls and 56 exact labels
+  (`genie-h2h-kaggledbqa-2026-11-22-gpt51-labels.json`). Second rater: Claude
+  (`claude-opus-5-5`), a model and **not blind**: it saw which system wrote each answer during
+  the re-grade. Its labels were written before gpt-5.1's. Agreement 17 of 19 error-vs-not.
+- **Merge:** real_error if either says so; other disagreements become ambiguous.
+- **Not used:** a first gpt-5.1 run without reasoning (`*-labels-gpt51-no-reasoning.json`)
+  called 17 of 19 real errors. Its reasons judge against the reference ("the gold correctly
+  counts author_list rows" for "number of papers"), where the rubric says the question and
+  schema.
+- **No person has rated these.**
+
+| Rater(s) | Real errors, ours | Real errors, Genie's |
+|---|---|---|
+| merged (`*-labels-merged.json`) | 1 of 4 | 7 of 12 |
+| gpt-5.1 alone | 1 of 4 | 7 of 12 |
+| Claude alone | 1 of 4 | 6 of 12 |
+
+Ours: TheHistoryofBaseball_010, an award of the best-paid player, one of the seven he won,
+picked alphabetically. Genie's: a planned plant with no construction date as the first BWR
+built; crimes on streets named Salford; districts with Wisconsin in the name; "houston" in
+titles instead of the tag; downloads instead of releases; a success rate per ballot instead
+of per player; albums for "CDs" (gpt-5.1 only). Not errors by either rater: the 4 Spider
+answers (distinct papers where the reference counts author-list rows), distinct samples,
+distinct players, the most common recorded reactor model where the reference's is blank, and
+the lowest average concentration where the reference's first country has no measurement.

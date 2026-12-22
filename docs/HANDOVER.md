@@ -13,19 +13,21 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 commits
-  since then are on `trusted-core`; no pull request is open. Sam opens and merges them.
+- Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 and 7
+  commits since then are on `trusted-core`.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement) and 6 (two defects Phase 5 found, started after Sam's "ok continue")
-  are done (2026-12-22). No PLAN task is open that an agent can do alone.
+  are done (2026-12-22). Phase 7 (as far as it goes without Sam, after his "go ahead take it
+  as far as it can go") is under way: PLAN.md.
 - Latest numbers. Models rated all of them; no person has rated any:
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
-  - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22): real
-    errors 9 vs Genie 16 as rated; the re-grade flags 2 more of ours and 10 more of Genie's,
-    and Claude's reading of those makes 10 vs 21 (nobody else has rated them). Refused 52
-    vs 2. The lead comes from refusing; Genie gives about 123 acceptable answers to our 84.
+  - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22; the
+    answers the re-grade newly flags rated in 7.2): real errors 10 vs Genie 23, paired exact
+    McNemar p = 0.024 (with gpt-5.1 alone rating every packet, 7 vs 28). Refused 52 vs 2.
+    Per answer given 10.6% vs 16.0%, intervals overlap: much of the lead comes from
+    refusing. Genie gives 121 acceptable answers to our 84.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap. A blind rating page for a person exists.
@@ -57,8 +59,8 @@ Open, all waiting for Sam:
    2026-11-12, the 2 of 2026-11-13 (`*-new2-packets.json`), the head-to-head packets
    (`genie-h2h-spider-*-packets.json`, `genie-h2h-kaggledbqa-*-packets.json`), and the 60
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
-   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. The
-   answers the 6.1 re-grade newly flags in the head-to-heads have no packets yet (STATUS).
+   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. Also
+   the 19 packets of the 6.1 re-grade (`genie-h2h-regrade-2026-12-22-packets.json`).
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
    different-model second reader on). P1, P4, P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a

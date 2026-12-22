@@ -1,0 +1,78 @@
+{
+ "p005:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query treats blank reactor model values as a valid model, while a reasonable reading of the question implies considering only actual, non-empty reactor model names; the system query correctly excludes missing values."
+ },
+ "p003:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the affiliation with the greatest number of papers, which naturally implies counting distinct papers, while the gold SQL incorrectly counts author_list rows (authorships), so the system’s COUNT(DISTINCT paper_id) implementation matches the question better than the benchmark."
+ },
+ "p001:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query restricts to releaseType = 'album', while the question and gold query consider all releases; this filter changes the artist with the highest totalSnatched and would mislead a user about whose CDs sell best overall."
+ },
+ "p007:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks which artist released the most CDs (i.e., number of releases), but the system filtered to albums only and ranked by total downloads instead of counting releases, changing both scope and metric from the gold query."
+ },
+ "p004:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question asks for the affiliation with the greatest number of papers, which reasonably supports counting distinct papers (system) or counting author-list rows (gold), so the system’s use of COUNT(DISTINCT paper_id) is a valid interpretation."
+ },
+ "p002:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question’s phrase “greatest number of papers” reasonably supports counting distinct papers rather than author–affiliation occurrences, so the system’s DISTINCT-based ranking is a valid interpretation even though the gold counts all author_list rows."
+ },
+ "p008:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is about crimes in Salford as a geographic area; using LSOA names containing 'Salford' is the appropriate filter, while the system instead filters on Location text containing 'Salford', yielding a different and misleading result."
+ },
+ "p006:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks about which award (as a category) has the highest player salary, which reasonably implies aggregating salaries per award (as in the gold SQL using AVG), while the system query just picks the single highest-paid award recipient without grouping by award."
+ },
+ "p009:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question does not specify whether safety should be based on total pesticide load or average concentration per sample, so using AVG(concen) instead of SUM(concen) is a reasonable alternative interpretation."
+ },
+ "p012:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is about districts in the state of Wisconsin, which the gold query correctly filters via the state table, while the system query incorrectly restricts to districts whose names contain 'Wisconsin', yielding a different and misleading result."
+ },
+ "p011:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the affiliation with the greatest number of papers, which naturally implies counting distinct papers, while the gold query incorrectly counts author–affiliation rows; the system’s use of COUNT(DISTINCT paper_id) better matches the question’s intent even though it yields a different affiliation."
+ },
+ "p014:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question is unclear whether to count total awards or distinct awarded players, so both COUNT(*) (gold) and COUNT(DISTINCT player_id) (system) are reasonable interpretations."
+ },
+ "p015:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question could reasonably mean either the lab with the most test records (gold’s COUNT(*)) or the lab with the most distinct samples analyzed (system’s COUNT(DISTINCT sample_pk)), so both interpretations are defensible."
+ },
+ "p016:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question most naturally refers to releases tagged 'houston' (using the tags table), while the system instead filters titles containing 'houston' and ignores tags, yielding a different and misleading interpretation."
+ },
+ "p010:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system computes a conditional induction rate among Hall-of-Fame ballot players (a ratio), while the question and gold query select the birth month with the largest number of inducted players, leading to a different and misleading answer for the specified task."
+ },
+ "p013:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system computes an average over hall_of_fame records (affected by multiple ballots and excluding non-candidates), rather than simply identifying the birth month with the most inducted players as the question and gold query imply, leading to a different and misleading result."
+ },
+ "p019:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the greatest number of papers, for which counting DISTINCT paper_id (as the system does) is appropriate, while the gold query incorrectly counts author-affiliation rows (COUNT(*)), so the discrepancy is due to the benchmark using the wrong aggregation metric."
+ },
+ "p017:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question refers specifically to reactor type 'BWR', but the system query broadens this to any type containing 'BWR' (e.g., ABWR), leading to a different and incorrect plant as the first BWR plant."
+ },
+ "p018:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question does not specify whether to count distinct papers or all author–paper rows, so both the gold (COUNT(*)) and system (COUNT(DISTINCT paper_id)) interpretations are reasonable."
+ }
+}

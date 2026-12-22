@@ -416,11 +416,12 @@ ratings, merging.
   and the stand-in's 146 questions replayed on the warehouse from their recorded SQL show
   every changed answer explained. Files: `planner/sql_values.py`, tests, STATUS. Done
   2026-12-22 (STATUS).
-- [ ] **7.2 Rate the answers the 6.1 re-grade newly flagged.** Packets for the 16 head-to-head
-  answers (12 stand-in, 4 Spider); gpt-5 and Claude rate them blind with the existing rubric,
-  merged conservatively as before. Done when STATUS and HANDOVER give rated counts instead of
-  "Claude's reading", and the packets are ready for a person. Files: `docs/adjudication/`,
-  STATUS, HANDOVER.
+- [x] **7.2 Rate the answers the 6.1 re-grade newly flagged.** Packets for the 16 head-to-head
+  answers (12 stand-in, 4 Spider); a gpt-5 model (gpt-5-2025-08-07 is retired: gpt-5.1 at
+  medium reasoning, calibrated on gpt-5's earlier packets) and Claude rate them with the
+  existing rubric, merged conservatively as before. Done when STATUS and HANDOVER give rated
+  counts instead of "Claude's reading", and the packets are ready for a person. Files:
+  `docs/adjudication/`, `scripts/adjudicate.py`, STATUS, HANDOVER. Done 2026-12-22 (STATUS).
 - [ ] **7.3 P8's confirming run.** Spider test 400 ×3 with and without `gpt-6.1-terra` as the
   second reader, on the same recorded first readings; wrong answers rated by the two model
   raters (labels reused for unchanged answers). Done when STATUS reports both arms against
