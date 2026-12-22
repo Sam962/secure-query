@@ -68,6 +68,12 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.2: two runs compared case by case (`scripts/compare_runs.py`).** For
+  right and for wrong, it counts the cases only one run has and gives the exact McNemar p.
+  Example, Spider dev 400 x3, P15 -> P16 (2026-11-16): right 318 -> 321 (4 lost, 7 gained,
+  p = 0.55), wrong 44 -> 47 (1 fixed, 4 new, p = 0.38). P16 was neutral on Spider dev; its
+  case rests on the BIRD fan-out false alarms it fixed.
+
 - **2026-11-22 — Over-engineering review: fixed and cut (Sam asked).** Each claim was checked
   in the code first; all held. Fixed: (1) the backend was inferred from whichever
   credentials were set, so a Databricks token sent Chinook-planned questions to

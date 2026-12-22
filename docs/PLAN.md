@@ -352,7 +352,7 @@ task, in order; the Verify block applies to each.
 - [x] **5.1 Docs match the code.** HANDOVER and STATUS describe 2026-12-22; ARCHITECTURE's
   diagrams are committed with `/ask/review` and a quick start that runs; the Goal states the
   bar in counts. Files: `docs/*.md`.
-- [ ] **5.2 Paired comparison of two runs.** `scripts/compare_runs.py A.json B.json` prints
+- [x] **5.2 Paired comparison of two runs.** `scripts/compare_runs.py A.json B.json` prints
   per-case verdict transitions and an exact McNemar p for right and for wrong, so "within
   noise" becomes a number. Files: `scripts/compare_runs.py`, `tests/test_compare_runs.py`.
 - [ ] **5.3 Record and replay model replies in evals.** `--llm-cache PATH` on `evals.run` and
