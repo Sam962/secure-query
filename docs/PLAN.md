@@ -373,12 +373,12 @@ task, in order; the Verify block applies to each.
   the different-model second reader; then the same on KaggleDBQA fewshot with docs (dev),
   which needs a live model. Files: STATUS. Done 2026-12-22 (STATUS): on Spider dev both
   changes are significant; on KaggleDBQA the same direction, not significant.
-- [ ] **5.8 What a disagreement holds.** Of the questions refused because the readings
+- [x] **5.8 What a disagreement holds.** Of the questions refused because the readings
   disagreed, how often was each reading right? Bounds the value of showing both readings
   (P6). The refusal records the second reading's SQL so one live run answers it. Files:
   `planner/sql_plan.py`, `planner/result.py`, `evals/accuracy.py`, `evals/run.py`, tests,
-  STATUS. The code was done on 2026-12-22 (STATUS); the live run waits for a working OpenAI
-  key.
+  STATUS. Done 2026-12-22 (STATUS): of 7 disagreements on KaggleDBQA, at least one reading
+  was right in 3 and reading 1 in 1. Found on the way: P19 and P20.
 - [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
   plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Blocked on 2026-12-22:
   the workspace rejects the Databricks token. P9 was checked offline on the recorded
@@ -418,8 +418,8 @@ task, in order; the Verify block applies to each.
   (exact McNemar p = 0.0019 right, 0.00098 wrong; STATUS, 2026-12-22): about 1.5 right
   answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
   2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
-  (p = 0.69). To turn it on: one confirming run on Spider test 400, adjudicated, and Sam's
-  call on the answer-rate it costs.
+  (p = 0.69). Part of its cost is P19. To turn it on: one confirming run on Spider test 400,
+  adjudicated, and Sam's call on the answer-rate it costs.
 - **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
   DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.
@@ -479,3 +479,21 @@ task, in order; the Verify block applies to each.
 - **P7. PII detection from column values.** The catalog draft flags PII from Unity Catalog
   tags and column names only. Add value sampling only if the owner's review in 3.2 finds
   personal data in columns that neither a tag nor the name gave away.
+- **P19. Two readings that differ only in showing the measure.** The gate compares each
+  reading's own columns (P13). When one reading shows the ranking measure as a column and
+  the other leaves it to the kernel, the widths differ and the fingerprints cannot match,
+  even when the rows do. Found 2026-12-22 (STATUS, 5.8): KaggleDBQA GeoNuclearData 000 with
+  P8 on, the same ten countries and counts, refused. One of the 8 disagreements that could
+  be checked with P8 on, none of 3 without: a second model makes it likelier. A candidate
+  fix compares the two on the narrower reading's columns. It loosens the gate, so measure
+  it first on Spider dev and on KaggleDBQA fewshot (replayed from
+  `data/kaggledbqa/runs/p8-cache.jsonl`).
+- **P20. The grader cannot check a tie when the reference shows no number.**
+  `_valid_tie_resolution` accepts rows whose numbers match the reference top-N and that all
+  appear in the reference without its LIMIT. When the reference selects no number (`SELECT
+  x … ORDER BY count(*) DESC LIMIT 1`), any real rows pass. Found 2026-12-22 (STATUS, 5.8).
+  Checked on the reference's own ORDER BY keys, every right answer the rule decided was a
+  real tie (Spider dev of 2026-11-22: 15 of 629; KaggleDBQA fewshot: 1), so no recorded
+  right answer changes. But it graded three refused readings in 5.8 right that were not
+  ties. Fix: re-run the reference without LIMIT with its ORDER BY keys selected, and accept
+  rows whose keys match the top N's. Re-grade the recorded baselines in the same change.

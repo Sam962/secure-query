@@ -667,8 +667,9 @@ def summarise(results: list[LiveCaseResult]) -> dict[str, Any]:
     should be declined. On answerable questions, a guard's blocked plan is run:
     `blocked_wrong` means the guard stopped a wrong answer, `blocked_right` means it
     cost a right one; `false` is an answerable refusal with no plan to score. When the two
-    readings disagreed, `second_right` / `second_wrong` score the second reading and
-    `either_right` counts refusals where at least one reading was right.
+    readings disagreed, `second_right` / `second_wrong` score the second reading (neither
+    when it wrote no query) and `either_right` counts refusals where at least one reading
+    was right.
     """
     verdicts = Counter(r.verdict for r in results)
     total = len(results) or 1
@@ -700,6 +701,8 @@ def summarise(results: list[LiveCaseResult]) -> dict[str, Any]:
         bucket[{"right": "blocked_right", "wrong": "blocked_wrong"}.get(blocked, "false")] += 1
         if refused is not None and refused.second_blocked:
             bucket[f"second_{refused.second_blocked}"] += 1
+        if refused is not None and code == "unstable_answer":
+            # A second reading that wrote no query disagrees too; the first may still be right.
             bucket["either_right"] += "right" in (blocked, refused.second_blocked)
 
     return {

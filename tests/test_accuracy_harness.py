@@ -401,6 +401,16 @@ def test_a_disagreement_scores_both_readings() -> None:
     counts = summarise([result])["by_refusal_code"]["unstable_answer"]
     assert counts == {"blocked_wrong": 1, "second_right": 1, "either_right": 1}
 
+    # A second reading that writes no query disagrees too, and a right first reading still counts.
+    no_query = run_live_case(
+        case, sample_catalog(), answer(case.reference_sql), Path("/does/not/exist"),
+        planner=plan_sql_question, run_sql=run_sql,
+        check_client=MockLLMClient([json.dumps({"cannot_answer": True, "reason": "-"})]),
+    )
+    assert no_query.attempts[0].refusal_code == "unstable_answer" and no_query.attempts[0].second_blocked is None
+    counts = summarise([no_query])["by_refusal_code"]["unstable_answer"]
+    assert counts == {"blocked_right": 1, "either_right": 1}
+
 
 def test_blocked_answer_is_judged_in_the_runners_dialect() -> None:
     """A gate refusal on a warehouse is judged from its SQL; backticks must parse, not crash."""

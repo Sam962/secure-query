@@ -69,6 +69,23 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.8, live: what a disagreement holds.** One live run of KaggleDBQA
+  fewshot with docs (85 questions ×3, `gpt-6-luna`, values and joins on; result match, not
+  adjudicated; `data/kaggledbqa/runs/p8-off.json`). With the product's second reading (the
+  same model at temperature 0.7), 7 questions were refused because the readings disagreed
+  (each question's last refused repeat). Reading 1 was right in 1, the second reading in 2
+  (one wrote no query), at least one of them in 3, both in none. So here the refusal mostly
+  stops a wrong answer (reading 1 wrong in 6 of 7), and showing both readings (P6) would
+  offer a right answer in 3 of 7, each time beside a wrong one. With `gpt-6.1-terra` as the
+  second reader (the 5.7 run): 13 disagreements, reading 1 right in 6, terra in 2, at least
+  one in 7. The harness prints 2 / 2 / 3 and 7 / 4 / 7: three of those readings pass only
+  through a grader hole (P20) and are not ties. Fixed on the way: `either_right` skipped a
+  disagreement whose second reading wrote no query, where the first may still be right
+  (test added). Two findings, both in the parking lot: two identical answers refused because
+  only one reading showed the measure as a column (P19), and the grader hole (P20). The
+  earlier offline count (reading 1 right in 23 of 48) stands: the 19 of those 23 that the
+  run reports keep are exact matches, not ties.
+
 - **2026-12-22 — PLAN 5.7, second half: P8 on KaggleDBQA fewshot with docs.** Live, 85
   questions ×3, `gpt-6-luna`, values and joins on, result match, not adjudicated
   (`data/kaggledbqa/runs/p8-off.json`, `p8-on.json`). Without P8 the run gives 43 / 13 / 29
