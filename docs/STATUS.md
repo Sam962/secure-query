@@ -72,6 +72,10 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 8.4: pull request text for Phase 8; Phase 8 done.** Phase 7 reached
+  `main` by pull request #18. The text for 8.1–8.3 is ready for Sam to open (HANDOVER: Sam
+  opens and merges).
+
 - **2026-12-22 — PLAN 8.3: one rating page for a person.** The page of 2026-11-16
   ([Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), private to its owner) now holds every open blind packet
   behind the headline numbers, 288 in five sets (Spider head-to-head; the stand-in

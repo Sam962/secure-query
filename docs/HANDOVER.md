@@ -13,15 +13,14 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- `main` has Phases 5 and 6 (merge commit `02d83f5`, then a fast-forward to `c1166bc`, both
-  2026-12-22). Phases 7 and 8 are on `trusted-core`; no pull request is open. Sam opens and
-  merges.
+- `main` has Phases 5 to 7 (Phase 7 by pull request #18, merged 2026-12-22). Phase 8 is on
+  `trusted-core`; no pull request is open. Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
   and 7 (as far as it goes without Sam, after his "go ahead take it as far as it can go")
-  are done (2026-12-22). Phase 8 (after his second "go ahead take it as far as it can go")
-  is under way.
+  are done (2026-12-22), and so is 8 (after his second "go ahead take it as far as it can
+  go"). No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
