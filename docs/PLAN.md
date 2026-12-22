@@ -379,11 +379,10 @@ task, in order; the Verify block applies to each.
   `planner/sql_plan.py`, `planner/result.py`, `evals/accuracy.py`, `evals/run.py`, tests,
   STATUS. Done 2026-12-22 (STATUS): of 7 disagreements on KaggleDBQA, at least one reading
   was right in 3 and reading 1 in 1. Found on the way: P19 and P20.
-- [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
-  plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Blocked on 2026-12-22:
-  the workspace rejects the Databricks token, also the one put in that afternoon (HTTP 403
-  "Invalid access token" from its REST API too). P9 was checked offline on the recorded
-  stand-in runs (STATUS).
+- [x] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
+  plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Done 2026-12-22 (STATUS),
+  once the workspace accepted the replaced token: the smoke passes, and the warehouse
+  returns NULL first for an ascending `ORDER BY … LIMIT 1` (P9 confirmed).
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -425,7 +424,9 @@ task, in order; the Verify block applies to each.
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
   DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.
   Offline (STATUS, 2026-12-22): it changed none of our recorded stand-in answers and one of
-  Genie's, which was already wrong.
+  Genie's, which was already wrong. Confirmed on the warehouse (STATUS, 2026-12-22, 5.9):
+  "the lowest `PSH`" answers NULL there and 1.03 on DuckDB. Left for Sam: whether the kernel
+  writes `NULLS LAST` on an ascending sort, so both engines answer the lowest number.
 - **P10. Row caps in the head-to-head.** Done for Spider suites on 2026-11-15: the suite
   script leaves out an answer over 5,000 rows, an undetermined gold column and a gold LIMIT
   that cuts a tie. Apply the same three rules when the holdout is frozen in 3.4. Still

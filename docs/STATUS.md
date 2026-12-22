@@ -33,8 +33,8 @@
 - No approved warehouse catalog. Chinook is the demo.
 - Live Genie numbers exist only for public data: the stand-in domain (KaggleDBQA,
   2026-11-22) and seven Spider databases. No partner domain exists (PLAN 3.1).
-- The live Databricks smoke has never passed against a workspace (on 2026-12-22 the token
-  was rejected).
+- The live Databricks smoke has passed once, on the stand-in workspace (2026-12-22), with
+  the developer's token as the end user's; never with a real user's token.
 - Every wrong-rate here was rated by models; no person has rated one.
 
 ## Latest measured (SQL path)
@@ -68,6 +68,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 5.9: the live smoke passes; P9 confirmed on the warehouse.** With
+  the replaced token, `scripts/databricks_smoke.py` passed against a workspace for the first
+  time (read-only, stand-in schema `kaggledbqa_geonucleardata`, the developer's token as
+  the end user's): allowlist validation, execution as that user and an Evidence Bundle that
+  verifies (`ok rows=1`). P9 on the warehouse (DBSQL 2026.49), in
+  `kaggledbqa_worldsoccerdatabase.football_data` (179,571 rows, `PSH` NULL in 119,261, as
+  in the local copy): `ORDER BY PSH LIMIT 1` returns NULL; with `NULLS LAST` it returns
+  1.03, the row DuckDB returns; `ORDER BY PSH DESC LIMIT 1` returns 36.0. So "the lowest X"
+  over a column with NULLs answers NULL on Databricks unless the query filters NULLs out or
+  orders them explicitly. None of our recorded stand-in answers hit it (the offline check
+  below). Whether the kernel should make NULL order explicit is P9, Sam's decision.
 
 - **2026-12-22 — PLAN 5.8, live: what a disagreement holds.** One live run of KaggleDBQA
   fewshot with docs (85 questions ×3, `gpt-6-luna`, values and joins on; result match, not
