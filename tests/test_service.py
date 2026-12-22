@@ -128,6 +128,36 @@ def test_ask_runs_the_consistency_gate_with_the_clients_own_second_reader(monkey
     assert differ.status == "clarify" and differ.clarify_code == "unstable_answer"
 
 
+@requires_chinook
+def test_the_answer_is_the_run_the_gate_checked(monkeypatch, tmp_path) -> None:
+    """Readings that agree run their query once: that run is the answer and its audit row."""
+    import json
+
+    from secure_query.api import service
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    config = runtime_config()
+    ran: list[tuple[str, str | None]] = []
+    execute = service.execute_compiled_query
+
+    def counted(compiled, cfg, **kwargs):
+        ran.append((compiled.sql, kwargs.get("question")))
+        return execute(compiled, cfg, **kwargs)
+
+    monkeypatch.setattr(service, "execute_compiled_query", counted)
+    reply = json.dumps({"sql": "SELECT COUNT(*) AS n FROM Customer"})
+    client = MockLLMClient([reply])
+    client.check_twin = lambda: MockLLMClient([reply])
+    out = ask("How many customers?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+              config=config, catalog=config.catalog, client=client)
+    assert out.status == "ok" and out.audit["row_count"] == 1
+    assert ran == [(out.sql, "How many customers?")]
+    audit = [json.loads(line) for line in (tmp_path / "audit.jsonl").read_text().splitlines()]
+    assert len(audit) == 1 and audit[0]["question_sha256"] and audit[0]["sql_hash"] == out.audit["sql_hash"]
+
+
 def test_real_client_supplies_a_sampling_twin_on_the_same_connection() -> None:
     pytest.importorskip("openai")
     from secure_query.planner.llm import CHECK_TEMPERATURE, OpenAIClient

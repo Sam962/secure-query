@@ -1,6 +1,6 @@
 # Plan — Trusted Evidence Kernel
 
-**Updated:** 2026-11-14 · Measured results live in [STATUS.md](STATUS.md) · Start at [HANDOVER.md](HANDOVER.md).
+**Updated:** 2026-12-22 · Measured results live in [STATUS.md](STATUS.md) · Start at [HANDOVER.md](HANDOVER.md).
 
 ## Goal
 
@@ -14,6 +14,12 @@ answer or refusal ships a **signed Evidence Bundle**.
 | Answer-rate on answerable questions | ≥ 70% |
 | Holdout | ≥ 200 real questions, 5 repeats |
 | Evidence | Every response has a bundle that verifies |
+
+What the wrong-rate bar means in counts (the harness's Wilson interval, per question):
+an upper bound of 2% allows **0** wrong answers in 200 questions, **1** in 300, **2** in
+400, **3** in 500 and **11** in 1,000. Below 189 questions it cannot be met at all: the
+stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far
+are 9 of 146 (stand-in) and 15 of 400 (Spider test), both model-rated.
 
 What we may claim today: **model SQL is validated against an allowlist and regenerated;
 it never runs as written.** Everything else is earned by measurement.
@@ -262,7 +268,8 @@ data with its owners' documentation, test questions never tuned on. Each databas
 schema `workspace.kaggledbqa_<db>` with its own Genie space, built by
 `scripts/kaggledbqa_warehouse.py`; both systems get the same documentation, joins and value
 matching, and the fewshot questions as the owner's known questions (Secure Query certified
-answers, Genie example SQL). This replaces 3.1 to 3.4; 3.5 runs on it.
+answers, Genie example SQL). This replaces 3.1 to 3.4; 3.5 runs on it. It ran on
+2026-11-22 (STATUS changelog). The boxes below stay open for a real domain.
 
 - [ ] **3.1 Sam: domain, date and access.** Pick the domain and the partner date. Provide a
   Databricks workspace, a SQL warehouse, a Genie space over the same tables, and the
@@ -335,6 +342,48 @@ Each task is one commit. Every new control is off or permissive by default outsi
 
 Not started, because each is a product decision rather than a fix: see P4–P6 below.
 
+## Phase 5 — Efficiency and sharper measurement (agent; Sam approved 2026-12-22)
+
+Phase 3 has no partner domain, and every live number so far comes from model raters. This
+phase cuts the work a question costs without changing any answer, makes experiments cheaper
+and more decisive, and measures the two accuracy levers that have evidence. One commit per
+task, in order; the Verify block applies to each.
+
+- [x] **5.1 Docs match the code.** HANDOVER and STATUS describe 2026-12-22; ARCHITECTURE's
+  diagrams are committed with `/ask/review` and a quick start that runs; the Goal states the
+  bar in counts. Files: `docs/*.md`.
+- [x] **5.2 Paired comparison of two runs.** `scripts/compare_runs.py A.json B.json` prints
+  per-case verdict transitions and an exact McNemar p for right and for wrong, so "within
+  noise" becomes a number. Files: `scripts/compare_runs.py`, `tests/test_compare_runs.py`.
+- [x] **5.3 Record and replay model replies in evals.** `--llm-cache PATH` on `evals.run` and
+  `evals.scorecard` replays a reply recorded for the same model, temperature and messages
+  (the n-th occurrence for the n-th call), so kernel-only changes re-run free and paired;
+  `--llm-offline` never calls the model. Files: `src/secure_query/evals/replay.py`,
+  `evals/run.py`, `evals/scorecard.py`, `tests/test_replay.py`.
+- [x] **5.4 Cost per question.** `scripts/cost_profile.py` runs a suite through `ask()` and
+  counts model calls, prompt size and warehouse statements (value lookups, gate runs, final
+  run) per question, with p50/p90 seconds. Files: `scripts/cost_profile.py`, STATUS.
+- [x] **5.5 One run per distinct query per question.** The two readings share one
+  single-flight cache for value lookups and gate runs. Done when outcomes are identical case
+  for case and statements per question fall. Files: `planner/sql_plan.py`, tests, STATUS.
+- [x] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate
+  run instead of executing the same SQL again in `_finish`. Files: `api/service.py`, tests,
+  ARCHITECTURE, STATUS.
+- [x] **5.7 P8 measured.** Paired comparison of the recorded Spider dev runs with and without
+  the different-model second reader; then the same on KaggleDBQA fewshot with docs (dev),
+  which needs a live model. Files: STATUS. Done 2026-12-22 (STATUS): on Spider dev both
+  changes are significant; on KaggleDBQA the same direction, not significant.
+- [x] **5.8 What a disagreement holds.** Of the questions refused because the readings
+  disagreed, how often was each reading right? Bounds the value of showing both readings
+  (P6). The refusal records the second reading's SQL so one live run answers it. Files:
+  `planner/sql_plan.py`, `planner/result.py`, `evals/accuracy.py`, `evals/run.py`, tests,
+  STATUS. Done 2026-12-22 (STATUS): of 7 disagreements on KaggleDBQA, at least one reading
+  was right in 3 and reading 1 in 1. Found on the way: P19 and P20.
+- [x] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
+  plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Done 2026-12-22 (STATUS),
+  once the workspace accepted the replaced token: the smoke passes, and the warehouse
+  returns NULL first for an ascending `ORDER BY … LIMIT 1` (P9 confirmed).
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -365,11 +414,19 @@ Not started, because each is a product decision rather than a fix: see P4–P6 b
 - **P6. Conversation.** Follow-up questions and a feedback loop from users into the dev suite.
 - **P8. A different model as the gate's second reader.** `SECURE_QUERY_CHECK_MODEL` exists
   and is off. On Spider dev 400 with `gpt-6.1-terra` it cut wrong answers from 42 to 29 and
-  right answers from 300 to 281 (STATUS, 2026-11-14). To turn it on: one confirming run on
-  Spider test 400, adjudicated, and Sam's call on the answer-rate it costs.
+  right answers from 300 to 281 (STATUS, 2026-11-14). Paired, both changes are significant
+  (exact McNemar p = 0.0019 right, 0.00098 wrong; STATUS, 2026-12-22): about 1.5 right
+  answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
+  2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
+  (p = 0.69). Part of its cost is P19. To turn it on: one confirming run on Spider test 400,
+  adjudicated, and Sam's call on the answer-rate it costs.
 - **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
   DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.
+  Offline (STATUS, 2026-12-22): it changed none of our recorded stand-in answers and one of
+  Genie's, which was already wrong. Confirmed on the warehouse (STATUS, 2026-12-22, 5.9):
+  "the lowest `PSH`" answers NULL there and 1.03 on DuckDB. Left for Sam: whether the kernel
+  writes `NULLS LAST` on an ascending sort, so both engines answer the lowest number.
 - **P10. Row caps in the head-to-head.** Done for Spider suites on 2026-11-15: the suite
   script leaves out an answer over 5,000 rows, an undetermined gold column and a gold LIMIT
   that cuts a tie. Apply the same three rules when the holdout is frozen in 3.4. Still
@@ -424,3 +481,21 @@ Not started, because each is a product decision rather than a fix: see P4–P6 b
 - **P7. PII detection from column values.** The catalog draft flags PII from Unity Catalog
   tags and column names only. Add value sampling only if the owner's review in 3.2 finds
   personal data in columns that neither a tag nor the name gave away.
+- **P19. Two readings that differ only in showing the measure.** The gate compares each
+  reading's own columns (P13). When one reading shows the ranking measure as a column and
+  the other leaves it to the kernel, the widths differ and the fingerprints cannot match,
+  even when the rows do. Found 2026-12-22 (STATUS, 5.8): KaggleDBQA GeoNuclearData 000 with
+  P8 on, the same ten countries and counts, refused. One of the 8 disagreements that could
+  be checked with P8 on, none of 3 without: a second model makes it likelier. A candidate
+  fix compares the two on the narrower reading's columns. It loosens the gate, so measure
+  it first on Spider dev and on KaggleDBQA fewshot (replayed from
+  `data/kaggledbqa/runs/p8-cache.jsonl`).
+- **P20. The grader cannot check a tie when the reference shows no number.**
+  `_valid_tie_resolution` accepts rows whose numbers match the reference top-N and that all
+  appear in the reference without its LIMIT. When the reference selects no number (`SELECT
+  x … ORDER BY count(*) DESC LIMIT 1`), any real rows pass. Found 2026-12-22 (STATUS, 5.8).
+  Checked on the reference's own ORDER BY keys, every right answer the rule decided was a
+  real tie (Spider dev of 2026-11-22: 15 of 629; KaggleDBQA fewshot: 1), so no recorded
+  right answer changes. But it graded three refused readings in 5.8 right that were not
+  ties. Fix: re-run the reference without LIMIT with its ORDER BY keys selected, and accept
+  rows whose keys match the top N's. Re-grade the recorded baselines in the same change.

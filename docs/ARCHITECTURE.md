@@ -9,19 +9,75 @@ loads the ask pipeline (`api.service`) but not FastAPI — import
 ## Flow
 
 ```
-question → SQL JSON (LLM, twice) → allowlist validate(catalog) → regenerate AST → execute → trace/audit + signed evidence
+question → SQL JSON (LLM, twice) → allowlist validate(catalog) → regenerate AST → run each reading once, compare → trace/audit + signed evidence
 ```
 
 Default path (ADR 005): the LLM emits SQL; `kernel.sql_validate` parses it,
 allowlists every expression against the approved catalog, and regenerates the
-SQL that runs. LQP remains for catalog-owned metrics.
+SQL that runs. It is the only question path: the LogicalPlan question planner
+was removed on 2026-11-22, and the LogicalPlan IR stays in the kernel for
+catalog metric definitions, which reach the model as formulas.
+
+The model is step 3. Its text never runs. A dashed arrow is a refusal, and no
+warehouse query is returned.
+
+```mermaid
+flowchart TD
+  question[1 Question]
+  identity[2 Identity and catalog slice]
+  model[3 Model twice in parallel]
+  kernel[4 Kernel allowlist and regenerate]
+  gate[5 Gate compares the two answers]
+  sign[6 Signed review 15 min]
+  execute[7 Answer is the gate run of reading 1]
+  evidence[8 Evidence]
+  refuse[Refusal]
+
+  question --> identity --> model --> kernel --> gate --> sign --> execute --> evidence
+  question -. looks like SQL .-> refuse
+  identity -. caller not allowed .-> refuse
+  model -. cannot_answer .-> refuse
+  kernel -. not in the catalog .-> refuse
+  gate -. readings disagree .-> refuse
+```
+
+One repair: if the kernel rejects the SQL, the planner sends that reason back
+once. A second failure is a refusal. `/ask/review` shows the signed SQL
+(status `confirm`). Execute does not call the model again.
+
+Each distinct query runs once per question: the readings share their value
+lookups and, when they write the same SQL, its run. On `/ask` the answer is the
+run the gate checked, not a second execution; `/ask/execute` runs the reviewed
+SQL.
+
+## System design
+
+Imports point inward. The kernel imports none of the layers above it and never
+calls a model. The planner is the only layer that does.
+
+```mermaid
+flowchart TB
+  api[api: ask, review, execute]
+  auth[auth: principal and catalog slice]
+  planner[planner: the only model caller]
+  kernel[kernel: catalog, allowlist, evidence]
+  engine[engine: DuckDB, Postgres, or Databricks]
+
+  api --> auth
+  api --> planner
+  api --> engine
+  planner --> auth
+  planner --> kernel
+  engine --> kernel
+  auth --> kernel
+```
 
 ## Layers
 
 | Package | Role | May import |
 |---------|------|------------|
 | `kernel/` | Catalog, SQL allowlist validator, LogicalPlan IR, joins, metrics, AST compile, explain, trace, evidence | — |
-| `planner/` | LLM clients, validated-SQL planner (default), LogicalPlan planner (metrics), value grounding, consistency checks | `kernel`, `auth` |
+| `planner/` | LLM clients, validated-SQL planner, value grounding, the two-readings gate | `kernel`, `auth` |
 | `engine/` | Execute backends, domain catalogs, runtime wiring, catalog draft | `kernel`, `planner`, `auth`, `demo` |
 | `auth/` | Server-side principal and per-principal catalog slice | `kernel` |
 | `api/` | FastAPI app, ask pipeline, templated answers, static UI | everything above |
@@ -54,7 +110,7 @@ outcome = ask(
     config=runtime_config(),
     catalog=sample_catalog(),
     client=MockLLMClient(),
-    confirm_only=True,
+    review_only=True,
 )
 print(outcome.explanation, outcome.sql)
 ```

@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-11-15 · Tasks: [PLAN.md](PLAN.md)
+**Updated:** 2026-12-22 · Tasks: [PLAN.md](PLAN.md)
 
 ## What works (verified in code and tests)
 
@@ -11,7 +11,7 @@
 - A trace record for every ask, confirm, refuse and execute (`data/trace.jsonl`); the
   question is stored only as a hash.
 - A signed Evidence Bundle on every response, shown in the UI as "Why this was allowed".
-  The bundle lists the checks of the path that produced the query (SQL, LogicalPlan or metric).
+  The bundle lists the checks that ran (`SQL_PATH_CHECKS`; the SQL path is the only path).
 - Self-consistency gate: the question is planned twice; different answers refuse.
 - A filter on a value that is not stored refuses (`no_stored_value`) and shows close stored values.
 - A ranked or thresholded answer shows the number it was ranked by, whatever the model wrote.
@@ -31,8 +31,11 @@
 
 - No named domain owner ([OWNERSHIP.md](OWNERSHIP.md) is a template).
 - No approved warehouse catalog. Chinook is the demo.
-- No live Genie numbers. The partner date and workspace are not set (PLAN 3.1).
-- The live Databricks smoke has never run against a workspace.
+- Live Genie numbers exist only for public data: the stand-in domain (KaggleDBQA,
+  2026-11-22) and seven Spider databases. No partner domain exists (PLAN 3.1).
+- The live Databricks smoke has passed once, on the stand-in workspace (2026-12-22), with
+  the developer's token as the end user's; never with a real user's token.
+- Every wrong-rate here was rated by models; no person has rated one.
 
 ## Latest measured (SQL path)
 
@@ -65,6 +68,152 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 5.4–5.6 on Databricks.** The stand-in's 146 questions (KaggleDBQA
+  test, eight schemas), replaying the SQL Secure Query wrote on 2026-11-22, on the warehouse
+  with its query result cache off (both versions run the same statements) after one warm-up
+  pass. 5.4 code (commit `57ca2c0`) vs now: same outcome **146 of 146**; statements 664 →
+  192 (**−71%**; lookups 340 → 84, gate runs 216 → 108, final runs 108 → 0), 4.55 → 1.32
+  a question; warehouse time 170 s → 52 s (**−69%**; a question p50 0.77 → 0.25 s, p90
+  2.50 → 0.85 s); the time a question spends outside the model, mean 0.70 → 0.38 s (p90
+  1.40 → 0.86 s). The model's two calls are not in these times.
+
+- **2026-12-22 — PLAN 5.9: the live smoke passes; P9 confirmed on the warehouse.** With
+  the replaced token, `scripts/databricks_smoke.py` passed against a workspace for the first
+  time (read-only, stand-in schema `kaggledbqa_geonucleardata`, the developer's token as
+  the end user's): allowlist validation, execution as that user and an Evidence Bundle that
+  verifies (`ok rows=1`). P9 on the warehouse (DBSQL 2026.49), in
+  `kaggledbqa_worldsoccerdatabase.football_data` (179,571 rows, `PSH` NULL in 119,261, as
+  in the local copy): `ORDER BY PSH LIMIT 1` returns NULL; with `NULLS LAST` it returns
+  1.03, the row DuckDB returns; `ORDER BY PSH DESC LIMIT 1` returns 36.0. So "the lowest X"
+  over a column with NULLs answers NULL on Databricks unless the query filters NULLs out or
+  orders them explicitly. None of our recorded stand-in answers hit it (the offline check
+  below). Whether the kernel should make NULL order explicit is P9, Sam's decision.
+
+- **2026-12-22 — PLAN 5.8, live: what a disagreement holds.** One live run of KaggleDBQA
+  fewshot with docs (85 questions ×3, `gpt-6-luna`, values and joins on; result match, not
+  adjudicated; `data/kaggledbqa/runs/p8-off.json`). With the product's second reading (the
+  same model at temperature 0.7), 7 questions were refused because the readings disagreed
+  (each question's last refused repeat). Reading 1 was right in 1, the second reading in 2
+  (one wrote no query), at least one of them in 3, both in none. So here the refusal mostly
+  stops a wrong answer (reading 1 wrong in 6 of 7), and showing both readings (P6) would
+  offer a right answer in 3 of 7, each time beside a wrong one. With `gpt-6.1-terra` as the
+  second reader (the 5.7 run): 13 disagreements, reading 1 right in 6, terra in 2, at least
+  one in 7. The harness prints 2 / 2 / 3 and 7 / 4 / 7: three of those readings pass only
+  through a grader hole (P20) and are not ties. Fixed on the way: `either_right` skipped a
+  disagreement whose second reading wrote no query, where the first may still be right
+  (test added). Two findings, both in the parking lot: two identical answers refused because
+  only one reading showed the measure as a column (P19), and the grader hole (P20). The
+  earlier offline count (reading 1 right in 23 of 48) stands: the 19 of those 23 that the
+  run reports keep are exact matches, not ties.
+
+- **2026-12-22 — PLAN 5.7, second half: P8 on KaggleDBQA fewshot with docs.** Live, 85
+  questions ×3, `gpt-6-luna`, values and joins on, result match, not adjudicated
+  (`data/kaggledbqa/runs/p8-off.json`, `p8-on.json`). Without P8 the run gives 43 / 13 / 29
+  right / wrong / refused, against 42 / 14 / 29 on 2026-11-21. The two runs share one reply
+  cache (`--llm-cache`): the second replayed 259 recorded replies and asked the model 255
+  times, one `gpt-6.1-terra` reply per repeat, so the comparison is P8 alone. Without →
+  with: right 43 → 39 (4 lost, none gained, **exact McNemar p = 0.125**), wrong 13 → 11 (4
+  removed, 2 added, **p = 0.69**), refused 29 → 35; 10 of 85 questions changed. The same
+  direction as Spider dev, at 2 right answers lost for each wrong one removed (1.5 there),
+  and not significant at this size. Replaying both runs offline gives every verdict again.
+  P8 stays off; turning it on is Sam's decision (P8).
+
+- **2026-12-22 — PLAN 5.4–5.6 on KaggleDBQA fewshot with docs.** The suite the plan named
+  for the cost baseline, run on DuckDB with the SQL its 2026-11-21 run recorded (85
+  questions): 2.07 model calls a question of about 3,900 characters each (about 1,000
+  tokens). 5.4 code vs now: same outcome **85 of 85**, statements 232 → 72 (**−69%**;
+  lookups 64 → 16, gate runs 112 → 56, final runs 56 → 0), 2.73 → 0.85 a question. The
+  prompt-cache share was not measured (it needs a live model), so prompt order is unchanged.
+
+- **2026-12-22 — PLAN 5.9 blocked; P9 checked offline.** `scripts/databricks_smoke.py`
+  (read-only, stand-in schema `kaggledbqa_geonucleardata`) fails: the workspace rejects the
+  token in `.env` ("Invalid access token"), as does every Databricks call. The P9 check was
+  done offline instead. Of 716 recorded stand-in attempts (both systems, 2026-11-22), 6 end
+  in an ascending `ORDER BY … LIMIT`. Each was re-run on the local DuckDB copy under DuckDB's
+  NULL ordering and under Databricks' (NULLs first ascending). Secure Query's three (one
+  question, three repeats) give the same row both ways, and so do two of Genie's. Genie's
+  third (Pesticide 033) changes its first row, and that answer was already graded wrong. So
+  P9 changed no recorded answer of ours. The warehouse check stays open for 3.3.
+
+- **2026-12-22 — PLAN 5.8, code: a disagreement keeps both readings.** An `unstable_answer`
+  refusal now carries the second reading's query (`PlannerResult.second_blocked`), and the
+  eval harness scores it like the first: `second_right`, `second_wrong` and `either_right`
+  under `by_refusal_code`, and `second_blocked` / `second_sql` per case in `evals.run
+  --json`. Until a live run, only reading 1 is known. In the recorded dev-side runs (Spider
+  dev P16, KaggleDBQA fewshot and test with docs; each case's last refused repeat, result
+  match, not adjudicated), **reading 1 was right in 23 of 48 disagreements** and wrong in
+  25; Spider test 400 (2026-11-13), 6 right and 10 wrong; the stand-in head-to-head, 7 right,
+  7 wrong and 4 unscored of 18 refused questions. So a refusal on disagreement costs a right
+  answer about half the time. Showing both readings (P6) would offer a right answer in at
+  least 23 of the 48 and at most all of them. How often only the second reading is right
+  needs the live run, which waits for an OpenAI key.
+
+- **2026-12-22 — PLAN 5.7, first half: P8 measured as a paired test.** The recorded Spider
+  dev 400 runs of 2026-11-14 (gpt-6-luna, 3 repeats, harness verdicts by result match, not
+  adjudicated), with and without `gpt-6.1-terra` as the second reader, compared case by case
+  with `compare_runs.py`: right 300 → 281 (27 lost, 8 gained, **exact McNemar p = 0.0019**),
+  wrong 42 → 29 (14 removed, 1 added, **p = 0.00098**), refused 58 → 90. Both changes are
+  real at this size. It costs about 1.5 right answers for each wrong answer it removes (19
+  net right for 13 net wrong): precision among answers rises from 87.7% to 90.6% and the
+  answer rate falls from 85.5% to 77.5%. For scale, two runs with identical settings (Spider
+  dev certify-half, 803 questions, 2026-11-22) differ on 22 cases (2.7%; p = 0.42 and 0.11);
+  P8 changed 50 of 400 (12.5%). The second half, KaggleDBQA fewshot with docs, needs a live
+  model, and the OpenAI key has expired.
+
+- **2026-12-22 — PLAN 5.6: the answer is the run the gate checked.** `ask()` keeps reading
+  1's gate run (same options as the old final run, now with the question hash in its audit
+  row) and `_finish` answers from it instead of running the SQL again. `/ask/execute` and
+  clients without a second reader still execute in `_finish`. Against 5.5: Chinook dev,
+  same outcome 134 of 134, statements 285 → 168 (−41%); Spider dev, same outcome 399 of
+  400 plus the capped sample, 870 → 498 (−43%). **5.5 and 5.6 together, against 5.4:
+  statements per question 4.14 → 1.25 on Chinook dev (−70%) and 4.03 → 1.25 on Spider dev
+  (−69%)**; DuckDB warehouse time per question 38 → 15 ms and 37 → 15 ms. A capped answer
+  with no total order is now the sample the gate compared, where the shown answer used to
+  be a fresh sample. The Databricks saving, where every statement is a round trip, is not
+  measured (the token is rejected).
+
+- **2026-12-22 — PLAN 5.5: each distinct query runs once per question.** The two readings
+  share one memo in `plan_sql_question` (`_OncePerQuery`): a value lookup or an answer query
+  already run, or running, for this question is not sent again, and a failure is shared the
+  same way. Measured with `scripts/cost_profile.py` against the 5.4 code: Chinook dev, same
+  outcome **134 of 134**, statements 555 → 285 (**−49%**; lookups 204 → 51, gate runs 234 →
+  117). Spider dev (the 400 P16 questions), same outcome 399 of 400, statements 1,610 → 870
+  (**−46%**; lookups 494 → 126, gate runs 744 → 372). The one difference is not the change:
+  a 1,504-row answer with no ORDER BY is capped at 1,000 rows, and each run returns a
+  different 1,000 (20 runs, 20 fingerprints). The profiler now counts such capped samples
+  apart. The mock eval on Chinook dev gives the same verdicts on all 134 cases. Each answer
+  still runs once more in `_finish` (5.6).
+
+- **2026-12-22 — PLAN 5.4: cost per question measured.** `scripts/cost_profile.py` runs a
+  suite through `ask()` with the model's replies fixed in advance (each case's reference SQL,
+  or with `--recorded` the SQL a past run executed) and counts model calls, prompt size and
+  warehouse statements by kind, with p50 and p90. DuckDB, both readings given the same reply:
+  Chinook dev (134 questions, reference SQL) makes 2.0 model calls of about 7,100 characters
+  each (about 1,800 tokens) and runs **4.14 statements a question** (1.52 value lookups, 1.75
+  gate runs, 0.87 final runs; p50 3, p90 7). Spider dev (the 400 questions of the P16 run,
+  replaying its SQL) makes 2.04 calls of about 2,900 characters and runs 4.03 statements
+  (1.24 lookups, 1.86 gate, 0.93 final). **Every answered question ran the same SQL three
+  times**: once per reading at the gate and again in `_finish` (117 of 117 on Chinook, 372
+  of 372 on Spider). The readings also repeat each other's value lookups. The Databricks arm
+  did not run: the workspace rejects the token in `.env` ("Invalid access token",
+  2026-12-22).
+
+- **2026-12-22 — PLAN 5.3: model replies recorded and replayed in evals.** `evals.run` and
+  `evals.scorecard` take `--llm-cache PATH` (JSONL): a request already recorded for the same
+  provider, model, temperature, reasoning setting and messages is replayed, the n-th call
+  getting the n-th reply, and a miss is asked live and recorded. `--llm-offline` never calls
+  the model. A kernel, rewrite or grader change then re-runs a suite for free with the same
+  model outputs in both runs, so `compare_runs.py` sees only the change. Checked on Chinook
+  dev with the mock model: 268 replies recorded, then 268 replayed offline, same verdicts.
+  No reply recorded before this exists, so the first live run with a new key starts the
+  cache.
+
+- **2026-12-22 — PLAN 5.2: two runs compared case by case (`scripts/compare_runs.py`).** For
+  right and for wrong, it counts the cases only one run has and gives the exact McNemar p.
+  Example, Spider dev 400 x3, P15 -> P16 (2026-11-16): right 318 -> 321 (4 lost, 7 gained,
+  p = 0.55), wrong 44 -> 47 (1 fixed, 4 new, p = 0.38). P16 was neutral on Spider dev; its
+  case rests on the BIRD fan-out false alarms it fixed.
 
 - **2026-11-22 — Over-engineering review: fixed and cut (Sam asked).** Each claim was checked
   in the code first; all held. Fixed: (1) the backend was inferred from whichever

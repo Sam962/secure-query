@@ -160,7 +160,7 @@ Do **not** auto-go-live from a warehouse URL. Order:
 ```
 src/secure_query/
   kernel/                 Catalog, SQL allowlist validator, IR, AST compile, trace, evidence (no LLM)
-  planner/                LLM clients; validated-SQL planner (default); LogicalPlan planner (metrics)
+  planner/                LLM clients; validated-SQL planner; value grounding; two-readings gate
   engine/                 Execute (DuckDB / Postgres / Databricks), domains, catalog draft
   auth/                   Server-side identity
   api/                    FastAPI + ask pipeline; static/ holds the confirm-first UI

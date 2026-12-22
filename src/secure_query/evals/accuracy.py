@@ -95,6 +95,9 @@ class Attempt:
     """Order-insensitive hash of the returned rows, for agreement analysis."""
     blocked_sql: str | None = None
     """SQL of the plan a guard refused (never executed by the product)."""
+    second_blocked: str | None = None
+    """When the two readings disagreed: would the second reading's query have been right?"""
+    second_sql: str | None = None
     rows: tuple[tuple[Any, ...], ...] | None = None
     """First rows of the returned answer, kept so a rater can judge it without the database."""
     row_count: int | None = None
@@ -276,12 +279,15 @@ def _run_once(
         if case.expect == "abstain":
             return Attempt(CORRECT, "declined, as expected", refusal_code=code)
         blocked = _judge(case, planned.blocked, db_path, run_sql)[0] if planned.blocked else None
+        second = planned.second_blocked
         return Attempt(
             ABSTAINED,
             planned.clarify_message or "planner declined",
             refusal_code=code,
             blocked=blocked,
             blocked_sql=planned.blocked.sql if planned.blocked else None,
+            second_blocked=_judge(case, second, db_path, run_sql)[0] if second else None,
+            second_sql=second.sql if second else None,
         )
 
     shape = _shape(planned)
@@ -660,7 +666,10 @@ def summarise(results: list[LiveCaseResult]) -> dict[str, Any]:
     by_refusal_code scores each control: `correct` refusals were on questions that
     should be declined. On answerable questions, a guard's blocked plan is run:
     `blocked_wrong` means the guard stopped a wrong answer, `blocked_right` means it
-    cost a right one; `false` is an answerable refusal with no plan to score.
+    cost a right one; `false` is an answerable refusal with no plan to score. When the two
+    readings disagreed, `second_right` / `second_wrong` score the second reading (neither
+    when it wrote no query) and `either_right` counts refusals where at least one reading
+    was right.
     """
     verdicts = Counter(r.verdict for r in results)
     total = len(results) or 1
@@ -687,8 +696,14 @@ def summarise(results: list[LiveCaseResult]) -> dict[str, Any]:
         if r.case.expect == "abstain":
             bucket["correct"] += 1
             continue
-        blocked = next((a.blocked for a in reversed(r.attempts) if a.refusal_code), None)
+        refused = next((a for a in reversed(r.attempts) if a.refusal_code), None)
+        blocked = refused.blocked if refused else None
         bucket[{"right": "blocked_right", "wrong": "blocked_wrong"}.get(blocked, "false")] += 1
+        if refused is not None and refused.second_blocked:
+            bucket[f"second_{refused.second_blocked}"] += 1
+        if refused is not None and code == "unstable_answer":
+            # A second reading that wrote no query disagrees too; the first may still be right.
+            bucket["either_right"] += "right" in (blocked, refused.second_blocked)
 
     return {
         "total": len(results),

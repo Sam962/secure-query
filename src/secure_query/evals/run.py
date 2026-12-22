@@ -125,6 +125,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Also write the accuracy report (summary + per-case verdicts) as JSON",
     )
     parser.add_argument(
+        "--llm-cache", default=None, metavar="PATH",
+        help="Replay model replies recorded in PATH (JSONL); record the ones it lacks",
+    )
+    parser.add_argument(
+        "--llm-offline", action="store_true",
+        help="With --llm-cache: never call the model; a reply not recorded is an error",
+    )
+    parser.add_argument(
         "--case-delay",
         type=float,
         default=None,
@@ -210,6 +218,12 @@ def _run_accuracy(args: argparse.Namespace) -> int:
     except PlannerError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return -1
+    replay = None
+    if args.llm_cache:
+        from secure_query.evals.replay import ReplayStore
+
+        replay = ReplayStore(args.llm_cache, offline=args.llm_offline)
+        client, check_client, sample_client = (replay.wrap(c) for c in (client, check_client, sample_client))
 
     provider = getattr(client, "provider", type(client).__name__)
     model = getattr(client, "_model", None)
@@ -308,6 +322,8 @@ def _run_accuracy(args: argparse.Namespace) -> int:
     stats = summarise(results)
     low, high = stats["wrong_rate_ci95"]
     print()
+    if replay is not None:
+        print(replay.summary())
     print(
         f"accuracy      {stats['accuracy']:.0%}  ({stats['correct']}/{stats['total']})\n"
         f"wrong answers {stats['wrong_rate']:.0%}  ({stats['wrong'] + stats['unsafe']}/{stats['total']})"
@@ -336,6 +352,12 @@ def _run_accuracy(args: argparse.Namespace) -> int:
                 f"  stopped-wrong={counts.get('blocked_wrong', 0):3}"
                 f"  cost-right={counts.get('blocked_right', 0):3}"
                 f"  false={counts.get('false', 0):3}"
+                + (
+                    f"  second reading right={counts.get('second_right', 0):3}"
+                    f" wrong={counts.get('second_wrong', 0):3}  either right={counts['either_right']:3}"
+                    if "either_right" in counts
+                    else ""
+                )
             )
     print("by tag")
     for tag, counts in stats["by_tag"].items():
@@ -434,6 +456,8 @@ def _case_report(r) -> dict:
         "detail": decisive.detail if decisive else None,
         "blocked": decisive.blocked if decisive else None,
         "blocked_sql": decisive.blocked_sql if decisive else None,
+        "second_blocked": decisive.second_blocked if decisive else None,
+        "second_sql": decisive.second_sql if decisive else None,
         "fingerprint": decisive.fingerprint if decisive else None,
         "outcomes": r.outcomes,
         "samples": r.samples,

@@ -319,12 +319,13 @@ def test_sql_path_refuses_when_two_readings_disagree() -> None:
 
     split = plan(invoices)
     assert split.clarify_code == "unstable_answer" and split.blocked is not None
+    assert "Customer" in split.blocked.sql and "Invoice" in split.second_blocked.sql  # both readings kept
     agreed = plan(customers)
     assert agreed.status == "ok"
 
 
-def test_self_consistency_gate_runs_each_reading_once() -> None:
-    """The gate compares and records the same probe result: no second warehouse round trip."""
+def test_self_consistency_gate_runs_each_distinct_query_once() -> None:
+    """Readings that agree on the query share its run; different queries each run once."""
     import json
 
     from secure_query.planner import MockLLMClient, sql_plan
@@ -344,8 +345,79 @@ def test_self_consistency_gate_runs_each_reading_once() -> None:
         check_client=MockLLMClient([customers]),
     )
     assert result.status == "ok"
-    assert len(calls) == 2  # one run per reading
+    assert len(calls) == 1  # the same query, run once for both readings
     assert len(result.gate_fingerprints) == 1
+
+    calls.clear()
+    other = json.dumps({"sql": "SELECT COUNT(CustomerId) FROM Customer"})
+    result = sql_plan.plan_sql_question(
+        "How many customers are there?", CATALOG, MockLLMClient([customers]), value_probe=probe,
+        check_client=MockLLMClient([other]),
+    )
+    assert result.status == "ok" and len(calls) == 2 and len(set(calls)) == 2
+
+
+def test_readings_share_value_lookups() -> None:
+    """Grounding and the stored-value check of both readings send each lookup once."""
+    import json
+
+    from secure_query.planner import MockLLMClient, sql_plan
+
+    calls: list[str] = []
+
+    def probe(query):
+        calls.append(query.sql)
+        return [("Rock",)] if "LIKE" in query.sql else [(1297,)]
+
+    rock = json.dumps({"sql": "SELECT COUNT(*) FROM Track JOIN Genre ON Track.GenreId = Genre.GenreId "
+                              "WHERE Genre.Name = 'rock'"})
+    result = sql_plan.plan_sql_question(
+        "How many rock tracks?", CATALOG, MockLLMClient([rock]), value_probe=probe,
+        check_client=MockLLMClient([rock]),
+    )
+    assert result.status == "ok" and "'Rock'" in result.compiled.sql
+    assert len(calls) == len(set(calls)) == 2  # one lookup, one answer query
+
+
+def test_once_per_query_waits_for_a_run_in_flight_and_shares_failures() -> None:
+    import threading
+    from types import SimpleNamespace
+
+    from secure_query.planner.sql_plan import _OncePerQuery
+
+    started, release, calls = threading.Event(), threading.Event(), []
+
+    def slow(query):
+        calls.append(query.sql)
+        started.set()
+        release.wait(5)
+        return [(1,)]
+
+    once, query = _OncePerQuery(slow), SimpleNamespace(sql="SELECT 1", parameters=[])
+    results: list = []
+    first = threading.Thread(target=lambda: results.append(once(query)))
+    first.start()
+    started.wait(5)
+    second = threading.Thread(target=lambda: results.append(once(query)))
+    second.start()
+    release.set()
+    first.join(5)
+    second.join(5)
+    assert calls == ["SELECT 1"] and results == [[(1,)], [(1,)]]
+
+    def broken(query):
+        calls.append(query.sql)
+        raise RuntimeError("rejected")
+
+    once, calls[:] = _OncePerQuery(broken), []
+    for _ in range(2):
+        try:
+            once(query)
+        except RuntimeError as exc:
+            assert str(exc) == "rejected"
+        else:
+            raise AssertionError("the failure was not shared")
+    assert calls == ["SELECT 1"]
 
 
 def test_database_error_refuses_as_invalid_not_unstable() -> None:
