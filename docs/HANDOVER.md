@@ -33,15 +33,22 @@ adjudicated wrong-rate (PLAN.md, Goal).
   of about 4.1 (−70% on Chinook dev, −69% on Spider dev, same outcomes; 5.4–5.6). Runs can
   be compared case by case with an exact test (`scripts/compare_runs.py`) and replayed
   without the model (`--llm-cache`). P8 is now a paired result: wrong 42 → 29 (p = 0.001)
-  for right 300 → 281 (p = 0.002). The live halves of 5.7, 5.8 and 5.9 wait for the keys.
-- **Both keys in `.env` are dead (2026-12-22):** OpenAI returns HTTP 401 "expired", and the
-  Databricks workspace rejects the token ("Invalid access token"). No live eval, Genie run or
-  warehouse smoke can run until Sam replaces them.
+  for right 300 → 281 (p = 0.002) on Spider dev, the same direction and not significant on
+  KaggleDBQA (5.7). A disagreement refusal on KaggleDBQA stopped a wrong first reading in 6
+  of 7 (5.8). Two findings wait for Sam in the parking lot: P19 (a false disagreement) and
+  P20 (a grader hole that changes no recorded right answer). 5.9 waits for a Databricks
+  token.
+- **The OpenAI key works again (replaced 2026-12-22). The Databricks token does not:** the
+  workspace in `DATABRICKS_HOST` answers HTTP 403 "Invalid access token" to the replaced
+  token, on its REST API too. It is the only Databricks token set and has the usual shape
+  (36 characters, `dapi…`). Most likely it was made in another workspace; a token works
+  only in the workspace that issued it. No Genie run or warehouse smoke can run until then.
 
 Open, all waiting for Sam:
 
-1. A new OpenAI key and a new Databricks token in `.env` (above). Then, in this order:
-   the KaggleDBQA half of PLAN 5.7, one live run for 5.8, and the 5.9 smoke.
+1. A Databricks token issued by the workspace in `DATABRICKS_HOST` (above). For a new
+   workspace, its host and HTTP path too, and the stand-in schemas reloaded with
+   `scripts/kaggledbqa_warehouse.py`. Then the 5.9 smoke and P9 (below).
 2. A real domain for 3.1 (owner, approved catalog, 200+ frozen questions), or a decision to
    restate the bar for the stand-in.
 3. A human adjudication pass, all in `docs/adjudication/`: the 40 wrong-answer packets of
@@ -50,7 +57,9 @@ Open, all waiting for Sam:
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
    matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors.
 4. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on), P9 (NULL ordering on Databricks). P1 and P4 are done.
+   different-model second reader on), P9 (NULL ordering on Databricks), P19 (compare
+   readings that differ only in showing the measure), P20 (check grader ties on the sort
+   keys). P1 and P4 are done.
 5. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
@@ -58,14 +67,8 @@ Open, all waiting for Sam:
    lines). Git, pytest and ruff ignore it, but it shows up in every search; delete it when
    it is no longer needed.
 
-When the keys are back (load them with `set -a; source .env; set +a`; `C=data/kaggledbqa/runs`):
+When the Databricks token works (load the keys with `set -a; source .env; set +a`):
 
-- **5.7 and 5.8, one pair of runs.** `python -m secure_query.evals.run --suite
-  kaggledbqa-fewshot-docs --repeat 3 --llm-cache $C/cache.jsonl --json $C/p8-off.json`, then
-  the same with `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra` and `--json $C/p8-on.json`. The
-  shared cache replays the first reading in the second run, so only the second reader
-  differs. `python scripts/compare_runs.py $C/p8-off.json $C/p8-on.json` gives 5.7.
-  `p8-off`'s `unstable_answer` row (`second_right`, `either_right`) gives 5.8.
 - **5.9.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
   SECURE_QUERY_CATALOG_FILE=data/h2h/kaggledbqa/GeoNuclearData/catalog.json
   SECURE_QUERY_DATABRICKS_SCHEMA=workspace.kaggledbqa_geonucleardata python

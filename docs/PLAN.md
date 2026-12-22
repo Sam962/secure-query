@@ -381,7 +381,8 @@ task, in order; the Verify block applies to each.
   was right in 3 and reading 1 in 1. Found on the way: P19 and P20.
 - [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
   plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Blocked on 2026-12-22:
-  the workspace rejects the Databricks token. P9 was checked offline on the recorded
+  the workspace rejects the Databricks token, also the one put in that afternoon (HTTP 403
+  "Invalid access token" from its REST API too). P9 was checked offline on the recorded
   stand-in runs (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
