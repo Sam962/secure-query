@@ -70,6 +70,20 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 7.4: the catalog draft from Unity Catalog and the drift check, run
+  live.** On the stand-in workspace, all eight schemas: the draft and its drift check take 5–8
+  s together, and the check is clean against each approved catalog. A catalog column renamed
+  to one the warehouse lacks is reported `BREAKING`, exit 1. One fix: tables Databricks loads
+  from files carry `_rescued_data` (input that did not fit the schema); the draft offered it
+  as a column and every drift check listed it as new. It is now skipped. The draft's joins
+  differ from the stand-in catalogs, which hold KaggleDBQA's declared keys. StudentMathScore
+  gains two (state code, state name) that its head-to-head catalog lacked; we refused 10 of
+  its 15 questions there. TheHistoryofBaseball gets 1 of 4: 1, 5 and 1 player ids in
+  `hall_of_fame`, `salary` and `player_award_vote` are not in `player`, so the "every value
+  stored" test fails. WhatCDHipHop gets 0 of 1: `tags.id` → `torrents.id` holds in the data,
+  but `id` = `id` is never linked by name, by design. An owner's review adds such joins. Not
+  run: the Docker image (Docker is not installed here) and OIDC (no identity provider).
+
 - **2026-12-22 — PLAN 7.2: the head-to-head answers the 6.1 re-grade newly flagged, rated.**
   16 answers, 19 blind packets (three Genie cases answered two ways), in
   `docs/adjudication/genie-h2h-regrade-2026-12-22-*` (method in its README). gpt-5-2025-08-07

@@ -427,10 +427,11 @@ ratings, merging.
   raters (labels reused for unchanged answers). Done when STATUS reports both arms against
   the bar (wrong-rate upper bound ≤ 2%, answer rate ≥ 70%) with a recommendation. The switch
   stays off.
-- [ ] **7.4 Live checks of what never ran against the real thing.** The catalog draft from
+- [x] **7.4 Live checks of what never ran against the real thing.** The catalog draft from
   Unity Catalog and the drift check, on the stand-in workspace; the Docker image, built and
   smoke-tested if Docker is installed. Done when each runs, or its failure is fixed or
-  recorded. Files: as found, STATUS, HANDOVER.
+  recorded. Files: as found, STATUS, HANDOVER. Done 2026-12-22 (STATUS): both run; Docker is
+  not installed, so the image is still unbuilt.
 - [ ] **7.5 Pull request.** `trusted-core` → `main` with Phases 6 and 7, for Sam to merge.
 
 ## Parking lot (needs Sam's decision; do not start)

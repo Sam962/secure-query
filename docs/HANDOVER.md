@@ -71,7 +71,7 @@ Open, all waiting for Sam:
    it is no longer needed.
 
 Live checks on the stand-in workspace (load the keys with `set -a; source .env; set +a`;
-both ran on 2026-12-22, STATUS):
+all ran on 2026-12-22, STATUS):
 
 - **Smoke.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
   SECURE_QUERY_CATALOG_FILE=data/h2h/kaggledbqa/GeoNuclearData/catalog.json
@@ -83,6 +83,10 @@ both ran on 2026-12-22, STATUS):
   two versions, run the other one from a worktree (link `data/` in: a worktree resolves it
   inside itself) and turn the warehouse's result cache off in the session
   (`use_cached_result=false`), or the second run reads cached results.
+- **Catalog draft and drift check.** `SECURE_QUERY_DATABRICKS_SCHEMA=workspace.kaggledbqa_<db>
+  python -m secure_query.engine.catalog_draft --databricks --tenant-id <name> -o draft.json`
+  drafts from Unity Catalog; add `--check data/h2h/kaggledbqa/<DB>/catalog.json` instead of
+  `-o` to report drift (exit 1 on a breaking change).
 
 A workspace exists since 2026-11-14: Chinook in `workspace.default` and Spider `aan_1`,
 `bakery_1` and `advertising_agencies` each in a schema of that name, each with a Genie
@@ -98,9 +102,9 @@ database set `SECURE_QUERY_DATABRICKS_SCHEMA` and `GENIE_SPACE_ID` for the run
 eight KaggleDBQA databases are `workspace.kaggledbqa_<db>`, each with its own Genie space
 (`scripts/kaggledbqa_warehouse.py`).
 
-Built but never run against the real thing: the Docker image (never built), OIDC sign-in
-(no real identity provider), the catalog draft from Unity Catalog and the drift check.
-Check each one live before relying on it.
+Built but never run against the real thing: the Docker image (never built; Docker is not
+installed on this machine) and OIDC sign-in (no real identity provider). Check each one live
+before relying on it.
 
 ## Setup (once per machine)
 

@@ -167,6 +167,11 @@ def draft_catalog(
     )
 
 
+# Databricks adds this column when it loads a table from files (Auto Loader, COPY INTO,
+# read_files): input that did not fit the schema. No question is about it.
+_RESCUED_DATA = "_rescued_data"
+
+
 def fetch_unity_catalog_draft(
     connection: Any,
     *,
@@ -193,6 +198,7 @@ def fetch_unity_catalog_draft(
     col_rows = [
         {"table_name": r[0], "column_name": r[1], "data_type": r[2], "comment": r[3] if len(r) > 3 else None}
         for r in cur.fetchall()
+        if r[1] != _RESCUED_DATA
     ]
     table_comments: dict[str, str] = {}
     try:
