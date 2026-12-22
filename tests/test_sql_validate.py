@@ -995,3 +995,70 @@ def test_time_travel_is_refused_and_comments_are_dropped() -> None:
     assert excinfo.value.errors[0].code == "sql.forbidden"
     compiled = validate_sql("SELECT Name /* a */ FROM Genre -- */ ; DELETE FROM Genre", CATALOG).compiled.sql
     assert "/*" not in compiled and "DELETE" not in compiled
+
+
+def _typed_keys_catalog():
+    """A key stored as a number in one table and as text in the other, and a float key."""
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
+
+    return Catalog(
+        tenant_id="typed_keys",
+        tables=[
+            TableSpec(
+                name="account",
+                columns=[
+                    ColumnSpec(name="id", dtype="int"),
+                    ColumnSpec(name="name", dtype="str"),
+                    ColumnSpec(name="score", dtype="float"),
+                    ColumnSpec(name="code", dtype="float"),
+                ],
+            ),
+            TableSpec(
+                name="event",
+                columns=[
+                    ColumnSpec(name="account_id", dtype="str"),
+                    ColumnSpec(name="account_code", dtype="int"),
+                    ColumnSpec(name="amount", dtype="float"),
+                ],
+            ),
+        ],
+        join_keys=[
+            JoinKey(left_table="event", left_column="account_id", right_table="account", right_column="id"),
+            JoinKey(left_table="event", left_column="account_code", right_table="account", right_column="code"),
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "on",
+    [
+        "CAST(a.id AS VARCHAR) = e.account_id",
+        "a.id = CAST(e.account_id AS INTEGER)",
+        "TRY_CAST(e.account_id AS BIGINT) = a.id",
+        "e.account_id = a.id::TEXT",
+    ],
+)
+def test_a_key_compared_through_a_cast_is_that_key(on: str) -> None:
+    catalog = _typed_keys_catalog()
+    # COUNT(*) per account counts event rows: the cast join is still to-one from event.
+    validate_sql(f"SELECT a.name, COUNT(*) FROM account a JOIN event e ON {on} GROUP BY a.name", catalog)
+    with pytest.raises(SqlValidationFailed) as info:  # the one side summed over the many side
+        validate_sql(f"SELECT SUM(a.score) FROM account a JOIN event e ON {on}", catalog)
+    assert {e.code for e in info.value.errors} == {"sql.fan_out"}
+
+
+@pytest.mark.parametrize(
+    "on",
+    [
+        "CAST(a.code AS INTEGER) = e.account_code",  # rounding a float key joins other rows
+        "CAST(e.account_id AS DATE) = a.id",  # not an integer or text type
+        "CAST(a.name AS VARCHAR) = e.account_id",  # a cast does not approve another column
+    ],
+)
+def test_a_cast_that_changes_the_key_is_not_that_key(on: str) -> None:
+    catalog = _typed_keys_catalog()
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
+    assert {e.code for e in info.value.errors} & {"sql.join", "sql.join_not_allowed"}
+    # The same key compared as stored is fine.
+    validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON a.code = e.account_code", catalog)

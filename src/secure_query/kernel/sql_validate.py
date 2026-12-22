@@ -474,7 +474,7 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
             continue
         approved = False
         for eq in (c for c in conjuncts if isinstance(c, exp.EQ)):
-            left, right = eq.this, eq.expression
+            left, right = _join_column(eq.this), _join_column(eq.expression)
             if not (isinstance(left, exp.Column) and isinstance(right, exp.Column)):
                 continue
             # Same-alias equality (b.k = b.k) never connects two relations.
@@ -494,6 +494,8 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
                 )
                 continue
             (lt, lc), (rt, rc) = ls, rs
+            if not all(_cast_keeps_keys(tables, side, *at) for side, at in ((eq.this, ls), (eq.expression, rs))):
+                continue  # CAST(price AS INT) or a date cast can merge keys: not that key
             if catalog.allow_any_join or _join_allowed(catalog, lt, lc, rt, rc):
                 approved = True
             else:
@@ -506,6 +508,32 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
         if not approved and not any(e.code.startswith("sql.join") for e in errors):
             errors.append(_error("sql.join", "each JOIN needs an equality on an approved join key"))
     return errors
+
+
+# A key stored as a number in one table and as text in the other is compared through a cast
+# (DuckDB requires one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k.
+_KEY_CASTS = (*exp.DataType.INTEGER_TYPES, *exp.DataType.TEXT_TYPES)
+
+
+def _join_column(node: exp.Expression) -> exp.Expression:
+    """A join side's column, seen through a cast of it to an integer or text type."""
+    if isinstance(node, exp.Cast) and isinstance(node.this, exp.Column) and node.to.is_type(*_KEY_CASTS):
+        return node.this
+    return node
+
+
+def _cast_keeps_keys(tables: dict, side: exp.Expression, table: str, column: str) -> bool:
+    """A cast join side is the key only when the column is an integer or text column.
+
+    Writing an integer or text as an integer or text keeps different keys different, or
+    merges only what the database's own comparison of the two types would ('01' and '1'
+    as numbers). Rounding a float or cutting a timestamp would join rows the key does not.
+    """
+    if not isinstance(side, exp.Cast):
+        return True
+    spec = tables.get(table.lower())
+    dtype = next((c.dtype for c in spec.columns if c.name.lower() == column.lower()), None) if spec else None
+    return dtype in ("int", "str")
 
 
 def _resolve_join_side(
@@ -631,7 +659,7 @@ def _check_fan_out(scope, base: dict, catalog: Catalog) -> list[ValidationError]
     for join in select.args["joins"]:
         on = join.args.get("on")
         for eq in (c for c in _conjuncts(on) if isinstance(c, exp.EQ)) if on is not None else []:
-            left, right = eq.this, eq.expression
+            left, right = _join_column(eq.this), _join_column(eq.expression)
             if not (isinstance(left, exp.Column) and isinstance(right, exp.Column)):
                 continue
             ls, rs = resolve(left), resolve(right)

@@ -72,6 +72,28 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 9.1: a join key compared through a cast is that key.** Replaying the
+  latest dev runs with each rejected query's message kept (Spider dev 400 ×3 of 6.2;
+  KaggleDBQA fewshot with docs of 5.7, P8 off; both reproduce their recorded verdicts case
+  for case) shows why "Could not produce a valid query" refusals happen. On Spider dev 88 of
+  the 2,400 readings ended without a valid query (66 rejected by the database), and 15 of
+  the 31 refused questions were refused for it; on KaggleDBQA 18 of 510 (17 by the
+  database), 4 of 29. Two causes are not about the question. One: when a key is stored as
+  a number in one table and as text in the other (Spider copies type each column by its
+  values), DuckDB needs a cast, and the validator took only bare columns in a join, so
+  `CAST(e.Employee_ID AS TEXT) = v.Employee_ID` was refused (8 questions; the other cause is
+  9.2). Now a cast of an integer or text key column to an integer or text type counts as
+  that key in the join and fan-out checks; the database's own comparison of the two types
+  would merge no more keys. A cast of a float or a date key is not that key (it can join
+  other rows), and the fan-out check still applies through the cast. Paired, the same
+  replies replayed: **Spider dev 322 / 47 / 31 → 326 / 47 / 27** (right / wrong / refused;
+  four refusals right, none wrong: concert_singer 24 and 25, employee_hire_evaluation 279
+  and 280; exact McNemar p = 0.125); KaggleDBQA no change, P8 off (43 / 13 / 29) or on (40 /
+  11 / 34). The two other cast-join questions (wta_1 460 and 471) now pass the validator and
+  fail at the database on keys stored as '' (9.2). Checked live through `ask()` with
+  `gpt-6-luna` on the Spider `employee_hire_evaluation` copy: both wordings of the bonus
+  question are answered ("Louis Deacon") with the cast join, where they were refused.
+
 - **2026-12-22 — PLAN 8.4: pull request text for Phase 8; Phase 8 done.** Phase 7 reached
   `main` by pull request #18. The text for 8.1–8.3 is ready for Sam to open (HANDOVER: Sam
   opens and merges).

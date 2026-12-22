@@ -461,6 +461,38 @@ his: P5, P6, a domain, a person's ratings, merging.
   links it. Done 2026-12-22 (STATUS).
 - [x] **8.4 Pull request text** for Phase 8, as in 7.5. Done 2026-12-22 (STATUS).
 
+## Phase 9 — After Sam's "go ahead do your best" (agent, 2026-12-22)
+
+Found by replaying the latest dev runs (Spider dev 400 ×3, KaggleDBQA fewshot with docs)
+with each rejected query's message kept. Many refusals had nothing to do with the question:
+the validator rejected a join written through a cast, or the database rejected a cast of
+a text column that also stores a missing-value marker ('null', ''). Both fixes are
+dataset-agnostic and measured paired by replay. Still Sam's: P8's switch, P5, P6, a domain,
+a person's ratings, merging.
+
+- [x] **9.1 A join key compared through a cast.** When a key is stored as a number in one
+  table and as text in the other, DuckDB needs a cast and the model writes `CAST(a.k AS
+  VARCHAR) = b.k`; the validator took bare columns only, so the question was refused (8
+  questions on Spider dev). A cast of an integer or text key column to an integer or text
+  type is now that key in the join and fan-out checks; a cast that can join other rows (a
+  float, a date) is not. Done when tested, checked live through `ask()`, and measured paired
+  on both dev suites (replayed): refusals fall and wrong answers do not rise. Files:
+  `kernel/sql_validate.py`, tests, STATUS. Done 2026-12-22 (STATUS).
+- [ ] **9.2 A missing-value marker read as missing.** `CAST(Horsepower AS DOUBLE)` fails on
+  the first stored 'null', and the person is told "Could not produce a valid query" (63 of
+  the 66 database rejections on Spider dev, 17 of 17 on KaggleDBQA). The rewrites read a
+  marker ('', 'null', 'none', 'nan', 'n/a', 'na', any case) as NULL before such a cast; any
+  other text that is not a number still fails, so nothing is guessed. In a join's ON the cast
+  becomes TRY_CAST: text that is not a number cannot equal a number key. Done when tested
+  and measured paired as in 9.1, every changed answer explained (the references run on
+  SQLite, which compares these columns as text). Files: `planner/sql_values.py`,
+  `planner/sql_plan.py`, tests, STATUS.
+- [ ] **9.3 Confirming replay.** Spider test 400 (7.3) and the stand-in (8.2), both arms,
+  from their recorded replies; answers that change are graded, and new wrong ones rated as
+  in 7.2. Done when STATUS and HANDOVER give the figures again. Files: STATUS, HANDOVER,
+  `docs/adjudication/`, `docs/baselines/`.
+- [ ] **9.4 Pull request text** for Phases 8 and 9 (no pull request is open).
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
