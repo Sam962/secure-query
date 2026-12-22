@@ -1,6 +1,6 @@
 # Plan — Trusted Evidence Kernel
 
-**Updated:** 2026-11-14 · Measured results live in [STATUS.md](STATUS.md) · Start at [HANDOVER.md](HANDOVER.md).
+**Updated:** 2026-12-22 · Measured results live in [STATUS.md](STATUS.md) · Start at [HANDOVER.md](HANDOVER.md).
 
 ## Goal
 
@@ -14,6 +14,12 @@ answer or refusal ships a **signed Evidence Bundle**.
 | Answer-rate on answerable questions | ≥ 70% |
 | Holdout | ≥ 200 real questions, 5 repeats |
 | Evidence | Every response has a bundle that verifies |
+
+What the wrong-rate bar means in counts (the harness's Wilson interval, per question):
+an upper bound of 2% allows **0** wrong answers in 200 questions, **1** in 300, **2** in
+400, **3** in 500 and **11** in 1,000. Below 189 questions it cannot be met at all: the
+stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far
+are 9 of 146 (stand-in) and 15 of 400 (Spider test), both model-rated.
 
 What we may claim today: **model SQL is validated against an allowlist and regenerated;
 it never runs as written.** Everything else is earned by measurement.
@@ -262,7 +268,8 @@ data with its owners' documentation, test questions never tuned on. Each databas
 schema `workspace.kaggledbqa_<db>` with its own Genie space, built by
 `scripts/kaggledbqa_warehouse.py`; both systems get the same documentation, joins and value
 matching, and the fewshot questions as the owner's known questions (Secure Query certified
-answers, Genie example SQL). This replaces 3.1 to 3.4; 3.5 runs on it.
+answers, Genie example SQL). This replaces 3.1 to 3.4; 3.5 runs on it. It ran on
+2026-11-22 (STATUS changelog). The boxes below stay open for a real domain.
 
 - [ ] **3.1 Sam: domain, date and access.** Pick the domain and the partner date. Provide a
   Databricks workspace, a SQL warehouse, a Genie space over the same tables, and the
@@ -334,6 +341,44 @@ Each task is one commit. Every new control is off or permissive by default outsi
 - [x] **4.13 Docs.** HANDOVER, STATUS, README, SECURITY, `.env.example` describe the above.
 
 Not started, because each is a product decision rather than a fix: see P4–P6 below.
+
+## Phase 5 — Efficiency and sharper measurement (agent; Sam approved 2026-12-22)
+
+Phase 3 has no partner domain, and every live number so far comes from model raters. This
+phase cuts the work a question costs without changing any answer, makes experiments cheaper
+and more decisive, and measures the two accuracy levers that have evidence. One commit per
+task, in order; the Verify block applies to each.
+
+- [x] **5.1 Docs match the code.** HANDOVER and STATUS describe 2026-12-22; ARCHITECTURE's
+  diagrams are committed with `/ask/review` and a quick start that runs; the Goal states the
+  bar in counts. Files: `docs/*.md`.
+- [ ] **5.2 Paired comparison of two runs.** `scripts/compare_runs.py A.json B.json` prints
+  per-case verdict transitions and an exact McNemar p for right and for wrong, so "within
+  noise" becomes a number. Files: `scripts/compare_runs.py`, `tests/test_compare_runs.py`.
+- [ ] **5.3 Record and replay model replies in evals.** `--llm-cache PATH` on `evals.run` and
+  `evals.scorecard` replays a reply recorded for the same model, temperature and messages
+  (the n-th occurrence for the n-th call), so kernel-only changes re-run free and paired;
+  `--llm-offline` never calls the model. Files: `src/secure_query/evals/replay.py`,
+  `evals/run.py`, `evals/scorecard.py`, `tests/test_replay.py`.
+- [ ] **5.4 Cost per question.** `scripts/cost_profile.py` runs a suite through `ask()` and
+  counts model calls, prompt size and warehouse statements (value lookups, gate runs, final
+  run) per question, with p50/p90 seconds. Files: `scripts/cost_profile.py`, STATUS.
+- [ ] **5.5 One run per distinct query per question.** The two readings share one
+  single-flight cache for value lookups and gate runs. Done when outcomes are identical case
+  for case and statements per question fall. Files: `planner/sql_plan.py`, tests, STATUS.
+- [ ] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate
+  run instead of executing the same SQL again in `_finish`. Files: `api/service.py`, tests,
+  ARCHITECTURE, STATUS.
+- [ ] **5.7 P8 measured.** Paired comparison of the recorded Spider dev runs with and without
+  the different-model second reader; then the same on KaggleDBQA fewshot with docs (dev),
+  which needs a live model. Files: STATUS.
+- [ ] **5.8 What a disagreement holds.** Of the questions refused because the readings
+  disagreed, how often was each reading right? Bounds the value of showing both readings
+  (P6). The refusal records the second reading's SQL so one live run answers it. Files:
+  `planner/sql_plan.py`, `planner/result.py`, `evals/accuracy.py`, `evals/run.py`, tests,
+  STATUS.
+- [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
+  plus the P9 NULL-ordering check on the warehouse. Files: STATUS.
 
 ## Parking lot (needs Sam's decision; do not start)
 

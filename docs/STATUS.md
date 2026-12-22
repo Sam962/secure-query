@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-11-15 · Tasks: [PLAN.md](PLAN.md)
+**Updated:** 2026-12-22 · Tasks: [PLAN.md](PLAN.md)
 
 ## What works (verified in code and tests)
 
@@ -11,7 +11,7 @@
 - A trace record for every ask, confirm, refuse and execute (`data/trace.jsonl`); the
   question is stored only as a hash.
 - A signed Evidence Bundle on every response, shown in the UI as "Why this was allowed".
-  The bundle lists the checks of the path that produced the query (SQL, LogicalPlan or metric).
+  The bundle lists the checks that ran (`SQL_PATH_CHECKS`; the SQL path is the only path).
 - Self-consistency gate: the question is planned twice; different answers refuse.
 - A filter on a value that is not stored refuses (`no_stored_value`) and shows close stored values.
 - A ranked or thresholded answer shows the number it was ranked by, whatever the model wrote.
@@ -31,8 +31,10 @@
 
 - No named domain owner ([OWNERSHIP.md](OWNERSHIP.md) is a template).
 - No approved warehouse catalog. Chinook is the demo.
-- No live Genie numbers. The partner date and workspace are not set (PLAN 3.1).
+- Live Genie numbers exist only for public data: the stand-in domain (KaggleDBQA,
+  2026-11-22) and seven Spider databases. No partner domain exists (PLAN 3.1).
 - The live Databricks smoke has never run against a workspace.
+- Every wrong-rate here was rated by models; no person has rated one.
 
 ## Latest measured (SQL path)
 
