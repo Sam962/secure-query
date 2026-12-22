@@ -72,6 +72,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 9.4: pull request text for Phases 8 and 9; Phase 9 done.** No pull
+  request is open, so one text covers 8.1–8.3 and 9.1–9.3, ready for Sam to open (HANDOVER:
+  Sam opens and merges). Checking it against the 9.1 traces corrected 9.2's entry: 58 of 66
+  database rejections on Spider dev and 13 of 17 on KaggleDBQA were a marker, not 63 and 17.
+
 - **2026-12-22 — PLAN 9.3: the confirming runs replayed with 9.1 and 9.2.** The model replies
   that 7.3 and 8.2 recorded, replayed with today's code (no model call), both arms each:
   - **Spider test 400: no answer changes** in either arm (311 / 40 / 49 by default, 300 / 31 /
@@ -94,11 +99,14 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
   s013; 290 packets now). Files: `docs/baselines/standin-gpt6luna-p9-{off,on}-2026-12-22.json`,
   `docs/adjudication/standin-gpt6luna-p9-2026-12-22-*`.
 
-- **2026-12-22 — PLAN 9.2: a missing-value marker is read as missing.** 63 of the 66
-  database rejections on Spider dev and all 17 on KaggleDBQA (9.1's replay) are one error: a
-  text column that holds numbers also stores 'null' or '' (car_1 `Horsepower` and `MPG`,
-  wta_1 `player_id`, KaggleDBQA `concen`, `birth_year`, `death_year`), and `CAST(... AS
-  DOUBLE)` stops at the first one. The person was told "Could not produce a valid query",
+- **2026-12-22 — PLAN 9.2: a missing-value marker is read as missing.** 58 of the 66
+  database rejections on Spider dev and 13 of the 17 on KaggleDBQA (9.1's replay; first
+  written here as 63 and 17, corrected in 9.4) are one error: a text column that holds
+  numbers also stores 'null' or '' (car_1 `Horsepower` and `MPG`, wta_1 `player_id`,
+  KaggleDBQA `concen`, `birth_year`, `death_year`), and the cast to a number stops at the
+  first one (for wta_1, the database's own cast when a text key meets a number key). The
+  rest: 5 dates written 19800930, 3 lists mixing numbers and text, 4 '1,046'. The person was
+  told "Could not produce a valid query",
   which no rewording fixes. The rewrites now read a marker ('', 'null', 'none', 'nan',
   'n/a', 'na', trimmed, any case) as NULL before a cast of a text column to a number or a
   date, so it is left out as a missing number is; other text that is not a number ('1,046',

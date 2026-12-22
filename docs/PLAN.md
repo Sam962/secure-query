@@ -479,8 +479,8 @@ a person's ratings, merging.
   on both dev suites (replayed): refusals fall and wrong answers do not rise. Files:
   `kernel/sql_validate.py`, tests, STATUS. Done 2026-12-22 (STATUS).
 - [x] **9.2 A missing-value marker read as missing.** `CAST(Horsepower AS DOUBLE)` fails on
-  the first stored 'null', and the person is told "Could not produce a valid query" (63 of
-  the 66 database rejections on Spider dev, 17 of 17 on KaggleDBQA). The rewrites read a
+  the first stored 'null', and the person is told "Could not produce a valid query" (58 of
+  the 66 database rejections on Spider dev, 13 of 17 on KaggleDBQA). The rewrites read a
   marker ('', 'null', 'none', 'nan', 'n/a', 'na', any case) as NULL before such a cast; any
   other text that is not a number still fails, so nothing is guessed. In a join's ON the cast
   becomes TRY_CAST: text that is not a number cannot equal a number key. Done when tested
@@ -492,7 +492,8 @@ a person's ratings, merging.
   in 7.2. Done when STATUS and HANDOVER give the figures again. Files: STATUS, HANDOVER,
   `docs/adjudication/`, `docs/baselines/`. Done 2026-12-22 (STATUS): Spider test unchanged;
   the stand-in answers 5 more questions in each arm (3 right, 1 benchmark fault, 1 real error).
-- [ ] **9.4 Pull request text** for Phases 8 and 9 (no pull request is open).
+- [x] **9.4 Pull request text** for Phases 8 and 9 (no pull request is open). Done 2026-12-22
+  (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
 
