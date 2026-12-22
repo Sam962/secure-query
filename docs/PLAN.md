@@ -363,7 +363,7 @@ task, in order; the Verify block applies to each.
 - [x] **5.4 Cost per question.** `scripts/cost_profile.py` runs a suite through `ask()` and
   counts model calls, prompt size and warehouse statements (value lookups, gate runs, final
   run) per question, with p50/p90 seconds. Files: `scripts/cost_profile.py`, STATUS.
-- [ ] **5.5 One run per distinct query per question.** The two readings share one
+- [x] **5.5 One run per distinct query per question.** The two readings share one
   single-flight cache for value lookups and gate runs. Done when outcomes are identical case
   for case and statements per question fall. Files: `planner/sql_plan.py`, tests, STATUS.
 - [ ] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate

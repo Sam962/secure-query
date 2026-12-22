@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from functools import partial
 from typing import Any
 
@@ -115,6 +116,34 @@ def _model_width(sql: str, dialect: str) -> int | None:
     return len(tree.expressions)
 
 
+class _OncePerQuery:
+    """A probe that runs each distinct query once and gives every caller that result.
+
+    Within one question the readings repeat each other's value lookups and, when they agree,
+    the answer query itself; a later or concurrent caller waits for the first run instead
+    of sending the same statement again. A failure is shared the same way.
+    """
+
+    def __init__(self, probe: ValueProbe) -> None:
+        self._probe = probe
+        self._runs: dict[tuple[str, str], Future] = {}
+        self._lock = threading.Lock()
+
+    def __call__(self, compiled: Any) -> Sequence[tuple[Any, ...]]:
+        key = (compiled.sql, repr(compiled.parameters))
+        with self._lock:
+            run = self._runs.get(key)
+            first = run is None
+            if first:
+                run = self._runs[key] = Future()
+        if first:
+            try:
+                run.set_result(self._probe(compiled))
+            except BaseException as exc:  # noqa: BLE001 — raised to every caller by result()
+                run.set_exception(exc)
+        return run.result()
+
+
 def _probe_fingerprint(probe: ValueProbe, compiled: Any, width: int | None = None) -> str | None:
     """Fingerprint of one probe run; None when there is nothing to run or it fails.
 
@@ -174,7 +203,12 @@ def plan_sql_question(
     `answer_probe` runs the two readings for that comparison. It should return as many rows
     as the answer itself may hold; `value_probe` (small, for value lookups) is the fallback,
     and two answers that only differ after its last row would then pass as equal.
+
+    Each probe runs a distinct query once per question, shared by both readings.
     """
+    if value_probe is not None:
+        value_probe = _OncePerQuery(value_probe)
+    answer_probe = _OncePerQuery(answer_probe) if answer_probe is not None else value_probe
     reading = partial(
         _plan_one_reading,
         question,
@@ -184,7 +218,7 @@ def plan_sql_question(
         prompt_catalog=prompt_catalog,
         relevant_tables=relevant_tables,
         value_probe=value_probe,
-        answer_probe=answer_probe or value_probe,
+        answer_probe=answer_probe,
     )
     if check_client is None or value_probe is None:
         return reading(client, answer_probe=None)

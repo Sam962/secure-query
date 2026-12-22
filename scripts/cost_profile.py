@@ -15,7 +15,9 @@ gate runs (each reading's query) and the final run in _finish.
     python scripts/cost_profile.py ... --out after.json --baseline before.json
 
 --baseline checks that every case has the same outcome (status, result fingerprint) as an
-earlier --out file and prints how the statement count changed; it exits 1 if any differs.
+earlier --out file and prints how the statement count changed; it exits 1 if any differs. A
+capped answer without a total order is a different sample of rows on every run, so two such
+runs that differ only in their rows are counted apart, not as a change.
 """
 
 from __future__ import annotations
@@ -101,9 +103,9 @@ def _recorded(path: str | None) -> dict[str, str]:
     return out
 
 
-def _instrument() -> tuple[list[tuple[str, float]], Any]:
-    """Count every statement ask() runs, by kind; returns the list and a function that undoes it."""
-    calls: list[tuple[str, float]] = []
+def _instrument() -> tuple[list[tuple[str, float, bool]], Any]:
+    """Record every statement ask() runs (kind, seconds, capped); returns the list and an undo."""
+    calls: list[tuple[str, float, bool]] = []
     execute, finish = service.execute_compiled_query, service._finish
 
     def counted(compiled, config, **kwargs):  # noqa: ANN001, ANN202
@@ -113,11 +115,13 @@ def _instrument() -> tuple[list[tuple[str, float]], Any]:
             kind = "lookup"
         else:
             kind = "gate"
-        start = time.perf_counter()
+        start, capped = time.perf_counter(), False
         try:
-            return execute(compiled, config, **kwargs)
+            result = execute(compiled, config, **kwargs)
+            capped = bool(getattr(result, "truncated", False))
+            return result
         finally:
-            calls.append((kind, time.perf_counter() - start))
+            calls.append((kind, time.perf_counter() - start, capped))
 
     def finishing(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
         _STATE.finishing = True
@@ -152,7 +156,7 @@ def _run(items: list, recorded: dict[str, str], backend: str) -> tuple[list[dict
                 case.question, principal=Principal(principal_id="cost-profile", tenant_id=catalog.tenant_id),
                 config=config, catalog=catalog, client=client,
             )
-            kinds = Counter(kind for kind, _ in calls)
+            kinds = Counter(kind for kind, _, _ in calls)
             rows.append({
                 "id": case.case_id,
                 "status": outcome.status,
@@ -161,7 +165,9 @@ def _run(items: list, recorded: dict[str, str], backend: str) -> tuple[list[dict
                 "model_calls": client.calls - calls_before,
                 "prompt_chars": sum(client.prompt_chars[prompts_before:]),
                 "statements": {k: kinds[k] for k in KINDS},
-                "warehouse_seconds": round(sum(s for _, s in calls), 4),
+                # A capped answer without a total order is a different sample on every run.
+                "capped": any(capped for kind, _, capped in calls if kind != "lookup"),
+                "warehouse_seconds": round(sum(s for _, s, _ in calls), 4),
                 "seconds": round(time.perf_counter() - start, 4),
             })
     finally:
@@ -193,15 +199,18 @@ def _compare(rows: list[dict], baseline: str) -> int:
     before = {r["id"]: r for r in json.loads(Path(baseline).read_text(encoding="utf-8"))}
     paired = [r for r in rows if r["id"] in before]
     outcome = lambda r: (r["status"], r["fingerprint"])  # noqa: E731
-    changed = [r for r in paired if outcome(r) != outcome(before[r["id"]])]
+    differ = [r for r in paired if outcome(r) != outcome(before[r["id"]])]
+    sampled = [r for r in differ if r["status"] == before[r["id"]]["status"] and r["capped"] and before[r["id"]]["capped"]]
+    changed = [r for r in differ if r not in sampled]
     was = sum(sum(before[r["id"]]["statements"].values()) for r in paired)
     now = sum(sum(r["statements"].values()) for r in paired)
     by_kind = ", ".join(
         f"{k} {sum(before[r['id']]['statements'][k] for r in paired)} -> {sum(r['statements'][k] for r in paired)}"
         for k in KINDS
     )
-    print(f"vs baseline: same outcome {len(paired) - len(changed)}/{len(paired)}; statements {was} -> {now} "
-          f"({(now - was) / max(was, 1):+.0%}; {by_kind})")
+    print(f"vs baseline: same outcome {len(paired) - len(differ)}/{len(paired)}"
+          + (f", {len(sampled)} more differ only in which capped rows came back" if sampled else "")
+          + f"; statements {was} -> {now} ({(now - was) / max(was, 1):+.0%}; {by_kind})")
     for r in changed:
         print(f"  changed: {r['id']} {outcome(before[r['id']])} -> {outcome(r)}")
     return 1 if changed else 0

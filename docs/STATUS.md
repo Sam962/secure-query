@@ -68,6 +68,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.5: each distinct query runs once per question.** The two readings
+  share one memo in `plan_sql_question` (`_OncePerQuery`): a value lookup or an answer query
+  already run, or running, for this question is not sent again, and a failure is shared the
+  same way. Measured with `scripts/cost_profile.py` against the 5.4 code: Chinook dev, same
+  outcome **134 of 134**, statements 555 → 285 (**−49%**; lookups 204 → 51, gate runs 234 →
+  117). Spider dev (the 400 P16 questions), same outcome 399 of 400, statements 1,610 → 870
+  (**−46%**; lookups 494 → 126, gate runs 744 → 372). The one difference is not the change:
+  a 1,504-row answer with no ORDER BY is capped at 1,000 rows, and each run returns a
+  different 1,000 (20 runs, 20 fingerprints). The profiler now counts such capped samples
+  apart. The mock eval on Chinook dev gives the same verdicts on all 134 cases. Each answer
+  still runs once more in `_finish` (5.6).
+
 - **2026-12-22 — PLAN 5.4: cost per question measured.** `scripts/cost_profile.py` runs a
   suite through `ask()` with the model's replies fixed in advance (each case's reference SQL,
   or with `--recorded` the SQL a past run executed) and counts model calls, prompt size and
