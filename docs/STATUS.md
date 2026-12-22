@@ -72,6 +72,23 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 8.2: the stand-in head-to-head with P8 on.** The stand-in's 146
+  questions x3 on Databricks with fresh model replies: today's default (A) and `gpt-6.1-terra`
+  as the second reader (B, replaying A's first readings), against Genie's answers of
+  2026-11-22. A wrong answer reuses a label when it returns the same rows as one labelled
+  before for the same question; 11 new ones rated by Claude and gpt-5.1 (agree 9 of 11,
+  merged as before). Real errors: A 14 (9.6%, 95% 5.8-15.5%), B 6 (4.1%, 1.9-8.7%), Genie 23
+  (15.8%, 10.7-22.5%). Paired, B removes 9 and adds 1 (p = 0.022); right answers 63 -> 59
+  (p = 0.22); refusals 46 -> 60 (p = 0.004). Against Genie's real errors: A 9 only ours, 18
+  only Genie's (p = 0.12, not significant); B 4 and 21 (p = 0.0009). Acceptable answers
+  (right, defensible or benchmark fault): A 86, B 80, Genie 121. Today's default made more
+  real errors than the run of 2026-11-22 (14 vs 10; it answered 100 questions, that run 94).
+  Of the 7 it made on questions that run refused, 5 were refused in some repeats and let
+  through in another: a case counts wrong if any repeat is, so the sampled second reading
+  makes the count move from run to run. B refused those 5 in every repeat. Model ratings,
+  not human. Files: `docs/baselines/standin-gpt6luna-p8-{off,on}-2026-12-22.json`,
+  `docs/adjudication/standin-gpt6luna-p8-2026-12-22-*`.
+
 - **2026-12-22 — PLAN 8.1: an answer cut by the row limit says so.** The engine marked an
   answer truncated only when its own fetch limit cut it. The kernel's LIMIT (catalog
   `max_limit`) stops the query first, so an answer cut there said "Rows returned: 1000" and

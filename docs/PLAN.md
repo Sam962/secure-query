@@ -451,10 +451,11 @@ his: P5, P6, a domain, a person's ratings, merging.
   silent cut, by both raters with the fact in the packet. Done when tested and STATUS gives
   both figures. Files: `kernel/compile.py`, `kernel/sql_validate.py`, `engine/execute.py`,
   `scripts/adjudicate.py`, tests, `docs/adjudication/`, STATUS. Done 2026-12-22 (STATUS).
-- [ ] **8.2 The stand-in head-to-head with P8 on.** Secure Query's 146 questions ×3 on the
+- [x] **8.2 The stand-in head-to-head with P8 on.** Secure Query's 146 questions ×3 on the
   warehouse with and without `gpt-6.1-terra`, on the same recorded first readings; new wrong
   answers rated as in 7.2; both arms against Genie's recorded answers. Done when STATUS gives
-  real errors and acceptable answers for both arms against Genie's, paired.
+  real errors and acceptable answers for both arms against Genie's, paired. Done 2026-12-22
+  (STATUS).
 - [ ] **8.3 A rating page for a person.** The open blind packets (stand-in, 7.2, 7.3) on one
   private page that saves the person's labels to a file. Done when published and HANDOVER
   links it.
@@ -497,8 +498,11 @@ his: P5, P6, a domain, a person's ratings, merging.
   (p = 0.69). Part of that cost was P19; with 6.2, right 43 → 40 (p = 0.25), wrong 13 → 11
   (p = 0.69). Confirming run on Spider test 400, adjudicated (7.3, STATUS 2026-12-22): real
   errors 12 → 3 (0.75%, 95% upper bound 2.2%; exact McNemar p = 0.004), right answers 311 →
-  300 (p = 0.027), answer rate 75.0%. Recommended. Left: Sam's call on the answer-rate it
-  costs; to turn it on, set `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
+  300 (p = 0.027), answer rate 75.0%. On the stand-in against Genie (8.2): real errors
+  14 → 6 (p = 0.022), right answers 63 → 59 (p = 0.22), refusals 46 → 60 (p = 0.004); only
+  with P8 on are its real errors clearly below Genie's 23 (p = 0.0009; default p = 0.12).
+  Recommended. Left: Sam's call on the answer rate it costs; to turn it on, set
+  `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
 - **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
   1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
   last on DuckDB). Model-written SQL now sorts NULLs last on every engine.

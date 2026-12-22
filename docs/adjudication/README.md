@@ -269,3 +269,40 @@ both arms ran the same SQL) and rated again. Claude, first: benchmark fault (rig
 cut and said so). gpt-5.1: real error (the names are not all there).
 Merged real error, as before (`*-rowcap-labels-merged.json`). So the counts stay A 12 and
 B 3. If a cut that is announced counts as no error, they are A 11 and B 2.
+
+---
+
+# Stand-in, P8 run (2026-12-22, PLAN 8.2)
+
+Runs: `../baselines/standin-gpt6luna-p8-off-2026-12-22.json` (A, today's default: the second
+reading by `gpt-6-luna` at temperature 0.7) and `-p8-on-2026-12-22.json` (B, `gpt-6.1-terra`
+as the second reader). The stand-in's 146 questions (KaggleDBQA test, eight schemas on
+Databricks), 3 repeats, fresh model replies. B replays A's recorded first readings, so only
+the second reader differs. Genie: its recorded answers of 2026-11-22 with their labels (that
+round and the 7.2 re-grade).
+
+- **Cases:** the wrong answers of both arms (A 37, B 27). An answer that returns the same rows
+  on the warehouse as an answer labelled before for the same question, by either system,
+  reuses that label (`standin-gpt6luna-p8-2026-12-22-labels-by-arm.json` names each label's
+  source). The other 11 (`*-packets.json`, key `*-packets.key.json`) were rated by Claude
+  (`claude-opus-5-5`, first) and gpt-5.1 at medium reasoning: they agree on 9 of 11, error vs
+  not, merged as before (`*-labels-merged.json` holds both raters' labels).
+- Labels reused from 2026-11-22 had one rater (gpt-5); Genie's come from the same rounds. A
+  new answer of ours meets the two-rater merge, which calls more real errors.
+- **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| A, default | 63 | 46 | 14 (9.6%) | 5.8–15.5% | 86 |
+| B, P8 on | 59 | 60 | 6 (4.1%) | 1.9–8.7% | 80 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Paired: B removes 9 of A's real errors and adds 1, a question A refused (exact McNemar
+p = 0.022); right answers 63 → 59 (5 lost, 1 gained, p = 0.22); refusals 46 → 60
+(p = 0.004). Against Genie's real errors: A has 9 that Genie does not, Genie 18 that A does
+not, 5 both (p = 0.12); B 4, 21 and 2 (p = 0.0009). Genie gives more acceptable answers
+against both. Two of A's real errors are real errors only through the merge (Claude said
+real error, gpt-5.1 benchmark fault): a likelihood computed per ballot, not per player
+(TheHistoryofBaseball_020), and fires with no recorded owner counted as public
+(USWildFires_016). B has neither.
+

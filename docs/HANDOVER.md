@@ -30,6 +30,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
     McNemar p = 0.024 (with gpt-5.1 alone rating every packet, 7 vs 28). Refused 52 vs 2.
     Per answer given 10.6% vs 16.0%, intervals overlap: much of the lead comes from
     refusing. Genie gives 121 acceptable answers to our 84.
+  - The stand-in again with today's code and fresh model replies (PLAN 8.2, 2026-12-22):
+    real errors 14 by default and 6 with P8 on, against Genie's 23 (paired p = 0.12 and
+    0.0009). Refused 46 and 60; acceptable answers 86 and 80 to Genie's 121.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap. A blind rating page for a person exists.
@@ -65,7 +68,8 @@ Open, all waiting for Sam:
    matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. Also
    the 19 packets of the 6.1 re-grade (`genie-h2h-regrade-2026-12-22-packets.json`).
 3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
-   confirming run is done and recommends it, 7.3), P5 (masking), P6 (conversation). P1, P4,
+   confirming run on Spider test (7.3) and the stand-in run against Genie (8.2) both
+   recommend it), P5 (masking), P6 (conversation). P1, P4,
    P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older

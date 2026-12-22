@@ -1,0 +1,134 @@
+{
+ "s001": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question “Where is the first BWR type power plant built and located?” can reasonably refer either to geographic coordinates (gold answer) or to country/name (system answer), and both queries identify the same first BWR plant, differing only in which location fields are returned."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "It finds the right plant (GE Vallecitos, the earliest BWR by construction start) and gives its name and country; 'where' allows that as well as coordinates.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s002": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question asks for the main (most frequent) source, but the system query just lists all Source values without aggregation or choosing the dominant one."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It lists the source of every one of the 788 plants instead of naming the main one (WNA/IAEA, 632 of 788); the user is left to count.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s003": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question only asks where the first BWR plant is located, which is reasonably answered either by giving its coordinates (gold) or by giving its country (system), so both interpretations are valid."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "The right plant's country (United States); 'where' allows a country-level answer, though it is coarser than the coordinates.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s004": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "Given the schema, 'class of products' most directly refers to the 'variety' field (described as 'Variety/class of the product collected'), so counting distinct commodity codes instead of varieties answers a different question."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The documentation defines variety as 'Variety/class of the product collected'; the query counts commodity codes (20) instead of varieties (1,262).",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s005": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the food type tested most (requiring a frequency count), which the system query correctly computes, while the gold query just returns the lexicographical maximum commodity code and does not match the question."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The reference takes the alphabetically last commodity code (MAX), not the most tested one; the system counts tests per commodity and returns the most tested (ST, 298,247).",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s006": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question asks for the unit of measure (singular) for a given sample, so returning a single distinct unit or many duplicate rows of the same unit are both reasonable interpretations and yield the same substantive answer."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The same unit (M): the system lists it once, the reference repeats it for each of the sample's 167 results.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s007": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The query filters on 'VA' even though the state values are stored as full names like 'Virginia', returning no rows instead of the correct state code 47."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The table stores full state names, so filtering on 'VA' returns nothing and the user gets no code (Virginia's is 47).",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s008": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question asks for the state name, but the system query returns only the numeric state_code without joining to the state name table, so a user would be misled."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The right state, but as a numeric code (5) without the name the key table holds; a user cannot tell which state it is.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s009": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The system correctly identifies the same top-paid player (Alex Rodriguez) but returns the human-readable name instead of the player_id, so the discrepancy is only in projection/format, not in the substantive answer."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The same player (rodrial01, Alex Rodriguez, $33,000,000): the system gives his name, the reference his id.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s010": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the birth month with the highest likelihood (probability) of being elected, implying a proportion of inductees among players born in that month, which the system query computes, while the gold query only finds the month with the highest absolute count of inductees."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The rate counts ballot appearances, not players: a player on many ballots counts many times, so it is not the likelihood that a player born in a month is elected.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s011": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The gold query finds the most common specific OWNER_DESCR value, not whether public or private land has more fires, while the system correctly aggregates owners into public vs private to answer the question."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "Fires with no recorded owner (1,050,835) are counted as public; public still leads without them (about 443,000 against 315,000 private, 387,000 with 'state or private'), but the count shown is over three times too high.",
+   "rater": "claude-opus-5-5"
+  }
+ }
+}
