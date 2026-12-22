@@ -496,6 +496,31 @@ def test_gate_compares_each_readings_own_columns() -> None:
     assert disagree.clarify_code == "unstable_answer"
 
 
+def test_gate_compares_readings_that_differ_only_in_showing_the_measure() -> None:
+    """One reading shows the ranking measure, the other leaves it to the kernel: same answer."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    hidden = json.dumps({"sql": "SELECT Name FROM Genre GROUP BY Name ORDER BY COUNT(*) DESC LIMIT 2"})
+    shown = json.dumps({"sql": "SELECT Name, COUNT(*) AS tracks FROM Genre GROUP BY Name ORDER BY tracks DESC LIMIT 2"})
+    other = shown.replace("FROM Genre", "FROM Genre WHERE GenreId > 1")
+
+    def probe(query):  # each query has two columns: the model's, or the kernel appended the count
+        return [("Latin", 579), ("Metal", 374)] if "GENREID" in query.sql.upper() else [("Rock", 1297), ("Latin", 579)]
+
+    def ask(first: str, second: str):
+        return plan_sql_question(
+            "Which two genres have the most tracks?", CATALOG, MockLLMClient([first]), value_probe=probe,
+            check_client=MockLLMClient([second]),
+        )
+
+    assert ask(hidden, shown).status == "ok"
+    assert ask(shown, hidden).status == "ok"
+    assert ask(hidden, other).clarify_code == "unstable_answer"
+
+
 def test_sql_path_applies_row_filters() -> None:
     import json
 

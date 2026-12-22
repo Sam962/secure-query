@@ -343,6 +343,10 @@ def _plan_one_reading(
                 # as a different sample of rows, which is not a disagreement.
                 same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
                 second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
+                if not same_query and second_fp != own_fp and width is not None:
+                    # The second reading may show more columns (the measure this one left to the
+                    # kernel, a detail): the answer shown is confirmed by its first columns.
+                    second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
                 if not same_query and second_fp != own_fp:
                     return PlannerResult(
                         status="clarify",

@@ -396,12 +396,12 @@ lot for Sam.
   the hole is closed in a test and the recorded runs (dev suites, both systems in the
   head-to-heads) are re-graded with every change explained. Files: `evals/accuracy.py`,
   tests, STATUS. Done 2026-12-22 (STATUS).
-- [ ] **6.2 A second reading that shows more columns (P19).** When reading 1 wrote fewer
+- [x] **6.2 A second reading that shows more columns (P19).** When reading 1 wrote fewer
   columns than the second reading, the gate compares reading 1's columns with the second
   reading's first ones, so the answer shown is still confirmed column for column. Done when
   measured paired on Spider dev 400 ×3 (recorded once, then replayed) and KaggleDBQA fewshot
   with docs (replayed): refusals fall and wrong answers do not rise beyond noise. Files:
-  `planner/sql_plan.py`, tests, STATUS.
+  `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -437,7 +437,8 @@ lot for Sam.
   (exact McNemar p = 0.0019 right, 0.00098 wrong; STATUS, 2026-12-22): about 1.5 right
   answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
   2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
-  (p = 0.69). Part of its cost is P19. To turn it on: one confirming run on Spider test 400,
+  (p = 0.69). Part of that cost was P19; with 6.2, right 43 → 40 (p = 0.25), wrong 13 → 11
+  (p = 0.69). To turn it on: one confirming run on Spider test 400,
   adjudicated, and Sam's call on the answer-rate it costs.
 - **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
@@ -500,15 +501,10 @@ lot for Sam.
 - **P7. PII detection from column values.** The catalog draft flags PII from Unity Catalog
   tags and column names only. Add value sampling only if the owner's review in 3.2 finds
   personal data in columns that neither a tag nor the name gave away.
-- **P19. Two readings that differ only in showing the measure.** The gate compares each
-  reading's own columns (P13). When one reading shows the ranking measure as a column and
-  the other leaves it to the kernel, the widths differ and the fingerprints cannot match,
-  even when the rows do. Found 2026-12-22 (STATUS, 5.8): KaggleDBQA GeoNuclearData 000 with
-  P8 on, the same ten countries and counts, refused. One of the 8 disagreements that could
-  be checked with P8 on, none of 3 without: a second model makes it likelier. A candidate
-  fix compares the two on the narrower reading's columns. It loosens the gate, so measure
-  it first on Spider dev and on KaggleDBQA fewshot (replayed from
-  `data/kaggledbqa/runs/p8-cache.jsonl`).
+- **P19. Two readings that differ only in showing the measure — done 2026-12-22 in 6.2**
+  (STATUS). When the second reading showed more columns than the first (the ranking measure
+  the first left to the kernel, or a detail), the widths differed and the gate refused even
+  when the rows agreed. Found in 5.8: KaggleDBQA GeoNuclearData 000 with P8 on.
 - **P20. The grader cannot check a tie when the reference shows no number — done
   2026-12-22 in 6.1** (STATUS). When the reference selected no number (`SELECT x … ORDER BY
   count(*) DESC LIMIT 1`), any real rows passed. Found in 5.8, where the two runs checked

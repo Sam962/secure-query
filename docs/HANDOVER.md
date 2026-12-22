@@ -16,9 +16,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
 - Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 commits
   since then are on `trusted-core`; no pull request is open. Sam opens and merges them.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
-  ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phase 5 (efficiency and
-  sharper measurement, approved 2026-12-22) is done. **Phase 6** (two defects Phase 5 found,
-  started after Sam's "ok continue") is the current work; its boxes are in PLAN.md.
+  ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
+  sharper measurement) and 6 (two defects Phase 5 found, started after Sam's "ok continue")
+  are done (2026-12-22). No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them; no person has rated any:
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
@@ -41,8 +41,10 @@ adjudicated wrong-rate (PLAN.md, Goal).
   without the model (`--llm-cache`). P8 is now a paired result: wrong 42 → 29 (p = 0.001)
   for right 300 → 281 (p = 0.002) on Spider dev, the same direction and not significant on
   KaggleDBQA (5.7). A disagreement refusal on KaggleDBQA stopped a wrong first reading in 6
-  of 7 (5.8). Two findings from 5.8 became Phase 6: P20, a grader hole, is fixed and every
-  recorded run re-graded (6.1); P19, a false disagreement, is next (6.2).
+  of 7 (5.8). Two findings from 5.8 became Phase 6, both done: P20, a grader hole, is
+  fixed and every recorded run re-graded (6.1); P19, a false disagreement when one reading
+  shows an extra column, is fixed: one more right answer on Spider dev 400 ×3, no wrong
+  answer added (6.2).
 - Both keys in `.env` were replaced on 2026-12-22 and work. A Databricks token works only in
   the workspace that issued it; a token from another workspace answers HTTP 403 "Invalid
   access token".
@@ -59,7 +61,7 @@ Open, all waiting for Sam:
    answers the 6.1 re-grade newly flags in the head-to-heads have no packets yet (STATUS).
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
    different-model second reader on), P9 (NULL ordering on Databricks, confirmed there).
-   P1, P4 and P20 are done; P19 is Phase 6.2.
+   P1, P4, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.

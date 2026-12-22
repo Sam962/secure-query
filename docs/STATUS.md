@@ -70,6 +70,25 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 6.2: a second reading that shows more columns no longer counts as a
+  disagreement (P19).** The gate compared each reading at its own width, so when the second
+  reading showed a column the first did not (the ranking measure the first left to the
+  kernel, or a detail) the fingerprints could not match even when the rows did. When they
+  differ, the gate now also compares the first reading's columns with the second's first as
+  many; the answer shown is still confirmed column for column, and the rows are the ones the
+  gate already ran (no statement added). Measured paired, the same model replies in both arms
+  (right / wrong / refused):
+  - Spider dev 400 ×3, recorded live with the change (2,492 replies) and replayed without
+    it: 321 / 47 / 32 → **322 / 47 / 31**. One question gained (`dev_0496_battle_death`:
+    one reading showed `killed, injured`, the other the same rows and `note`; both right).
+    The replayed run with the change equals the live one on all 400.
+  - KaggleDBQA fewshot with docs, replayed from `data/kaggledbqa/runs/p8-cache.jsonl`: no
+    change with P8 off (43 / 13 / 29); with P8 on 39 / 11 / 35 → 40 / 11 / 34
+    (GeoNuclearData 000, the case 5.8 found).
+  Wrong answers: no change anywhere. The fallback changed 3 of 1,710 asks (400 ×3, and 85 ×3
+  in each P8 arm), each a refusal turned into an answer graded right. Small, as expected:
+  the gate's other refusals are real disagreements.
+
 - **2026-12-22 — PLAN 6.1: the grader checks a LIMIT tie on the reference's own sort values
   (P20).** The old rule compared the numbers each row shows. When the reference showed none,
   any real rows passed; a tied row that showed a different id or grade failed. Now the
