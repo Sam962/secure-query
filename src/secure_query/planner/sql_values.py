@@ -17,6 +17,7 @@ spends its repair round on them and refuses if one is left. The model is told
 only which other column of the table stores its own literal (`stored_elsewhere`);
 the person asking is shown close stored values (`similar_stored`).
 `case_insensitive_like` makes LIKE patterns ignore case, as users mean "contains".
+`missing_as_null` reads a text column's 'null' or '' as missing when it is cast to a number.
 """
 
 from __future__ import annotations
@@ -112,6 +113,72 @@ def case_insensitive_like(sql: str, catalog: Catalog) -> str:
 
 
 _NULLS_FIRST = re.compile(r"\bNULLS\s+FIRST\b", re.IGNORECASE)
+
+# How exported text commonly writes "no value" (pandas reads the same strings as missing).
+_MISSING_MARKERS = ("", "null", "none", "nan", "n/a", "na")
+_READ_AS = (*exp.DataType.NUMERIC_TYPES, *exp.DataType.TEMPORAL_TYPES)
+
+
+def missing_as_null(sql: str, catalog: Catalog) -> str:
+    """A text column read as a number or a date reads a missing-value marker as missing.
+
+    Text columns often hold numbers and write a missing one as 'null', '' or 'N/A'. A CAST
+    then fails on the first marker and the question is refused, although every other row is
+    readable. Before such a cast a marker becomes NULL, as it would be in a numeric column;
+    any other text that is not a number still fails, so nothing is guessed. In a join's ON
+    the cast becomes TRY_CAST instead: text that is not a number can equal no number key, so
+    its row joins nothing, as a missing key would.
+    """
+    tree = sqlglot.parse_one(sql, read=catalog.sql_dialect)
+    changed = False
+    for scope in traverse_scope(tree):
+        tables = {
+            alias.lower(): source.name
+            for alias, source in scope.sources.items()
+            if isinstance(source, exp.Table)
+        }
+        for col in scope.columns:
+            cast = col.parent
+            if type(cast) is not exp.Cast or cast.this is not col or not cast.to.is_type(*_READ_AS):
+                continue
+            if _dtype(col, tables, catalog) != "str":
+                continue
+            if _join_key_side(cast):
+                cast.replace(exp.TryCast(this=col.copy(), to=cast.to.copy()))
+            else:
+                col.replace(
+                    exp.Case(
+                        this=exp.Lower(this=exp.Trim(this=col.copy())),
+                        ifs=[exp.If(this=exp.Literal.string(m), true=exp.Null()) for m in _MISSING_MARKERS],
+                        default=col.copy(),
+                    )
+                )
+            changed = True
+    return tree.sql(dialect=catalog.sql_dialect) if changed else sql
+
+
+def _dtype(col: exp.Column, tables: dict[str, str], catalog: Catalog) -> str | None:
+    """The catalog type of a column of this scope's tables; None when it cannot be told."""
+    names = [tables.get(col.table.lower())] if col.table else list(tables.values())
+    specs = {t.name.lower(): t for t in catalog.tables}
+    found = [
+        c.dtype
+        for name in names
+        if name and (spec := specs.get(name.lower()))
+        for c in spec.columns
+        if c.name.lower() == col.name.lower()
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def _join_key_side(cast: exp.Expression) -> bool:
+    """`cast` is one side of an equality AND-ed into a JOIN's ON."""
+    if not isinstance(cast.parent, exp.EQ):
+        return False
+    node = cast.parent
+    while isinstance(node.parent, (exp.And, exp.Paren)):
+        node = node.parent
+    return node.arg_key == "on" and isinstance(node.parent, exp.Join)
 
 
 def nulls_last(sql: str, catalog: Catalog) -> str:

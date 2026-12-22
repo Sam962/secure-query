@@ -478,7 +478,7 @@ a person's ratings, merging.
   float, a date) is not. Done when tested, checked live through `ask()`, and measured paired
   on both dev suites (replayed): refusals fall and wrong answers do not rise. Files:
   `kernel/sql_validate.py`, tests, STATUS. Done 2026-12-22 (STATUS).
-- [ ] **9.2 A missing-value marker read as missing.** `CAST(Horsepower AS DOUBLE)` fails on
+- [x] **9.2 A missing-value marker read as missing.** `CAST(Horsepower AS DOUBLE)` fails on
   the first stored 'null', and the person is told "Could not produce a valid query" (63 of
   the 66 database rejections on Spider dev, 17 of 17 on KaggleDBQA). The rewrites read a
   marker ('', 'null', 'none', 'nan', 'n/a', 'na', any case) as NULL before such a cast; any
@@ -486,7 +486,7 @@ a person's ratings, merging.
   becomes TRY_CAST: text that is not a number cannot equal a number key. Done when tested
   and measured paired as in 9.1, every changed answer explained (the references run on
   SQLite, which compares these columns as text). Files: `planner/sql_values.py`,
-  `planner/sql_plan.py`, tests, STATUS.
+  `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS).
 - [ ] **9.3 Confirming replay.** Spider test 400 (7.3) and the stand-in (8.2), both arms,
   from their recorded replies; answers that change are graded, and new wrong ones rated as
   in 7.2. Done when STATUS and HANDOVER give the figures again. Files: STATUS, HANDOVER,

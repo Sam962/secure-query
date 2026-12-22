@@ -72,6 +72,40 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 9.2: a missing-value marker is read as missing.** 63 of the 66
+  database rejections on Spider dev and all 17 on KaggleDBQA (9.1's replay) are one error: a
+  text column that holds numbers also stores 'null' or '' (car_1 `Horsepower` and `MPG`,
+  wta_1 `player_id`, KaggleDBQA `concen`, `birth_year`, `death_year`), and `CAST(... AS
+  DOUBLE)` stops at the first one. The person was told "Could not produce a valid query",
+  which no rewording fixes. The rewrites now read a marker ('', 'null', 'none', 'nan',
+  'n/a', 'na', trimmed, any case) as NULL before a cast of a text column to a number or a
+  date, so it is left out as a missing number is; other text that is not a number ('1,046',
+  a date in another format) still fails and the question is still refused. In a join's ON
+  the cast becomes TRY_CAST: text that is not a number equals no number key. The model's own
+  TRY_CAST and casts of other columns are left alone, and no statement is added. Paired, the
+  same replies replayed: **Spider dev 326 / 47 / 27 → 326 / 56 / 18**; **KaggleDBQA 43 / 13 /
+  29 → 44 / 14 / 27** (Pesticide_000 now right). All 10 answers the grader now calls wrong
+  are right on the data. The references run on SQLite, which compares these columns as text,
+  where 'null' sorts above every digit and counts as 0 in arithmetic:
+  - "cars with horsepower over 150": the reference counts 281 of 406 cars (a text
+    comparison); the data has 49 (two wordings);
+  - "the car with the highest mpg": the reference's citroen has MPG 'null'; the highest is
+    mazda's 46.6;
+  - "the largest horsepower among 4-cylinder cars": the reference's ford has 'null'; the
+    largest is 115 (two wordings);
+  - "the maximum mpg" of a group: the reference answers the text 'null'; the data 43.1 (two
+    wordings);
+  - "the average horsepower before 1980": the reference counts its two 'null's as 0
+    (111.13); we leave them out (111.84);
+  - "the average lifespan of a player" (KaggleDBQA): the reference reads '' as year 0 and
+    answers −943 years; we answer 68.1;
+  - wta_1 471, "total ranking points for each player": we total per player, the reference
+    per first name.
+  On dev these are explained, not rated; 9.3 rates what changes in the confirming runs. Not
+  handled: a comparison across types written without a cast (wta_1 460 still fails on a ''
+  key). Checked live through `ask()` with `gpt-6-luna` on the Spider car_1 copy: 49 and
+  111.84, where both questions were refused.
+
 - **2026-12-22 — PLAN 9.1: a join key compared through a cast is that key.** Replaying the
   latest dev runs with each rejected query's message kept (Spider dev 400 ×3 of 6.2;
   KaggleDBQA fewshot with docs of 5.7, P8 off; both reproduce their recorded verdicts case

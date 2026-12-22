@@ -247,3 +247,78 @@ def test_ranking_measure_leaves_other_queries_alone() -> None:
         "SELECT COUNT(*) FROM Invoice",
     ):
         assert show_ranking_measure(sql, CATALOG) == sql
+
+
+def _marker_db():
+    """A text column of numbers that writes a missing one as 'null', '' or 'N/A'."""
+    import duckdb
+
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
+
+    catalog = Catalog(
+        tenant_id="markers",
+        tables=[
+            TableSpec(
+                name="station",
+                columns=[ColumnSpec(name="station_id", dtype="int"), ColumnSpec(name="name", dtype="str")],
+            ),
+            TableSpec(
+                name="reading",
+                columns=[
+                    ColumnSpec(name="station_ref", dtype="str"),
+                    ColumnSpec(name="level", dtype="str"),
+                    ColumnSpec(name="count_text", dtype="str"),
+                    ColumnSpec(name="hour", dtype="int"),
+                ],
+            ),
+        ],
+        join_keys=[JoinKey(left_table="reading", left_column="station_ref", right_table="station", right_column="station_id")],
+    )
+    con = duckdb.connect()
+    con.execute("CREATE TABLE station (station_id BIGINT, name VARCHAR)")
+    con.execute("INSERT INTO station VALUES (1, 'north'), (2, 'south')")
+    con.execute("CREATE TABLE reading (station_ref VARCHAR, level VARCHAR, count_text VARCHAR, hour BIGINT)")
+    con.execute(
+        "INSERT INTO reading VALUES ('1', '12', '1,046', 1), ('2', 'null', '3', 2), "
+        "('', '', '4', 3), ('1', ' N/A ', '5', 4), ('2', '7.5', '6', 5)"
+    )
+    return catalog, con
+
+
+def test_a_missing_value_marker_is_read_as_missing() -> None:
+    import duckdb
+    import pytest
+
+    from secure_query.kernel.sql_validate import validate_sql
+    from secure_query.planner.sql_values import missing_as_null
+
+    catalog, con = _marker_db()
+
+    def run(sql: str):
+        return con.execute(validate_sql(missing_as_null(sql, catalog), catalog).compiled.sql).fetchall()
+
+    with pytest.raises(duckdb.ConversionException):  # as written, the first 'null' stops the query
+        con.execute("SELECT AVG(CAST(level AS DOUBLE)) FROM reading").fetchall()
+    assert run("SELECT AVG(CAST(level AS DOUBLE)) FROM reading") == [(9.75,)]
+    assert run("SELECT COUNT(*) FROM reading r WHERE CAST(r.level AS DOUBLE) > 10") == [(1,)]
+    # Text that is not a number and not a marker still fails: nothing is guessed.
+    with pytest.raises(duckdb.ConversionException):
+        run("SELECT SUM(CAST(count_text AS BIGINT)) FROM reading")
+    # Left as written: the model's own TRY_CAST, and a cast of a column that is not text.
+    for sql in ("SELECT MAX(TRY_CAST(level AS DOUBLE)) FROM reading", "SELECT AVG(CAST(hour AS DOUBLE)) FROM reading"):
+        assert missing_as_null(sql, catalog) == sql
+
+
+def test_a_text_key_cast_to_a_number_joins_nothing_when_it_is_not_one() -> None:
+    from secure_query.kernel.sql_validate import validate_sql
+    from secure_query.planner.sql_values import missing_as_null
+
+    catalog, con = _marker_db()
+    sql = (
+        "SELECT s.name, COUNT(*) FROM reading r JOIN station s ON CAST(r.station_ref AS INTEGER) = s.station_id "
+        "GROUP BY s.name ORDER BY s.name"
+    )
+    rewritten = missing_as_null(sql, catalog)
+    assert "TRY_CAST" in rewritten
+    # The row whose key is '' joins nothing, as a missing key would.
+    assert con.execute(validate_sql(rewritten, catalog).compiled.sql).fetchall() == [("north", 2), ("south", 2)]
