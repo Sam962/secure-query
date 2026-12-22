@@ -13,13 +13,13 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 and 7
-  commits since then are on `trusted-core`.
+- `main` has Phases 5 and 6 (merge commit `02d83f5`, then a fast-forward to `c1166bc`, both
+  2026-12-22). Phase 7 is on `trusted-core`; no pull request is open. Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
-  sharper measurement) and 6 (two defects Phase 5 found, started after Sam's "ok continue")
-  are done (2026-12-22). Phase 7 (as far as it goes without Sam, after his "go ahead take it
-  as far as it can go") is under way: PLAN.md.
+  sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
+  and 7 (as far as it goes without Sam, after his "go ahead take it as far as it can go")
+  are done (2026-12-22). No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them; no person has rated any:
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.

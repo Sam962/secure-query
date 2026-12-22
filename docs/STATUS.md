@@ -72,6 +72,9 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 7.5: pull request text for Phase 7.** `main` already had Phase 6 (a
+  fast-forward to `c1166bc`), so the text covers 7.1–7.4. Sam opens the pull request.
+
 - **2026-12-22 — PLAN 7.3: P8's confirming run on Spider test 400.** Same 400 questions (seed
   0), ×3, `gpt-6-luna`, `--values --joins`. Arm A is today's default (the second reading by
   `gpt-6-luna` at temperature 0.7). Arm B sets `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra` and

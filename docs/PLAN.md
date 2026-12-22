@@ -434,8 +434,9 @@ ratings, merging.
   smoke-tested if Docker is installed. Done when each runs, or its failure is fixed or
   recorded. Files: as found, STATUS, HANDOVER. Done 2026-12-22 (STATUS): both run; Docker is
   not installed, so the image is still unbuilt.
-- [ ] **7.5 Pull request text.** A title and description for `trusted-core` → `main` (Phases 6
-  and 7) and the command to open it. Sam opens pull requests and merges (HANDOVER).
+- [x] **7.5 Pull request text.** A title and description for `trusted-core` → `main` (Phases 6
+  and 7) and the command to open it. Sam opens pull requests and merges (HANDOVER). Done
+  2026-12-22: `main` already had Phase 6, so the text covers Phase 7.
 
 ## Parking lot (needs Sam's decision; do not start)
 
