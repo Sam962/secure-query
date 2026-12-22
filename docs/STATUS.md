@@ -68,6 +68,20 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.4: cost per question measured.** `scripts/cost_profile.py` runs a
+  suite through `ask()` with the model's replies fixed in advance (each case's reference SQL,
+  or with `--recorded` the SQL a past run executed) and counts model calls, prompt size and
+  warehouse statements by kind, with p50 and p90. DuckDB, both readings given the same reply:
+  Chinook dev (134 questions, reference SQL) makes 2.0 model calls of about 7,100 characters
+  each (about 1,800 tokens) and runs **4.14 statements a question** (1.52 value lookups, 1.75
+  gate runs, 0.87 final runs; p50 3, p90 7). Spider dev (the 400 questions of the P16 run,
+  replaying its SQL) makes 2.04 calls of about 2,900 characters and runs 4.03 statements
+  (1.24 lookups, 1.86 gate, 0.93 final). **Every answered question ran the same SQL three
+  times**: once per reading at the gate and again in `_finish` (117 of 117 on Chinook, 372
+  of 372 on Spider). The readings also repeat each other's value lookups. The Databricks arm
+  did not run: the workspace rejects the token in `.env` ("Invalid access token",
+  2026-12-22).
+
 - **2026-12-22 — PLAN 5.3: model replies recorded and replayed in evals.** `evals.run` and
   `evals.scorecard` take `--llm-cache PATH` (JSONL): a request already recorded for the same
   provider, model, temperature, reasoning setting and messages is replayed, the n-th call

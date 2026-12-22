@@ -360,7 +360,7 @@ task, in order; the Verify block applies to each.
   (the n-th occurrence for the n-th call), so kernel-only changes re-run free and paired;
   `--llm-offline` never calls the model. Files: `src/secure_query/evals/replay.py`,
   `evals/run.py`, `evals/scorecard.py`, `tests/test_replay.py`.
-- [ ] **5.4 Cost per question.** `scripts/cost_profile.py` runs a suite through `ask()` and
+- [x] **5.4 Cost per question.** `scripts/cost_profile.py` runs a suite through `ask()` and
   counts model calls, prompt size and warehouse statements (value lookups, gate runs, final
   run) per question, with p50/p90 seconds. Files: `scripts/cost_profile.py`, STATUS.
 - [ ] **5.5 One run per distinct query per question.** The two readings share one
