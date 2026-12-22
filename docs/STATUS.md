@@ -33,7 +33,8 @@
 - No approved warehouse catalog. Chinook is the demo.
 - Live Genie numbers exist only for public data: the stand-in domain (KaggleDBQA,
   2026-11-22) and seven Spider databases. No partner domain exists (PLAN 3.1).
-- The live Databricks smoke has never run against a workspace.
+- The live Databricks smoke has never passed against a workspace (on 2026-12-22 the token
+  was rejected).
 - Every wrong-rate here was rated by models; no person has rated one.
 
 ## Latest measured (SQL path)
@@ -67,6 +68,16 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 5.9 blocked; P9 checked offline.** `scripts/databricks_smoke.py`
+  (read-only, stand-in schema `kaggledbqa_geonucleardata`) fails: the workspace rejects the
+  token in `.env` ("Invalid access token"), as does every Databricks call. The P9 check was
+  done offline instead. Of 716 recorded stand-in attempts (both systems, 2026-11-22), 6 end
+  in an ascending `ORDER BY … LIMIT`. Each was re-run on the local DuckDB copy under DuckDB's
+  NULL ordering and under Databricks' (NULLs first ascending). Secure Query's three (one
+  question, three repeats) give the same row both ways, and so do two of Genie's. Genie's
+  third (Pesticide 033) changes its first row, and that answer was already graded wrong. So
+  P9 changed no recorded answer of ours. The warehouse check stays open for 3.3.
 
 - **2026-12-22 — PLAN 5.8, code: a disagreement keeps both readings.** An `unstable_answer`
   refusal now carries the second reading's query (`PlannerResult.second_blocked`), and the

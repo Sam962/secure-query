@@ -380,7 +380,9 @@ task, in order; the Verify block applies to each.
   STATUS. The code was done on 2026-12-22 (STATUS); the live run waits for a working OpenAI
   key.
 - [ ] **5.9 Live smoke on the stand-in workspace.** `scripts/databricks_smoke.py`, read-only,
-  plus the P9 NULL-ordering check on the warehouse. Files: STATUS.
+  plus the P9 NULL-ordering check on the warehouse. Files: STATUS. Blocked on 2026-12-22:
+  the workspace rejects the Databricks token. P9 was checked offline on the recorded
+  stand-in runs (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -419,6 +421,8 @@ task, in order; the Verify block applies to each.
 - **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
   DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.
+  Offline (STATUS, 2026-12-22): it changed none of our recorded stand-in answers and one of
+  Genie's, which was already wrong.
 - **P10. Row caps in the head-to-head.** Done for Spider suites on 2026-11-15: the suite
   script leaves out an answer over 5,000 rows, an undetermined gold column and a gold LIMIT
   that cuts a tie. Apply the same three rules when the holdout is frozen in 3.4. Still

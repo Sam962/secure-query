@@ -29,12 +29,19 @@ adjudicated wrong-rate (PLAN.md, Goal).
     refused 13%.
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
-- **The OpenAI key in `.env` expired (HTTP 401 on 2026-12-22).** No live eval runs until Sam
-  replaces it; the Phase 5 tasks that need a model say so.
+- Phase 5 so far (2026-12-22): a question now runs about 1.25 warehouse statements instead
+  of about 4.1 (−70% on Chinook dev, −69% on Spider dev, same outcomes; 5.4–5.6). Runs can
+  be compared case by case with an exact test (`scripts/compare_runs.py`) and replayed
+  without the model (`--llm-cache`). P8 is now a paired result: wrong 42 → 29 (p = 0.001)
+  for right 300 → 281 (p = 0.002). The live halves of 5.7, 5.8 and 5.9 wait for the keys.
+- **Both keys in `.env` are dead (2026-12-22):** OpenAI returns HTTP 401 "expired", and the
+  Databricks workspace rejects the token ("Invalid access token"). No live eval, Genie run or
+  warehouse smoke can run until Sam replaces them.
 
 Open, all waiting for Sam:
 
-1. A new OpenAI key in `.env` (above).
+1. A new OpenAI key and a new Databricks token in `.env` (above). Then, in this order:
+   the KaggleDBQA half of PLAN 5.7, one live run for 5.8, and the 5.9 smoke.
 2. A real domain for 3.1 (owner, approved catalog, 200+ frozen questions), or a decision to
    restate the bar for the stand-in.
 3. A human adjudication pass, all in `docs/adjudication/`: the 40 wrong-answer packets of
