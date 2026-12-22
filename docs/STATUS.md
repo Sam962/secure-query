@@ -40,15 +40,17 @@
 ## Latest measured (SQL path)
 
 **Default model: `gpt-6-luna`, reasoning off** (since 2026-11-11). Spider test 400, gate on,
-3 repeats (2026-11-12): **76.5% right; adjudicated real wrong 3.25% (13/400, 95% CI
-1.9–5.5%)**; refused 13.3%. A rerun on 2026-11-13 after the gate compared whole
-answers gave 309 right / 39 wrong / 52 refused by exact match; its two new wrong answers
-were rated on 2026-11-14, which makes **14 real errors of 400 (3.5%, 95% CI 2.1–5.8%)** for
-that run. Both figures are re-graded (2026-12-22, PLAN 6.1): one answer rated a real error
-is a tie. Both raters were models (gpt-5 and Claude); no human rated either round. Answers
-scored right were audited for the first time on 2026-11-14 (changelog): the raters flag
-between 1 and 11 of 60, so the wrong-rate may be understated until a person rates them. Files: `docs/baselines/spider-test400-gpt6luna-gate-r3-2026-11-12.json` and
-`docs/adjudication/`. This is above the 2% goal, as the previous model's number was.
+3 repeats, re-run with today's code on 2026-12-22 (PLAN 7.3, arm A): **77.8% right;
+adjudicated real wrong 3.0% (12/400, 95% CI 1.7–5.2%)**; refused 12.3%. With `gpt-6.1-terra`
+as the second reader (PLAN P8, off by default; same first readings): **75.0% right; real
+wrong 0.75% (3/400, 95% CI 0.3–2.2%)**; refused 17.3%. The drop is significant (exact McNemar
+p = 0.004) and B's upper bound is one real error short of the 2% goal. Earlier runs of the
+default, re-graded on 2026-12-22: 2026-11-12, 76.5% right and 13 real errors (3.25%);
+2026-11-13, 14 (3.5%). The raters were models (gpt-5 or gpt-5.1, and Claude); no human rated
+these rounds. Answers scored right were audited for the first time on 2026-11-14
+(changelog): the raters flag between 1 and 11 of 60, so the wrong-rate may be understated
+until a person rates them. Files: `docs/baselines/spider-test400-gpt6luna-*` and
+`docs/adjudication/`. The default is above the 2% goal, as the previous model was.
 
 Previous default, `gpt-4.1-mini`:
 
@@ -69,6 +71,69 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 7.5: pull request text for Phase 7.** `main` already had Phase 6 (a
+  fast-forward to `c1166bc`), so the text covers 7.1–7.4. Sam opens the pull request.
+
+- **2026-12-22 — PLAN 7.3: P8's confirming run on Spider test 400.** Same 400 questions (seed
+  0), ×3, `gpt-6-luna`, `--values --joins`. Arm A is today's default (the second reading by
+  `gpt-6-luna` at temperature 0.7). Arm B sets `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra` and
+  replays A's recorded first readings, so only the second reader differs (1,265 replies
+  replayed, 1,224 live). By exact match: A 311 right / 40 wrong / 49 refused, B 300 / 31 / 69.
+  Paired: right only A 16, only B 5 (p = 0.027); wrong only A 11, only B 2 (p = 0.023).
+  Rated: 33 of the 44 distinct wrong answers reuse a label from an earlier round on the same
+  rows; gpt-5.1 at medium and Claude rated the other 11 and agree on all 11; real_error if
+  either says so. **A 12 real errors (3.0%, 95% 1.7–5.2%), B 3 (0.75%, 0.3–2.2%)**. The 9 B
+  removes are all real errors in A, and B adds none (exact McNemar p = 0.004). Answer rate
+  (right answers): A 77.8%, B 75.0%. Against the bar, B clears 70% and its upper bound, 2.2%,
+  is one real error short of ≤ 2% (2 in 400); A misses on wrong-rate. Two of B's three are
+  real errors only through the merge: the developer rated the same answers benchmark faults
+  in October (a reference that compares text; the 10,000-row cap, which no answer discloses,
+  P10). Removed by B: a join that can never return a row, a sort on single rentals instead of
+  totals, a wrong column counted (two), distinct citing papers for citations, conferences
+  for papers, a role filter not asked for, an inner join dropping a group, DISTINCT merging
+  rows. Cost: about 1.2 right answers for each real error removed (11 net for 9); the
+  number of model calls is the same. **Recommendation: turn P8 on.** It is the only measured
+  change that brings Spider test near the bar; Sam decides (PLAN P8). Model ratings; no person
+  rated these. Files: `docs/baselines/spider-test400-gpt6luna-p8-{off,on}-2026-12-22.json`,
+  `docs/adjudication/spider-test-gpt6luna-p8-2026-12-22-*`.
+
+- **2026-12-22 — PLAN 7.4: the catalog draft from Unity Catalog and the drift check, run
+  live.** On the stand-in workspace, all eight schemas: the draft and its drift check take 5–8
+  s together, and the check is clean against each approved catalog. A catalog column renamed
+  to one the warehouse lacks is reported `BREAKING`, exit 1. One fix: tables Databricks loads
+  from files carry `_rescued_data` (input that did not fit the schema); the draft offered it
+  as a column and every drift check listed it as new. It is now skipped. The draft's joins
+  differ from the stand-in catalogs, which hold KaggleDBQA's declared keys. StudentMathScore
+  gains two (state code, state name) that its head-to-head catalog lacked; we refused 10 of
+  its 15 questions there. TheHistoryofBaseball gets 1 of 4: 1, 5 and 1 player ids in
+  `hall_of_fame`, `salary` and `player_award_vote` are not in `player`, so the "every value
+  stored" test fails. WhatCDHipHop gets 0 of 1: `tags.id` → `torrents.id` holds in the data,
+  but `id` = `id` is never linked by name, by design. An owner's review adds such joins. Not
+  run: the Docker image (Docker is not installed here) and OIDC (no identity provider).
+
+- **2026-12-22 — PLAN 7.2: the head-to-head answers the 6.1 re-grade newly flagged, rated.**
+  16 answers, 19 blind packets (three Genie cases answered two ways), in
+  `docs/adjudication/genie-h2h-regrade-2026-12-22-*` (method in its README). gpt-5-2025-08-07
+  is retired; `gpt-5.1-2025-11-13` at medium reasoning replaces it (it agrees with gpt-5 on 61
+  of gpt-5's 75 stand-in packets, error vs not) and Claude is the second rater, not blind;
+  real_error if either says so. Models only; no person has rated these. New real errors: ours
+  1 of 4, Genie's 7 of 12. **Stand-in head-to-head, real errors of 146: ours 10 (6.8%, 95%
+  3.8–12.1%), Genie 23 (15.8%, 10.7–22.5%)**; paired by question, only ours 8, only Genie's
+  21, both 2: exact McNemar p = 0.024. With gpt-5.1 alone rating all 94 packets: 7 vs 28 (p =
+  0.0002). Per answer given, 10 of 94 (10.6%, 5.9–18.5%) vs 23 of 144 (16.0%, 10.9–22.8%):
+  the intervals overlap, so much of the lead comes from refusing (52 vs 2). Genie gives 121
+  acceptable answers to our 84. Spider head-to-head: none of the 4 new packets is a real
+  error, so 16 vs 28 stands. `scripts/adjudicate.py rate` takes `--reasoning-effort`.
+
+- **2026-12-22 — PLAN 7.1: NULLs sort last on every engine (P9).** Databricks puts NULLs
+  first in an ascending sort, so "the lowest X" could answer a row with no X. The rewrites of
+  model-written SQL now mark such a sort `NULLS LAST`, the order DuckDB uses in both
+  directions; a query that asks for `NULLS FIRST` keeps it, and certified answers still run
+  as approved. On the warehouse, "the lowest `PSH`" (WorldSoccerDataBase) answered NULL and
+  now 1.03. Nothing changes on DuckDB, where every dev suite runs. The stand-in's 146
+  questions replayed from their recorded SQL: same outcome 146 of 146, same statements; only
+  1 of their 107 queries sorts ascending, on a count, so this set could not show the gain.
 
 - **2026-12-22 — PLAN 6.2: a second reading that shows more columns no longer counts as a
   disagreement (P19).** The gate compared each reading at its own width, so when the second

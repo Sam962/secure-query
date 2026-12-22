@@ -18,8 +18,9 @@ answer or refusal ships a **signed Evidence Bundle**.
 What the wrong-rate bar means in counts (the harness's Wilson interval, per question):
 an upper bound of 2% allows **0** wrong answers in 200 questions, **1** in 300, **2** in
 400, **3** in 500 and **11** in 1,000. Below 189 questions it cannot be met at all: the
-stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far
-are 9 of 146 (stand-in) and 15 of 400 (Spider test), both model-rated.
+stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far,
+all model-rated: 10 of 146 on the stand-in, and on Spider test 400 12 with the default and 3
+with P8 on (2026-12-22, upper bound 2.2%).
 
 What we may claim today: **model SQL is validated against an allowlist and regenerated;
 it never runs as written.** Everything else is earned by measurement.
@@ -403,6 +404,40 @@ lot for Sam.
   with docs (replayed): refusals fall and wrong answers do not rise beyond noise. Files:
   `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS).
 
+## Phase 7 — As far as it goes without Sam (agent; after Sam's "go ahead take it as far as it can go", 2026-12-22)
+
+Decided on evidence here: P9 (a wrong answer on the warehouse, no measured cost). Left to Sam:
+P8's switch (it trades right answers for wrong ones; 7.3 makes the call ready), P5 and P6
+(they need a customer's data classification and a product design), a domain, a person's
+ratings, merging.
+
+- [x] **7.1 NULLs sort last on every engine (P9).** The rewrites of model-written SQL write
+  `NULLS LAST` on a sort that would put NULLs first, unless the model asked for `NULLS
+  FIRST`, so "the lowest X" is a value on Databricks as it is on DuckDB. Done when tested,
+  and the stand-in's 146 questions replayed on the warehouse from their recorded SQL show
+  every changed answer explained. Files: `planner/sql_values.py`, tests, STATUS. Done
+  2026-12-22 (STATUS).
+- [x] **7.2 Rate the answers the 6.1 re-grade newly flagged.** Packets for the 16 head-to-head
+  answers (12 stand-in, 4 Spider); a gpt-5 model (gpt-5-2025-08-07 is retired: gpt-5.1 at
+  medium reasoning, calibrated on gpt-5's earlier packets) and Claude rate them with the
+  existing rubric, merged conservatively as before. Done when STATUS and HANDOVER give rated
+  counts instead of "Claude's reading", and the packets are ready for a person. Files:
+  `docs/adjudication/`, `scripts/adjudicate.py`, STATUS, HANDOVER. Done 2026-12-22 (STATUS).
+- [x] **7.3 P8's confirming run.** Spider test 400 ×3 with and without `gpt-6.1-terra` as the
+  second reader, on the same recorded first readings; wrong answers rated by the two model
+  raters (labels reused for unchanged answers). Done when STATUS reports both arms against
+  the bar (wrong-rate upper bound ≤ 2%, answer rate ≥ 70%) with a recommendation. The switch
+  stays off. Done 2026-12-22 (STATUS): real errors 12 → 3 (p = 0.004), answer rate 77.8% →
+  75.0%; recommendation: turn it on.
+- [x] **7.4 Live checks of what never ran against the real thing.** The catalog draft from
+  Unity Catalog and the drift check, on the stand-in workspace; the Docker image, built and
+  smoke-tested if Docker is installed. Done when each runs, or its failure is fixed or
+  recorded. Files: as found, STATUS, HANDOVER. Done 2026-12-22 (STATUS): both run; Docker is
+  not installed, so the image is still unbuilt.
+- [x] **7.5 Pull request text.** A title and description for `trusted-core` → `main` (Phases 6
+  and 7) and the command to open it. Sam opens pull requests and merges (HANDOVER). Done
+  2026-12-22: `main` already had Phase 6, so the text covers Phase 7.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -438,15 +473,13 @@ lot for Sam.
   answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
   2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
   (p = 0.69). Part of that cost was P19; with 6.2, right 43 → 40 (p = 0.25), wrong 13 → 11
-  (p = 0.69). To turn it on: one confirming run on Spider test 400,
-  adjudicated, and Sam's call on the answer-rate it costs.
-- **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
-  NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
-  DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.
-  Offline (STATUS, 2026-12-22): it changed none of our recorded stand-in answers and one of
-  Genie's, which was already wrong. Confirmed on the warehouse (STATUS, 2026-12-22, 5.9):
-  "the lowest `PSH`" answers NULL there and 1.03 on DuckDB. Left for Sam: whether the kernel
-  writes `NULLS LAST` on an ascending sort, so both engines answer the lowest number.
+  (p = 0.69). Confirming run on Spider test 400, adjudicated (7.3, STATUS 2026-12-22): real
+  errors 12 → 3 (0.75%, 95% upper bound 2.2%; exact McNemar p = 0.004), right answers 311 →
+  300 (p = 0.027), answer rate 75.0%. Recommended. Left: Sam's call on the answer-rate it
+  costs; to turn it on, set `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
+- **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
+  1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
+  last on DuckDB). Model-written SQL now sorts NULLs last on every engine.
 - **P10. Row caps in the head-to-head.** Done for Spider suites on 2026-11-15: the suite
   script leaves out an answer over 5,000 rows, an undetermined gold column and a gold LIMIT
   that cuts a tie. Apply the same three rules when the holdout is frozen in 3.4. Still

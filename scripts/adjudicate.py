@@ -9,12 +9,15 @@ the same packets blind; the merge is conservative (real_error if either says so)
 Usage:
     python scripts/adjudicate.py packets REPORT.json [BLOCKED.json] -o packets.json
     python scripts/adjudicate.py packets SCORECARD.json -o packets.json   # head-to-head, blind
-    python scripts/adjudicate.py rate packets.json -o model_labels.json --model gpt-5-2025-08-07
+    python scripts/adjudicate.py rate packets.json -o model_labels.json --model gpt-5.1-2025-11-13 --reasoning-effort medium
     python scripts/adjudicate.py packets REPORT.json --right 60 -o right-packets.json   # audit matches
 
 A result that matches the reference on one database can still come from a query that is
 wrong on other data. `--right N` samples N matching answers (fixed seed) so a rater can
 check the query itself; those packets are rated with RIGHT_RUBRIC.
+
+The rater until 2026-12 was gpt-5-2025-08-07, now retired; it reasoned at medium effort by
+default. gpt-5.1 does not reason unless asked, so give it `--reasoning-effort medium`.
 """
 
 from __future__ import annotations
@@ -184,7 +187,9 @@ def build_blind_packets(scorecard: dict, right: int = 0) -> tuple[list[dict], di
     return packets, key
 
 
-def rate(packets: list[dict], model: str, output: Path | None = None, workers: int = 6) -> dict[str, dict]:
+def rate(
+    packets: list[dict], model: str, output: Path | None = None, workers: int = 6, reasoning_effort: str | None = None
+) -> dict[str, dict]:
     """Label each packet; with `output`, labels already there are kept and each new one is saved."""
     import threading
     from concurrent.futures import ThreadPoolExecutor
@@ -206,6 +211,7 @@ def rate(packets: list[dict], model: str, output: Path | None = None, workers: i
                 {"role": "user", "content": json.dumps(body, ensure_ascii=False)},
             ],
             response_format={"type": "json_object"},
+            **({"reasoning_effort": reasoning_effort} if reasoning_effort else {}),
         )
         label = json.loads(resp.choices[0].message.content)
         if label.get("label") not in (RIGHT_LABELS if audit else LABELS):
@@ -235,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     rt.add_argument("packets", type=Path)
     rt.add_argument("-o", "--output", type=Path, required=True)
     rt.add_argument("--model", required=True)
+    rt.add_argument("--reasoning-effort", default=None, help="e.g. medium; the API default is used when left out")
     args = parser.parse_args(argv)
     if args.cmd == "packets":
         report = json.loads(args.report.read_text())
@@ -248,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         args.output.write_text(json.dumps(packets, indent=1, ensure_ascii=False, default=str))
         print(f"{len(packets)} packets -> {args.output}")
     else:
-        labels = rate(json.loads(args.packets.read_text()), args.model, args.output)
+        labels = rate(json.loads(args.packets.read_text()), args.model, args.output, reasoning_effort=args.reasoning_effort)
         args.output.write_text(json.dumps(labels, indent=1, ensure_ascii=False))
         print(f"{len(labels)} labels -> {args.output}")
     return 0

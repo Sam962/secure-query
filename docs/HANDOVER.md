@@ -13,24 +13,27 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- Sam merged Phase 5 into `main` on 2026-12-22 (merge commit `02d83f5`). Phase 6 commits
-  since then are on `trusted-core`; no pull request is open. Sam opens and merges them.
+- `main` has Phases 5 and 6 (merge commit `02d83f5`, then a fast-forward to `c1166bc`, both
+  2026-12-22). Phase 7 is on `trusted-core`; no pull request is open. Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
-  sharper measurement) and 6 (two defects Phase 5 found, started after Sam's "ok continue")
+  sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
+  and 7 (as far as it goes without Sam, after his "go ahead take it as far as it can go")
   are done (2026-12-22). No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them; no person has rated any:
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
-  - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22): real
-    errors 9 vs Genie 16 as rated; the re-grade flags 2 more of ours and 10 more of Genie's,
-    and Claude's reading of those makes 10 vs 21 (nobody else has rated them). Refused 52
-    vs 2. The lead comes from refusing; Genie gives about 123 acceptable answers to our 84.
+  - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22; the
+    answers the re-grade newly flags rated in 7.2): real errors 10 vs Genie 23, paired exact
+    McNemar p = 0.024 (with gpt-5.1 alone rating every packet, 7 vs 28). Refused 52 vs 2.
+    Per answer given 10.6% vs 16.0%, intervals overlap: much of the lead comes from
+    refusing. Genie gives 121 acceptable answers to our 84.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap. A blind rating page for a person exists.
-  - Spider test 400 (`gpt-6-luna`, 2026-11-13): 14 real errors (3.5%, 95% CI 2.1–5.8%),
-    refused 13%.
+  - Spider test 400 (`gpt-6-luna`, re-run 2026-12-22, PLAN 7.3): 12 real errors (3.0%, 95%
+    CI 1.7–5.2%), 77.8% right. With P8 on (`gpt-6.1-terra` as the second reader): 3 (0.75%,
+    0.3–2.2%), 75.0% right: one real error short of the 2% bar on 400 questions.
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
 - **Phase 5 is done (2026-12-22).** A question now runs about 1.3 warehouse statements instead
@@ -57,11 +60,11 @@ Open, all waiting for Sam:
    2026-11-12, the 2 of 2026-11-13 (`*-new2-packets.json`), the head-to-head packets
    (`genie-h2h-spider-*-packets.json`, `genie-h2h-kaggledbqa-*-packets.json`), and the 60
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
-   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. The
-   answers the 6.1 re-grade newly flags in the head-to-heads have no packets yet (STATUS).
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on), P9 (NULL ordering on Databricks, confirmed there).
-   P1, P4, P19 and P20 are done.
+   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. Also
+   the 19 packets of the 6.1 re-grade (`genie-h2h-regrade-2026-12-22-packets.json`).
+3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
+   confirming run is done and recommends it, 7.3), P5 (masking), P6 (conversation). P1, P4,
+   P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
@@ -70,7 +73,7 @@ Open, all waiting for Sam:
    it is no longer needed.
 
 Live checks on the stand-in workspace (load the keys with `set -a; source .env; set +a`;
-both ran on 2026-12-22, STATUS):
+all ran on 2026-12-22, STATUS):
 
 - **Smoke.** `SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN="$DATABRICKS_TOKEN"
   SECURE_QUERY_CATALOG_FILE=data/h2h/kaggledbqa/GeoNuclearData/catalog.json
@@ -82,6 +85,10 @@ both ran on 2026-12-22, STATUS):
   two versions, run the other one from a worktree (link `data/` in: a worktree resolves it
   inside itself) and turn the warehouse's result cache off in the session
   (`use_cached_result=false`), or the second run reads cached results.
+- **Catalog draft and drift check.** `SECURE_QUERY_DATABRICKS_SCHEMA=workspace.kaggledbqa_<db>
+  python -m secure_query.engine.catalog_draft --databricks --tenant-id <name> -o draft.json`
+  drafts from Unity Catalog; add `--check data/h2h/kaggledbqa/<DB>/catalog.json` instead of
+  `-o` to report drift (exit 1 on a breaking change).
 
 A workspace exists since 2026-11-14: Chinook in `workspace.default` and Spider `aan_1`,
 `bakery_1` and `advertising_agencies` each in a schema of that name, each with a Genie
@@ -97,9 +104,9 @@ database set `SECURE_QUERY_DATABRICKS_SCHEMA` and `GENIE_SPACE_ID` for the run
 eight KaggleDBQA databases are `workspace.kaggledbqa_<db>`, each with its own Genie space
 (`scripts/kaggledbqa_warehouse.py`).
 
-Built but never run against the real thing: the Docker image (never built), OIDC sign-in
-(no real identity provider), the catalog draft from Unity Catalog and the drift check.
-Check each one live before relying on it.
+Built but never run against the real thing: the Docker image (never built; Docker is not
+installed on this machine) and OIDC sign-in (no real identity provider). Check each one live
+before relying on it.
 
 ## Setup (once per machine)
 

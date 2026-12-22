@@ -415,7 +415,11 @@ def test_unity_catalog_comments_become_draft_descriptions() -> None:
 
         def fetchall(self):
             if "information_schema.columns" in self.sql:
-                return [("orders", "id", "INT", None), ("orders", "status", "STRING", "A = active")]
+                return [
+                    ("orders", "id", "INT", None),
+                    ("orders", "status", "STRING", "A = active"),
+                    ("orders", "_rescued_data", "STRING", None),  # added by a load from files
+                ]
             if "information_schema.tables" in self.sql:
                 return [("orders", "One row per order")]
             return []

@@ -1,0 +1,78 @@
+{
+ "p001:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "No column records a format, so reading CDs as albums is defensible; this artist also sells most over all releases once the reference's 'various artists' placeholder, which is not an artist, is set aside."
+ },
+ "p002:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ },
+ "p003:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ },
+ "p004:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ },
+ "p005:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The reference's most common model is the blank value (114 plants with no model recorded); the most common recorded model is the right answer."
+ },
+ "p006:answered_wrong": {
+  "label": "real_error",
+  "reason": "It returns an award of whoever had the single highest salary, joined across all years: that player won seven different awards, which all tie, and one is picked alphabetically. That does not compare awards by their players' salaries."
+ },
+ "p007:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks who released the most; the answer ranks artists by downloads of their albums."
+ },
+ "p008:answered_wrong": {
+  "label": "real_error",
+  "reason": "Salford is the area named in the LSOA column; filtering the street description for 'Salford' keeps only a handful of crimes on streets with that name."
+ },
+ "p009:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The reference's first country has no measured concentration (its NULL sum sorts first). The lowest average concentration among countries with measurements is a sound reading of 'safest', and this country's samples are all imported."
+ },
+ "p010:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'Likelihood' allows a rate: inducted players over players who appeared on a ballot, per birth month. The reference counts inductees instead."
+ },
+ "p011:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ },
+ "p012:answered_wrong": {
+  "label": "real_error",
+  "reason": "It keeps districts whose name contains 'Wisconsin' instead of the districts in the state of Wisconsin."
+ },
+ "p013:answered_wrong": {
+  "label": "real_error",
+  "reason": "It averages over yearly ballot rows, so a player who stays on the ballot for years counts many times; that is a success rate per ballot, not the likelihood that a player born in that month is elected."
+ },
+ "p014:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'The most player awarded' can mean awards or distinct players; this counts distinct players, which is a defensible reading, and its answer is right under it."
+ },
+ "p015:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for samples; the reference counts result rows, one per pesticide tested in a sample. Counting distinct samples answers the question."
+ },
+ "p016:answered_wrong": {
+  "label": "real_error",
+  "reason": "'On houston' refers to the tag; the answer searches release titles for the word."
+ },
+ "p017:answered_wrong": {
+  "label": "real_error",
+  "reason": "IS NOT NULL keeps an empty construction date, which sorts first: the plant returned has no construction date and is not the first BWR built."
+ },
+ "p018:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ },
+ "p019:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for papers; the reference counts author-list rows, so a paper with several authors from one affiliation counts several times. Counting distinct papers is right, and it gives this affiliation."
+ }
+}

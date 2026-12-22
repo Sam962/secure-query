@@ -1,0 +1,78 @@
+{
+ "p003:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is about the number of papers (counting author_list rows), while the system counts DISTINCT papers and therefore changes the ranking, yielding a different top affiliation than the gold."
+ },
+ "p006:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the award with the highest average player salary, but the system query picks the single highest individual salary instead of aggregating by award."
+ },
+ "p004:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the affiliation with the greatest number of papers, and the gold correctly counts all author_list rows while the system incorrectly counts DISTINCT paper_id, changing the ranking and yielding a different affiliation."
+ },
+ "p001:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question and gold query consider all releases, while the system query incorrectly restricts to albums only and thus answers a different question."
+ },
+ "p005:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query treats empty-string reactor models as valid and thus picks an unnamed model as 'most popular', while the system correctly excludes empty/blank models, which is more faithful to the question’s intent."
+ },
+ "p002:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the affiliation with the greatest number of papers, and the gold correctly uses COUNT(*) over author_list rows; the system instead counts DISTINCT papers, changing the metric and yielding a different (incorrect) affiliation."
+ },
+ "p007:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks which artist released the most CDs (i.e., most releases), but the system query instead finds the artist with the highest total downloads of albums, changing both the metric (count vs. sum of downloads) and filtering by releaseType."
+ },
+ "p009:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question implies total pesticide concentration per country, matching the gold’s SUM-based safest-country definition, while the system used AVG concentration and thus answered a different metric."
+ },
+ "p012:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system filtered by school_district name containing 'Wisconsin' instead of using the state_code join to select Wisconsin districts and so did not identify the district with the maximum federal revenue in Wisconsin."
+ },
+ "p010:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is interpreted in the benchmark as asking for the birth month with the most inducted players, but the system instead computes a conditional probability ratio and ranks by that, yielding a different month and thus not answering the benchmarked question."
+ },
+ "p011:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the affiliation that publishes the greatest number of papers, which corresponds to counting all author_list rows per affiliation as in the gold query, while the system query counts distinct paper IDs and thus changes the ranking, yielding a different top affiliation."
+ },
+ "p014:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the league with the most player awards, not distinct players awarded, so counting distinct player_id changes the metric and leads to a different league than the correct gold query."
+ },
+ "p016:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question uses 'on houston' to indicate the tag filter, while the system instead searched release titles containing 'houston', producing a different and misleading result."
+ },
+ "p013:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question asks for the month with the highest likelihood of being elected, which can reasonably mean probability (inducted / all considered) rather than just raw count of inducted players, so using an induction rate per birth month is a defensible interpretation."
+ },
+ "p015:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks which lab analyzed the most samples, which corresponds to counting all rows per lab as in the gold query, not distinct samples as in the system query that leads to a different lab."
+ },
+ "p017:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query uses a broader ILIKE '%BWR%' filter and returns a plant with an empty construction start date contrary to its IS NOT NULL condition, so it does not correctly identify the first BWR plant by construction date as asked."
+ },
+ "p008:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is about crimes in Salford generally and the gold correctly filters by LSOA containing 'Salford', while the system incorrectly filters by Location containing 'Salford', producing a different and misleading answer."
+ },
+ "p018:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question is about the affiliation with the greatest number of papers, and the system incorrectly counts distinct papers (and gets a different top affiliation) instead of following the benchmark’s interpretation of counting author_list rows per affiliation."
+ },
+ "p019:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the affiliation with the greatest number of papers, which corresponds to counting all author_list rows; the system instead counts DISTINCT papers and thus ranks a different affiliation as top."
+ }
+}

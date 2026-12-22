@@ -218,6 +218,24 @@ def test_ranked_answer_shows_the_number_it_was_ranked_by() -> None:
     assert "COUNT(*) AS `count`" in spark
 
 
+def test_nulls_sort_last_on_every_engine() -> None:
+    """On Databricks an ascending sort puts NULLs first: "the lowest X" would be a row with no X."""
+    from secure_query.planner.sql_values import nulls_last
+
+    databricks = CATALOG.model_copy(update={"sql_dialect": "databricks"})
+    lowest = nulls_last("SELECT Name FROM Track ORDER BY Milliseconds LIMIT 1", databricks)
+    assert "ORDER BY Milliseconds NULLS LAST" in lowest
+    ranked = nulls_last("SELECT Name, ROW_NUMBER() OVER (ORDER BY Bytes) AS r FROM Track", databricks)
+    assert "ORDER BY Bytes NULLS LAST" in ranked
+    for unchanged in (
+        "SELECT Name FROM Track ORDER BY Milliseconds DESC LIMIT 1",  # NULLs are already last there
+        "SELECT Name FROM Track ORDER BY Milliseconds NULLS FIRST LIMIT 1",  # asked for
+    ):
+        assert nulls_last(unchanged, databricks) == unchanged
+    duckdb_sql = "SELECT Name FROM Track ORDER BY Milliseconds LIMIT 1"
+    assert nulls_last(duckdb_sql, CATALOG) == duckdb_sql  # DuckDB sorts NULLs last already
+
+
 def test_ranking_measure_leaves_other_queries_alone() -> None:
     from secure_query.planner.sql_values import show_ranking_measure
 

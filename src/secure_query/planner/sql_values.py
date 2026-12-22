@@ -111,6 +111,27 @@ def case_insensitive_like(sql: str, catalog: Catalog) -> str:
     return tree.sql(dialect=catalog.sql_dialect)
 
 
+_NULLS_FIRST = re.compile(r"\bNULLS\s+FIRST\b", re.IGNORECASE)
+
+
+def nulls_last(sql: str, catalog: Catalog) -> str:
+    """Sort NULLs last in both directions on every engine, as DuckDB does.
+
+    Databricks and SQLite put NULLs first in an ascending sort, so "the lowest X"
+    (`ORDER BY x LIMIT 1`) would answer a row that has no X. A query that asks for
+    NULLS FIRST keeps it.
+    """
+    if _NULLS_FIRST.search(sql):
+        return sql
+    tree = sqlglot.parse_one(sql, read=catalog.sql_dialect)
+    first = [o for o in tree.find_all(exp.Ordered) if o.args.get("nulls_first")]
+    if not first:
+        return sql
+    for ordered in first:
+        ordered.set("nulls_first", False)
+    return tree.sql(dialect=catalog.sql_dialect)
+
+
 def show_ranking_measure(sql: str, catalog: Catalog) -> str:
     """A ranked or thresholded answer shows the number it was ranked by.
 
