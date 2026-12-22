@@ -72,9 +72,10 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
-- **2026-12-22 — PLAN 9.4: pull request text for Phases 8 and 9; Phase 9 done.** No pull
-  request is open, so one text covers 8.1–8.3 and 9.1–9.3, ready for Sam to open (HANDOVER:
-  Sam opens and merges). Checking it against the 9.1 traces corrected 9.2's entry: 58 of 66
+- **2026-12-22 — PLAN 9.4: pull request text for Phase 9; Phase 9 done.** Phase 8 reached
+  `main` by pull request #19 (first written here as no pull request yet, with one text for
+  both phases). The text for 9.1–9.3 is ready for Sam to open (HANDOVER: Sam opens and
+  merges). Checking it against the 9.1 traces corrected 9.2's entry: 58 of 66
   database rejections on Spider dev and 13 of 17 on KaggleDBQA were a marker, not 63 and 17.
 
 - **2026-12-22 — PLAN 9.3: the confirming runs replayed with 9.1 and 9.2.** The model replies

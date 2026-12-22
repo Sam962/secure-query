@@ -492,8 +492,8 @@ a person's ratings, merging.
   in 7.2. Done when STATUS and HANDOVER give the figures again. Files: STATUS, HANDOVER,
   `docs/adjudication/`, `docs/baselines/`. Done 2026-12-22 (STATUS): Spider test unchanged;
   the stand-in answers 5 more questions in each arm (3 right, 1 benchmark fault, 1 real error).
-- [x] **9.4 Pull request text** for Phases 8 and 9 (no pull request is open). Done 2026-12-22
-  (STATUS).
+- [x] **9.4 Pull request text** for Phase 9 (Phase 8 reached `main` by pull request #19).
+  Done 2026-12-22 (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
 
