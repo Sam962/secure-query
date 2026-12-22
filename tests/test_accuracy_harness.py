@@ -215,16 +215,65 @@ def test_tie_at_limit_accepts_either_tied_row_but_not_a_lower_one() -> None:
 def test_unlimited_reference_strips_limit_only_when_present(tmp_path) -> None:
     import duckdb
 
-    from secure_query.evals.accuracy import LiveCase, _unlimited_reference_rows
+    from secure_query.evals.accuracy import LiveCase, _reference_without_limit
 
     db = tmp_path / "t.duckdb"
     con = duckdb.connect(str(db))
     con.execute("CREATE TABLE t AS SELECT * FROM (VALUES ('a', 2), ('b', 1), ('c', 1)) v(k, n)")
     con.close()
-    limited = LiveCase("x", "q", "answer", reference_sql="SELECT k, n FROM t ORDER BY n DESC LIMIT 2")
-    assert len(_unlimited_reference_rows(limited, db) or []) == 3
+    limited = LiveCase("x", "q", "answer", reference_sql="SELECT k FROM t ORDER BY n DESC LIMIT 2")
+    rows, keys = _reference_without_limit(limited, db)
+    assert len(rows) == 3 and rows[0] == ("a",) and keys == [(2,), (1,), (1,)]
     plain = LiveCase("y", "q", "answer", reference_sql="SELECT k, n FROM t")
-    assert _unlimited_reference_rows(plain, db) is None
+    assert _reference_without_limit(plain, db) is None
+
+
+def _ranked_db(tmp_path):
+    import duckdb
+
+    db = tmp_path / "r.duckdb"
+    con = duckdb.connect(str(db))
+    con.execute("CREATE TABLE t AS SELECT * FROM (VALUES ('a', 3), ('b', 2), ('c', 2), ('d', 1)) v(k, n)")
+    con.close()
+    return db
+
+
+def test_tie_rule_checks_what_the_reference_ranks_by_even_when_it_shows_no_number(tmp_path) -> None:
+    """The reference shows only names, so its numbers cannot tell a tie from a lower row."""
+    from secure_query.evals.accuracy import LiveCase, _matches, _reference_rows
+
+    db = _ranked_db(tmp_path)
+    case = LiveCase("t", "Top two?", "answer", reference_sql="SELECT k FROM t ORDER BY n DESC LIMIT 2")
+    expected = _reference_rows(case, db)  # a, then b or c (tied at 2)
+    assert _matches(case, [("a",), ("c",)], expected, db) and _matches(case, [("a",), ("b",)], expected, db)
+    assert not _matches(case, [("a",), ("d",)], expected, db)  # d ranks lower
+    assert not _matches(case, [("b",), ("c",)], expected, db)  # the top row is missing
+    assert not _matches(case, [("a",), ("a",)], expected, db)  # one reference row cannot count twice
+    for sql in ("SELECT k, n FROM t ORDER BY 2 DESC LIMIT 2", "SELECT k, n AS m FROM t ORDER BY m DESC LIMIT 2"):
+        positional = LiveCase("p", "Top two?", "answer", reference_sql=sql)
+        expected = _reference_rows(positional, db)
+        assert _matches(positional, [("a", 3), ("c", 2)], expected, db)
+        assert not _matches(positional, [("a", 3), ("d", 1)], expected, db)
+    # Every ORDER BY value counts: here the second one decides between b and c.
+    broken = LiveCase("b", "Top two?", "answer", reference_sql="SELECT k FROM t ORDER BY n DESC, k DESC LIMIT 2")
+    expected = _reference_rows(broken, db)
+    assert expected == [("a",), ("c",)] and not _matches(broken, [("a",), ("b",)], expected, db)
+    # With no ORDER BY every row ties: any two real rows are right.
+    unordered = LiveCase("u", "Any two?", "answer", reference_sql="SELECT k FROM t LIMIT 2")
+    expected = _reference_rows(unordered, db)
+    assert _matches(unordered, [("d",), ("b",)], expected, db)
+    assert not _matches(unordered, [("d",), ("z",)], expected, db)
+
+
+def test_tie_rule_without_a_sort_key_accepts_no_tie_it_cannot_check(tmp_path) -> None:
+    """DISTINCT keeps the key from being selected; with no number shown, nothing passes as a tie."""
+    from secure_query.evals.accuracy import LiveCase, _matches, _reference_rows
+
+    db = _ranked_db(tmp_path)
+    case = LiveCase("d", "First two names?", "answer", reference_sql="SELECT DISTINCT k FROM t ORDER BY k LIMIT 2")
+    expected = _reference_rows(case, db)
+    assert _matches(case, [("b",), ("a",)], expected, db)  # the same rows: no tie rule needed
+    assert not _matches(case, [("a",), ("c",)], expected, db)
 
 
 def test_transport_failure_scores_error_and_does_not_abort_run() -> None:
@@ -318,7 +367,7 @@ def test_tie_rule_applies_to_answers_with_an_extra_column() -> None:
         case_id="t",
         question="q",
         expect="answer",
-        reference_sql="SELECT BillingCountry, COUNT(*) FROM Invoice GROUP BY BillingCountry ORDER BY 2 DESC, 1 DESC LIMIT 3",
+        reference_sql="SELECT BillingCountry, COUNT(*) FROM Invoice GROUP BY BillingCountry ORDER BY 2 DESC LIMIT 3",
         ordered=True,
         extra_columns_ok=True,
     )

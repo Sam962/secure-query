@@ -16,16 +16,20 @@ adjudicated wrong-rate (PLAN.md, Goal).
 - `trusted-core` is merged into `main` (PR #17, 2026-11-22). Phase 5 commits since then are
   on `trusted-core`; no pull request is open. Sam opens and merges them.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
-  ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. **Phase 5** (efficiency and
-  sharper measurement, approved 2026-12-22) is the current work; its boxes are in PLAN.md.
+  ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phase 5 (efficiency and
+  sharper measurement, approved 2026-12-22) is done. **Phase 6** (two defects Phase 5 found,
+  started after Sam's "ok continue") is the current work; its boxes are in PLAN.md.
 - Latest numbers. Models rated all of them; no person has rated any:
+  - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
+    a LIMIT tie when the reference showed no number.
   - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22): real
-    errors 9 vs Genie 16, but refused 53 vs 2. The lead comes from refusing; Genie gives
-    about 128 acceptable answers to our 84.
+    errors 9 vs Genie 16 as rated; the re-grade flags 2 more of ours and 10 more of Genie's,
+    and Claude's reading of those makes 10 vs 21 (nobody else has rated them). Refused 52
+    vs 2. The lead comes from refusing; Genie gives about 123 acceptable answers to our 84.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
-    2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors; the intervals
-    overlap. A blind rating page for a person exists.
-  - Spider test 400 (`gpt-6-luna`, 2026-11-13): 15 real errors (3.75%, 95% CI 2.3–6.1%),
+    2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
+    the re-grade; the intervals overlap. A blind rating page for a person exists.
+  - Spider test 400 (`gpt-6-luna`, 2026-11-13): 14 real errors (3.5%, 95% CI 2.1–5.8%),
     refused 13%.
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
@@ -37,8 +41,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
   without the model (`--llm-cache`). P8 is now a paired result: wrong 42 → 29 (p = 0.001)
   for right 300 → 281 (p = 0.002) on Spider dev, the same direction and not significant on
   KaggleDBQA (5.7). A disagreement refusal on KaggleDBQA stopped a wrong first reading in 6
-  of 7 (5.8). Two findings wait for Sam in the parking lot: P19 (a false disagreement) and
-  P20 (a grader hole that changes no recorded right answer).
+  of 7 (5.8). Two findings from 5.8 became Phase 6: P20, a grader hole, is fixed and every
+  recorded run re-graded (6.1); P19, a false disagreement, is next (6.2).
 - Both keys in `.env` were replaced on 2026-12-22 and work. A Databricks token works only in
   the workspace that issued it; a token from another workspace answers HTTP 403 "Invalid
   access token".
@@ -51,11 +55,11 @@ Open, all waiting for Sam:
    2026-11-12, the 2 of 2026-11-13 (`*-new2-packets.json`), the head-to-head packets
    (`genie-h2h-spider-*-packets.json`, `genie-h2h-kaggledbqa-*-packets.json`), and the 60
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
-   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors.
+   matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. The
+   answers the 6.1 re-grade newly flags in the head-to-heads have no packets yet (STATUS).
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on), P9 (NULL ordering on Databricks, confirmed there),
-   P19 (compare readings that differ only in showing the measure), P20 (check grader ties
-   on the sort keys). P1 and P4 are done.
+   different-model second reader on), P9 (NULL ordering on Databricks, confirmed there).
+   P1, P4 and P20 are done; P19 is Phase 6.2.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.

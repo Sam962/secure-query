@@ -382,17 +382,18 @@ def _matches(
         subset_columns_ok=case.subset_columns_ok,
     ):
         return True
-    unlimited = _unlimited_reference_rows(case, db_path, run_sql)
-    if unlimited is None:
+    reference = _reference_without_limit(case, db_path, run_sql)
+    if reference is None:
         return False
-    if _valid_tie_resolution(actual, expected, unlimited):
+    unlimited, keys = reference
+    if _valid_tie_resolution(actual, expected, unlimited, keys):
         return True
     # The tie rule under extra_columns_ok: some choice of the answer's columns is a valid tie.
     width, have = (len(expected[0]) if expected else 0), (len(actual[0]) if actual else 0)
     if not case.extra_columns_ok or not 0 < width < have <= 6:
         return False
     return any(
-        _valid_tie_resolution([tuple(row[i] for i in keep) for row in actual], expected, unlimited)
+        _valid_tie_resolution([tuple(row[i] for i in keep) for row in actual], expected, unlimited, keys)
         for keep in combinations(range(have), width)
     )
 
@@ -446,11 +447,14 @@ def _reference_rows(
     return _run_reference(case, case.reference_sql, db_path, run_sql)
 
 
-def _unlimited_reference_rows(
+def _reference_without_limit(
     case: LiveCase, db_path: Path, run_sql: RowRunner | None = None
-) -> list[tuple[Any, ...]] | None:
-    """Reference rows with LIMIT removed, or None when the reference has no LIMIT."""
+) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]] | None] | None:
+    """The reference's rows with LIMIT removed, in its order, and each row's sort key: the
+    values of its ORDER BY expressions (None when they cannot be selected). None when the
+    reference has no LIMIT."""
     import sqlglot
+    from sqlglot import exp
 
     # A runner names the dialect its warehouse speaks (`run_sql.dialect`); references are written in it.
     dialect = getattr(run_sql, "dialect", None) or ("sqlite" if case.reference_db else "duckdb")
@@ -458,7 +462,46 @@ def _unlimited_reference_rows(
     if not tree.args.get("limit"):
         return None
     tree.set("limit", None)
-    return _run_reference(case, tree.sql(dialect=dialect), db_path, run_sql)
+    order = _ranked_by(tree)
+    if order is not None:
+        keyed = tree.copy()
+        if order:
+            keyed = keyed.select(*(exp.alias_(e, f"sort_key_{i}") for i, e in enumerate(order)), append=True)
+        try:
+            rows = _run_reference(case, keyed.sql(dialect=dialect), db_path, run_sql)
+        except Exception:  # noqa: BLE001 — sort values the engine will not select: judge without them
+            rows = None
+        if rows is not None:
+            cut = len(rows[0]) - len(order) if rows else 0
+            return [tuple(row[:cut]) for row in rows], [tuple(row[cut:]) for row in rows]
+    return _run_reference(case, tree.sql(dialect=dialect), db_path, run_sql), None
+
+
+def _ranked_by(tree: Any) -> list[Any] | None:
+    """The reference's ORDER BY expressions, written so they can be selected beside its own
+    columns. [] when it has none: then every row ties. None when selecting them would change
+    the result (DISTINCT, a star, a set operation)."""
+    from sqlglot import exp
+
+    order = tree.args.get("order")
+    if not order:
+        return []
+    if not isinstance(tree, exp.Select) or tree.args.get("distinct") or any(s.is_star for s in tree.expressions):
+        return None
+    selects = tree.expressions
+    found = []
+    for term in order.expressions:
+        key = term.this
+        if isinstance(key, exp.Literal) and key.is_int:  # ORDER BY 2
+            position = int(key.this) - 1
+            if not 0 <= position < len(selects):
+                return None
+            key = selects[position]
+        elif isinstance(key, exp.Column) and not key.table:  # ORDER BY an output name
+            name = key.name.lower()
+            key = next((s for s in selects if isinstance(s, exp.Alias) and s.alias.lower() == name), key)
+        found.append((key.this if isinstance(key, exp.Alias) else key).copy())
+    return found
 
 
 def _run_reference(
@@ -490,22 +533,32 @@ def _valid_tie_resolution(
     actual: list[tuple[Any, ...]],
     expected: list[tuple[Any, ...]],
     unlimited: list[tuple[Any, ...]],
+    keys: list[tuple[Any, ...]] | None = None,
 ) -> bool:
     """A LIMIT that cuts through a tie may legally return any of the tied rows.
 
     "Top 3 billing countries" when France and Brazil tie for third has two right
-    answers, and DuckDB picks one arbitrarily per execution. Accept `actual` when
-    every row is a real row of the un-LIMITed reference and its numeric values
-    (the measures being ranked) match the reference top-N exactly. Swapping a
-    tied row keeps that profile; returning a lower-ranked row does not.
+    answers, and DuckDB picks one arbitrarily per execution. With `keys` (each un-LIMITed
+    reference row's ORDER BY values), accept `actual` when its rows are distinct rows of
+    the un-LIMITed reference whose keys are the reference top-N's: swapping a tied row
+    keeps them, returning a lower-ranked row does not. Without keys, the numbers the
+    rows show stand in for them; a reference that shows no number cannot be checked,
+    so then no tie is accepted.
     """
     if len(actual) != len(expected) or not expected or len(unlimited) <= len(expected):
         return False
     width = len(expected[0])
     if any(len(row) != width for row in actual):
         return False
-    target = _numeric_profile(expected)
     orders = permutations(range(width)) if width <= 4 else [tuple(range(width))]
+    if keys is not None:
+        top = Counter(keys[: len(expected)])
+        return any(
+            _keys_of([tuple(row[i] for i in perm) for row in actual], unlimited, keys) == top for perm in orders
+        )
+    target = _numeric_profile(expected)
+    if not any(target):
+        return False
     for perm in orders:
         rows = [tuple(row[i] for i in perm) for row in actual]
         if _numeric_profile(rows) != target:
@@ -513,6 +566,22 @@ def _valid_tie_resolution(
         if all(any(_row_close(r, u) for u in unlimited) for r in rows):
             return True
     return False
+
+
+def _keys_of(
+    rows: list[tuple[Any, ...]], unlimited: list[tuple[Any, ...]], keys: list[tuple[Any, ...]]
+) -> Counter[tuple[Any, ...]] | None:
+    """The sort keys of `rows`, each from the highest-ranked unused reference row it equals;
+    None when a row equals none."""
+    used: set[int] = set()
+    found: list[tuple[Any, ...]] = []
+    for row in rows:
+        match = next((i for i, ref in enumerate(unlimited) if i not in used and _row_close(row, ref)), None)
+        if match is None:
+            return None
+        used.add(match)
+        found.append(keys[match])
+    return Counter(found)
 
 
 def _numeric_profile(rows: list[tuple[Any, ...]]) -> list[tuple[float, ...]]:

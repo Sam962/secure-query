@@ -384,6 +384,25 @@ task, in order; the Verify block applies to each.
   once the workspace accepted the replaced token: the smoke passes, and the warehouse
   returns NULL first for an ascending `ORDER BY … LIMIT 1` (P9 confirmed).
 
+## Phase 6 — Two defects found in Phase 5 (agent; started after Sam's "ok continue", 2026-12-22)
+
+Both have evidence in STATUS (5.8). P8 and P9 are product trade-offs and stay in the parking
+lot for Sam.
+
+- [x] **6.1 Grader ties checked on the sort keys (P20).** A LIMIT tie is judged on the
+  reference's own ORDER BY values: the reference re-runs without LIMIT with those values
+  selected, and the answer's rows must carry the same values as its top N. When they cannot
+  be selected, the old rule stands but no longer accepts a tie it cannot check. Done when
+  the hole is closed in a test and the recorded runs (dev suites, both systems in the
+  head-to-heads) are re-graded with every change explained. Files: `evals/accuracy.py`,
+  tests, STATUS. Done 2026-12-22 (STATUS).
+- [ ] **6.2 A second reading that shows more columns (P19).** When reading 1 wrote fewer
+  columns than the second reading, the gate compares reading 1's columns with the second
+  reading's first ones, so the answer shown is still confirmed column for column. Done when
+  measured paired on Spider dev 400 ×3 (recorded once, then replayed) and KaggleDBQA fewshot
+  with docs (replayed): refusals fall and wrong answers do not rise beyond noise. Files:
+  `planner/sql_plan.py`, tests, STATUS.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -490,12 +509,8 @@ task, in order; the Verify block applies to each.
   fix compares the two on the narrower reading's columns. It loosens the gate, so measure
   it first on Spider dev and on KaggleDBQA fewshot (replayed from
   `data/kaggledbqa/runs/p8-cache.jsonl`).
-- **P20. The grader cannot check a tie when the reference shows no number.**
-  `_valid_tie_resolution` accepts rows whose numbers match the reference top-N and that all
-  appear in the reference without its LIMIT. When the reference selects no number (`SELECT
-  x … ORDER BY count(*) DESC LIMIT 1`), any real rows pass. Found 2026-12-22 (STATUS, 5.8).
-  Checked on the reference's own ORDER BY keys, every right answer the rule decided was a
-  real tie (Spider dev of 2026-11-22: 15 of 629; KaggleDBQA fewshot: 1), so no recorded
-  right answer changes. But it graded three refused readings in 5.8 right that were not
-  ties. Fix: re-run the reference without LIMIT with its ORDER BY keys selected, and accept
-  rows whose keys match the top N's. Re-grade the recorded baselines in the same change.
+- **P20. The grader cannot check a tie when the reference shows no number — done
+  2026-12-22 in 6.1** (STATUS). When the reference selected no number (`SELECT x … ORDER BY
+  count(*) DESC LIMIT 1`), any real rows passed. Found in 5.8, where the two runs checked
+  first changed no right answer; re-grading every recorded run found right answers that were
+  not ties in Spider test, KaggleDBQA and both systems in both head-to-heads.

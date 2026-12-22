@@ -40,11 +40,12 @@
 ## Latest measured (SQL path)
 
 **Default model: `gpt-6-luna`, reasoning off** (since 2026-11-11). Spider test 400, gate on,
-3 repeats (2026-11-12): **76.8% right; adjudicated real wrong 3.5% (14/400, 95% CI
-2.1–5.8%)**; refused 13.3%. A rerun on 2026-11-13 after the gate compared whole
-answers gave 310 right / 38 wrong / 52 refused by exact match; its two new wrong answers
-were rated on 2026-11-14, which makes **15 real errors of 400 (3.75%, 95% CI 2.3–6.1%)** for
-that run. Both raters were models (gpt-5 and Claude); no human rated either round. Answers
+3 repeats (2026-11-12): **76.5% right; adjudicated real wrong 3.25% (13/400, 95% CI
+1.9–5.5%)**; refused 13.3%. A rerun on 2026-11-13 after the gate compared whole
+answers gave 309 right / 39 wrong / 52 refused by exact match; its two new wrong answers
+were rated on 2026-11-14, which makes **14 real errors of 400 (3.5%, 95% CI 2.1–5.8%)** for
+that run. Both figures are re-graded (2026-12-22, PLAN 6.1): one answer rated a real error
+is a tie. Both raters were models (gpt-5 and Claude); no human rated either round. Answers
 scored right were audited for the first time on 2026-11-14 (changelog): the raters flag
 between 1 and 11 of 60, so the wrong-rate may be understated until a person rates them. Files: `docs/baselines/spider-test400-gpt6luna-gate-r3-2026-11-12.json` and
 `docs/adjudication/`. This is above the 2% goal, as the previous model's number was.
@@ -68,6 +69,55 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 6.1: the grader checks a LIMIT tie on the reference's own sort values
+  (P20).** The old rule compared the numbers each row shows. When the reference showed none,
+  any real rows passed; a tied row that showed a different id or grade failed. Now the
+  reference re-runs without LIMIT with its ORDER BY values selected, and an answer is a valid
+  tie when its rows are distinct reference rows carrying the top N's values. With no ORDER BY
+  every row ties; when the values cannot be selected (DISTINCT, a star, a set operation) the
+  old rule stands but accepts no tie it cannot check. One reference in all suites has a
+  second ORDER BY term (a date by year, month, day), and it needs all of them. Every
+  recorded run re-graded, right / wrong / refused (the old rule reproduces every stored
+  verdict of the November and December runs; "Claude's reading" is a model's, not a person's):
+  - **Spider dev 803** (2026-11-22): 629 / 105 / 69 → 632 / 101 / 70. Four real ties the
+    old rule failed on a shown id or grade (three templates at 2 documents, four grades at 4
+    students, two students at 3 enrollments); one now counts as refused, as its other two
+    attempts were. Spider dev 400 ×3 (P16): no change.
+  - **Spider test 400**: 307 / 40 / 53 → 306 / 41 / 53 (2026-11-12) and 310 / 38 / 52 →
+    309 / 39 / 52 (2026-11-13). `test_0296` is a real tie (five customers at 2 orders) that
+    the conservative merge rated a real error, so real errors become 13 of 400 (3.25%, 95% CI
+    1.9–5.5%) and **14 of 400 (3.5%, 2.1–5.8%)**. `test_2009`/`2010` were right only through
+    the hole: the reference sorts a text column as text ('714' above '1307') and the answer
+    sorted numbers and named the real best seller. Claude's reading: a reference fault.
+  - **KaggleDBQA** (2026-11-21): test with docs 74 / 43 / 65 → 68 / 49 / 65, without 69 / 34 /
+    79 → 67 / 36 / 79; fewshot with docs 42 / 14 / 29 → 41 / 15 / 29, without no change. All
+    were right only through the hole. Real errors in Claude's reading: streets named Salford
+    where the question names the area (GreaterManchesterCrime_002); the award of the single
+    highest salary, picked alphabetically among that player's awards (TheHistoryofBaseball_010);
+    the most popular release type where the question asks for a tag, passed because a tag
+    "album" exists (fewshot WhatCDHipHop_005). Defensible: distinct samples or players where
+    the reference counts rows (Pesticide_020, TheHistoryofBaseball_021), a rate where the
+    question says likelihood (_020), summed downloads where the reference orders by one
+    arbitrary row per artist (WhatCDHipHop_012). The 5.8 replays change no answer; the
+    three readings 5.8 found through the hole now grade wrong.
+  - **Chinook dev and Northwind**: no change in the recorded live runs (the mock refuses
+    every LIMIT question).
+  - **Stand-in head-to-head** (146, re-run on the warehouse, both systems): Secure Query 66 /
+    27 / 53 → 65 / 29 / 52, Genie 96 / 48 / 2 → 86 / 58 / 2. Ours: Pesticide_020 above and
+    TheHistoryofBaseball_010 (one attempt of three, refused before). Genie's ten were all right
+    only through the hole. Real errors in Claude's reading: Hamaoka-6, a planned plant that
+    shares older reactors' coordinates, as the first BWR built; crimes on streets named
+    Salford; only districts with Wisconsin in the name; "houston" in titles instead of the
+    tag; one attempt ranked by downloads instead of releases. Not errors: MAGNOX where the
+    reference's top model is blank (114 plants), the lowest average concentration where the
+    reference's lowest sum puts a country with no measurement first, a likelihood rate,
+    distinct players, albums for "CDs". If that holds, real errors are **10 vs Genie 21**
+    (rated 9 vs 16) and acceptable answers 84 vs 123. Nobody else has rated the 12 new ones.
+  - **Spider head-to-head** (532): Secure Query 416 / 65 / 51 → 414 / 67 / 51, Genie 458 /
+    74 / 0 → 456 / 76 / 0: the same two `aan_1` questions in both, where both count distinct
+    papers and the reference counts author-list rows. Real errors unchanged in Claude's reading.
+  The recorded files are left as they were run; these figures replace theirs where cited.
 
 - **2026-12-22 — PLAN 5.4–5.6 on Databricks.** The stand-in's 146 questions (KaggleDBQA
   test, eight schemas), replaying the SQL Secure Query wrote on 2026-11-22, on the warehouse
