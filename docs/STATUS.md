@@ -69,6 +69,13 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.4–5.6 on KaggleDBQA fewshot with docs.** The suite the plan named
+  for the cost baseline, run on DuckDB with the SQL its 2026-11-21 run recorded (85
+  questions): 2.07 model calls a question of about 3,900 characters each (about 1,000
+  tokens). 5.4 code vs now: same outcome **85 of 85**, statements 232 → 72 (**−69%**;
+  lookups 64 → 16, gate runs 112 → 56, final runs 56 → 0), 2.73 → 0.85 a question. The
+  prompt-cache share was not measured (it needs a live model), so prompt order is unchanged.
+
 - **2026-12-22 — PLAN 5.9 blocked; P9 checked offline.** `scripts/databricks_smoke.py`
   (read-only, stand-in schema `kaggledbqa_geonucleardata`) fails: the workspace rejects the
   token in `.env` ("Invalid access token"), as does every Databricks call. The P9 check was
