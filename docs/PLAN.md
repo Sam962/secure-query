@@ -369,10 +369,10 @@ task, in order; the Verify block applies to each.
 - [x] **5.6 The answer is the run the gate checked.** `ask()` answers with reading 1's gate
   run instead of executing the same SQL again in `_finish`. Files: `api/service.py`, tests,
   ARCHITECTURE, STATUS.
-- [ ] **5.7 P8 measured.** Paired comparison of the recorded Spider dev runs with and without
+- [x] **5.7 P8 measured.** Paired comparison of the recorded Spider dev runs with and without
   the different-model second reader; then the same on KaggleDBQA fewshot with docs (dev),
-  which needs a live model. Files: STATUS. The Spider half was done on 2026-12-22 (STATUS);
-  the KaggleDBQA half waits for a working OpenAI key.
+  which needs a live model. Files: STATUS. Done 2026-12-22 (STATUS): on Spider dev both
+  changes are significant; on KaggleDBQA the same direction, not significant.
 - [ ] **5.8 What a disagreement holds.** Of the questions refused because the readings
   disagreed, how often was each reading right? Bounds the value of showing both readings
   (P6). The refusal records the second reading's SQL so one live run answers it. Files:
@@ -416,8 +416,10 @@ task, in order; the Verify block applies to each.
   and is off. On Spider dev 400 with `gpt-6.1-terra` it cut wrong answers from 42 to 29 and
   right answers from 300 to 281 (STATUS, 2026-11-14). Paired, both changes are significant
   (exact McNemar p = 0.0019 right, 0.00098 wrong; STATUS, 2026-12-22): about 1.5 right
-  answers lost for each wrong answer removed. To turn it on: one confirming run on Spider
-  test 400, adjudicated, and Sam's call on the answer-rate it costs.
+  answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
+  2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
+  (p = 0.69). To turn it on: one confirming run on Spider test 400, adjudicated, and Sam's
+  call on the answer-rate it costs.
 - **P9. NULL ordering on Databricks.** `ORDER BY x LIMIT 1` for "the lowest X" returns a
   NULL row on Databricks when the column has one (NULL sorts first ascending there, last on
   DuckDB). Check on the real warehouse in 3.3 before changing anything; Genie may do the same.

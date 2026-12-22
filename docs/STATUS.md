@@ -69,6 +69,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.7, second half: P8 on KaggleDBQA fewshot with docs.** Live, 85
+  questions ×3, `gpt-6-luna`, values and joins on, result match, not adjudicated
+  (`data/kaggledbqa/runs/p8-off.json`, `p8-on.json`). Without P8 the run gives 43 / 13 / 29
+  right / wrong / refused, against 42 / 14 / 29 on 2026-11-21. The two runs share one reply
+  cache (`--llm-cache`): the second replayed 259 recorded replies and asked the model 255
+  times, one `gpt-6.1-terra` reply per repeat, so the comparison is P8 alone. Without →
+  with: right 43 → 39 (4 lost, none gained, **exact McNemar p = 0.125**), wrong 13 → 11 (4
+  removed, 2 added, **p = 0.69**), refused 29 → 35; 10 of 85 questions changed. The same
+  direction as Spider dev, at 2 right answers lost for each wrong one removed (1.5 there),
+  and not significant at this size. Replaying both runs offline gives every verdict again.
+  P8 stays off; turning it on is Sam's decision (P8).
+
 - **2026-12-22 — PLAN 5.4–5.6 on KaggleDBQA fewshot with docs.** The suite the plan named
   for the cost baseline, run on DuckDB with the SQL its 2026-11-21 run recorded (85
   questions): 2.07 model calls a question of about 3,900 characters each (about 1,000
