@@ -355,7 +355,7 @@ task, in order; the Verify block applies to each.
 - [x] **5.2 Paired comparison of two runs.** `scripts/compare_runs.py A.json B.json` prints
   per-case verdict transitions and an exact McNemar p for right and for wrong, so "within
   noise" becomes a number. Files: `scripts/compare_runs.py`, `tests/test_compare_runs.py`.
-- [ ] **5.3 Record and replay model replies in evals.** `--llm-cache PATH` on `evals.run` and
+- [x] **5.3 Record and replay model replies in evals.** `--llm-cache PATH` on `evals.run` and
   `evals.scorecard` replays a reply recorded for the same model, temperature and messages
   (the n-th occurrence for the n-th call), so kernel-only changes re-run free and paired;
   `--llm-offline` never calls the model. Files: `src/secure_query/evals/replay.py`,

@@ -289,6 +289,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Where reference SQL and Secure Query run. Use databricks for a head-to-head: "
         "Genie answers from the warehouse, so everything else must read it too.",
     )
+    parser.add_argument("--llm-cache", default=None, metavar="PATH", help="Replay recorded model replies (evals.run)")
+    parser.add_argument("--llm-offline", action="store_true", help="With --llm-cache: never call the model")
     args = parser.parse_args(argv)
 
     from secure_query.evals.run import _client, _load_domain_suite, _second_reader
@@ -318,6 +320,12 @@ def main(argv: list[str] | None = None) -> int:
         except PlannerError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
+        replay = None
+        if args.llm_cache:
+            from secure_query.evals.replay import ReplayStore
+
+            replay = ReplayStore(args.llm_cache, offline=args.llm_offline)
+            client, check_client = replay.wrap(client), replay.wrap(check_client)
         for case in cases:
             sq_results.append(
                 run_live_case(
@@ -331,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
                     run_sql=run_sql,
                 )
             )
+        if replay is not None:
+            print(replay.summary())
 
     genie_results: list[LiveCaseResult] = []
     if not args.sq_only:

@@ -68,6 +68,16 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.3: model replies recorded and replayed in evals.** `evals.run` and
+  `evals.scorecard` take `--llm-cache PATH` (JSONL): a request already recorded for the same
+  provider, model, temperature, reasoning setting and messages is replayed, the n-th call
+  getting the n-th reply, and a miss is asked live and recorded. `--llm-offline` never calls
+  the model. A kernel, rewrite or grader change then re-runs a suite for free with the same
+  model outputs in both runs, so `compare_runs.py` sees only the change. Checked on Chinook
+  dev with the mock model: 268 replies recorded, then 268 replayed offline, same verdicts.
+  No reply recorded before this exists, so the first live run with a new key starts the
+  cache.
+
 - **2026-12-22 — PLAN 5.2: two runs compared case by case (`scripts/compare_runs.py`).** For
   right and for wrong, it counts the cases only one run has and gives the exact McNemar p.
   Example, Spider dev 400 x3, P15 -> P16 (2026-11-16): right 318 -> 321 (4 lost, 7 gained,
