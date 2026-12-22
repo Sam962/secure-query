@@ -1,0 +1,46 @@
+{
+ "test_1213_art_1:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The system correctly returns full names as a single concatenated field matching the question, while the gold query returns separate first and last name columns, so the discrepancy is just output formatting rather than logic."
+ },
+ "test_1434_real_estate_rentals:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The system query returns the human-readable age category description while the gold query returns the age category code for the same first-search user, both reasonable interpretations of “age range category.”"
+ },
+ "test_1088_conference:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query incorrectly restricts to role = 'Participant', whereas the question and gold SQL include all roles, causing missing valid staff names."
+ },
+ "test_0996_aan_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query incorrectly limits the result set to 10,000 authors, omitting remaining qualifying authors and thus failing to return all authors with exactly one paper as requested."
+ },
+ "test_1718_warehouse_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question requires warehouses that contain both Rocks and Scissors, but the system query returns warehouses containing Rocks or Scissors (union instead of intersection), adding an incorrect extra location."
+ },
+ "test_1016_aan_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query counts distinct citing papers instead of total citation rows, changing both the metric and the resulting top author, so it does not correctly answer the question as posed."
+ },
+ "test_0548_book_1:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question asks for names of all clients and how many times each has ordered, which can reasonably be read as including clients with zero orders, so the system’s LEFT JOIN with zero counts is a valid interpretation even though the gold query only includes clients who have placed at least one order."
+ },
+ "test_2009_book_press:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the best selling book, implying a numeric comparison on Sale_Amount, and the system correctly casts the string column to numeric while the gold query orders lexicographically, so the discrepancy is due to the benchmark’s flawed query/typing rather than the system."
+ },
+ "test_1450_real_estate_rentals:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question can reasonably be read as requiring counts for all owners including those with zero photos, which the system query returns but the gold query omits by using an inner join to photos only."
+ },
+ "test_2010_book_press:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question implies a numeric maximum sale amount, and the system correctly casts the string sale field to a number to find the true best seller, while the gold query orders by the raw string, which can mis-rank values lexicographically."
+ },
+ "test_0996_aan_1#b:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query improperly limits the output to 10,000 authors, so it does not return the full set of authors with exactly one paper as requested."
+ }
+}

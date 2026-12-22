@@ -31,8 +31,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap. A blind rating page for a person exists.
-  - Spider test 400 (`gpt-6-luna`, 2026-11-13): 14 real errors (3.5%, 95% CI 2.1–5.8%),
-    refused 13%.
+  - Spider test 400 (`gpt-6-luna`, re-run 2026-12-22, PLAN 7.3): 12 real errors (3.0%, 95%
+    CI 1.7–5.2%), 77.8% right. With P8 on (`gpt-6.1-terra` as the second reader): 3 (0.75%,
+    0.3–2.2%), 75.0% right: one real error short of the 2% bar on 400 questions.
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
 - **Phase 5 is done (2026-12-22).** A question now runs about 1.3 warehouse statements instead
@@ -61,8 +62,9 @@ Open, all waiting for Sam:
    right answers (`*-right60-packets.json`, `*-right-packets.json`). The right answers
    matter most: the model raters flag between 1 and 11 of 60 of ours as hidden errors. Also
    the 19 packets of the 6.1 re-grade (`genie-h2h-regrade-2026-12-22-packets.json`).
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P8 (turn the
-   different-model second reader on). P1, P4, P9, P19 and P20 are done.
+3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
+   confirming run is done and recommends it, 7.3), P5 (masking), P6 (conversation). P1, P4,
+   P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.

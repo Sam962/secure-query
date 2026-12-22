@@ -18,8 +18,9 @@ answer or refusal ships a **signed Evidence Bundle**.
 What the wrong-rate bar means in counts (the harness's Wilson interval, per question):
 an upper bound of 2% allows **0** wrong answers in 200 questions, **1** in 300, **2** in
 400, **3** in 500 and **11** in 1,000. Below 189 questions it cannot be met at all: the
-stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far
-are 9 of 146 (stand-in) and 15 of 400 (Spider test), both model-rated.
+stand-in's 146 gradable questions give 2.6% with no wrong answer. The best results so far,
+all model-rated: 10 of 146 on the stand-in, and on Spider test 400 12 with the default and 3
+with P8 on (2026-12-22, upper bound 2.2%).
 
 What we may claim today: **model SQL is validated against an allowlist and regenerated;
 it never runs as written.** Everything else is earned by measurement.
@@ -422,17 +423,19 @@ ratings, merging.
   existing rubric, merged conservatively as before. Done when STATUS and HANDOVER give rated
   counts instead of "Claude's reading", and the packets are ready for a person. Files:
   `docs/adjudication/`, `scripts/adjudicate.py`, STATUS, HANDOVER. Done 2026-12-22 (STATUS).
-- [ ] **7.3 P8's confirming run.** Spider test 400 ×3 with and without `gpt-6.1-terra` as the
+- [x] **7.3 P8's confirming run.** Spider test 400 ×3 with and without `gpt-6.1-terra` as the
   second reader, on the same recorded first readings; wrong answers rated by the two model
   raters (labels reused for unchanged answers). Done when STATUS reports both arms against
   the bar (wrong-rate upper bound ≤ 2%, answer rate ≥ 70%) with a recommendation. The switch
-  stays off.
+  stays off. Done 2026-12-22 (STATUS): real errors 12 → 3 (p = 0.004), answer rate 77.8% →
+  75.0%; recommendation: turn it on.
 - [x] **7.4 Live checks of what never ran against the real thing.** The catalog draft from
   Unity Catalog and the drift check, on the stand-in workspace; the Docker image, built and
   smoke-tested if Docker is installed. Done when each runs, or its failure is fixed or
   recorded. Files: as found, STATUS, HANDOVER. Done 2026-12-22 (STATUS): both run; Docker is
   not installed, so the image is still unbuilt.
-- [ ] **7.5 Pull request.** `trusted-core` → `main` with Phases 6 and 7, for Sam to merge.
+- [ ] **7.5 Pull request text.** A title and description for `trusted-core` → `main` (Phases 6
+  and 7) and the command to open it. Sam opens pull requests and merges (HANDOVER).
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -469,8 +472,10 @@ ratings, merging.
   answers lost for each wrong answer removed. On KaggleDBQA fewshot with docs (STATUS,
   2026-12-22) the same direction, not significant: right 43 → 39 (p = 0.125), wrong 13 → 11
   (p = 0.69). Part of that cost was P19; with 6.2, right 43 → 40 (p = 0.25), wrong 13 → 11
-  (p = 0.69). To turn it on: one confirming run on Spider test 400,
-  adjudicated, and Sam's call on the answer-rate it costs.
+  (p = 0.69). Confirming run on Spider test 400, adjudicated (7.3, STATUS 2026-12-22): real
+  errors 12 → 3 (0.75%, 95% upper bound 2.2%; exact McNemar p = 0.004), right answers 311 →
+  300 (p = 0.027), answer rate 75.0%. Recommended. Left: Sam's call on the answer-rate it
+  costs; to turn it on, set `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
 - **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
   1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
   last on DuckDB). Model-written SQL now sorts NULLs last on every engine.

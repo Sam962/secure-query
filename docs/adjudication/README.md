@@ -232,3 +232,31 @@ of per player; albums for "CDs" (gpt-5.1 only). Not errors by either rater: the 
 answers (distinct papers where the reference counts author-list rows), distinct samples,
 distinct players, the most common recorded reactor model where the reference's is blank, and
 the lowest average concentration where the reference's first country has no measurement.
+
+---
+
+# Spider test, P8's confirming run (2026-12-22, PLAN 7.3)
+
+Runs: `../baselines/spider-test400-gpt6luna-p8-off-2026-12-22.json` (arm A, today's default:
+the second reading by `gpt-6-luna` at temperature 0.7) and `-p8-on-2026-12-22.json` (arm B,
+`gpt-6.1-terra` as the second reader). B replays A's recorded first readings, so only the
+second reader differs. Same 400 questions as the rounds above (seed 0), 3 repeats,
+`--values --joins`.
+
+- **Cases:** the wrong answers of both arms, 44 distinct answers (A 40, B 31). 33 return
+  the same rows as an answer labelled in an earlier round above (both queries re-run) and
+  reuse its merged label. The other 11 (`*-packets.json`) were rated by gpt-5.1 at medium
+  reasoning and by Claude (`claude-opus-5-5`), which wrote its labels first. They agree on
+  all 11, error vs not; merged as before.
+- `*-labels-by-arm.json` gives each arm's label for each wrong answer and where it came from.
+- **No human rated this round.**
+
+| Arm | Right | Real errors | 95% CI | Ambiguous | Benchmark faults |
+|---|---|---|---|---|---|
+| A, default | 311 | 12 (3.0%) | 1.7–5.2% | 15 | 13 |
+| B, P8 on | 300 | 3 (0.75%) | 0.3–2.2% | 16 | 12 |
+
+Paired, B removes 9 real errors and adds none (exact McNemar p = 0.004). Two of B's three
+are real errors only through the conservative merge: the developer rated the same answer a
+benchmark fault in October (a reference that compares text; the 10,000-row cap). With those
+two labels, B has 1.

@@ -1,0 +1,510 @@
+[
+ {
+  "id": "test_0548_book_1",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the names of all the clients, and how many times has each of them ordered?",
+  "schema": "tenant=spider_book_1\ntables:\n  - Author\n      idAuthor: int — author id\n      Name: str\n  - Author_Book\n      ISBN: str\n      Author: int\n  - Book\n      ISBN: str\n      Title: str\n      Author: str\n      PurchasePrice: float — purchase price\n      SalePrice: float — sale price\n  - Books_Order\n      ISBN: str\n      IdOrder: str — order id\n      amount: int\n  - Client\n      IdClient: str — client id\n      Name: str\n      Address: str\n      NumCC: str\n  - Orders\n      IdOrder: str — order id\n      IdClient: str — client id\n      DateOrder: str — order date\n      DateExped: str — date expired\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Author_Book.ISBN → Book.ISBN\n  - Books_Order.IdOrder → Orders.IdOrder\n  - Books_Order.ISBN → Book.ISBN",
+  "gold_sql": "SELECT T2.name ,  count(*) FROM Orders AS T1 JOIN Client AS T2 ON T1.idClient  =  T2.idClient GROUP BY T1.idClient",
+  "gold_result": {
+   "count": 5,
+   "first": [
+    [
+     "James Smith",
+     "2"
+    ],
+    [
+     "Laura Jones",
+     "1"
+    ],
+    [
+     "Peter Doe",
+     "1"
+    ],
+    [
+     "Rose Johnson",
+     "1"
+    ],
+    [
+     "Joseph Clinton",
+     "1"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"client\".\"Name\" AS \"name\", COUNT(DISTINCT \"orders\".\"IdOrder\") AS \"order_count\" FROM \"Client\" AS \"client\" LEFT JOIN \"Orders\" AS \"orders\" ON \"client\".\"IdClient\" = \"orders\".\"IdClient\" GROUP BY \"client\".\"IdClient\", \"client\".\"Name\" LIMIT 10000",
+  "system_result": {
+   "count": 6,
+   "first": [
+    [
+     "Peter Doe",
+     "1"
+    ],
+    [
+     "Betty Fraser",
+     "0"
+    ],
+    [
+     "Rose Johnson",
+     "1"
+    ],
+    [
+     "Laura Jones",
+     "1"
+    ],
+    [
+     "James Smith",
+     "2"
+    ],
+    [
+     "Joseph Clinton",
+     "1"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_0996_aan_1",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the names of authors who have exactly 1 paper?",
+  "schema": "tenant=spider_aan_1\ntables:\n  - Affiliation\n      affiliation_id: int — affiliation id\n      name: str\n      address: str\n  - Author\n      author_id: int — author id\n      name: str\n      email: str\n  - Author_list\n      paper_id: str — paper id\n      author_id: int — author id\n      affiliation_id: int — affiliation id\n  - Citation\n      paper_id: str — paper id\n      cited_paper_id: str — cited paper id\n  - Paper\n      paper_id: str — paper id\n      title: str\n      venue: str\n      year: int\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Author_list.affiliation_id → Affiliation.affiliation_id\n  - Author_list.author_id → Author.author_id\n  - Author_list.paper_id → Paper.paper_id\n  - Citation.cited_paper_id → Paper.paper_id\n  - Citation.paper_id → Paper.paper_id",
+  "gold_sql": "SELECT T1.name FROM Author AS T1 JOIN Author_list AS T2 ON T1.author_id  =  T2.author_id GROUP BY T1.author_id HAVING count(*)  =  1",
+  "gold_result": {
+   "count": 11633,
+   "first": [
+    [
+     "&sup3"
+    ],
+    [
+     ", Carlos"
+    ],
+    [
+     ", IsoQuest Inc."
+    ],
+    [
+     ", Maja"
+    ],
+    [
+     ", QuocHung-Ngo"
+    ],
+    [
+     ", Revzin"
+    ],
+    [
+     ", SRA International"
+    ],
+    [
+     ", Suryaganesh"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"a\".\"name\" AS \"name\", COUNT(DISTINCT \"al\".\"paper_id\") AS \"count_paper_id\" FROM \"Author\" AS \"a\" JOIN \"Author_list\" AS \"al\" ON \"a\".\"author_id\" = \"al\".\"author_id\" GROUP BY \"a\".\"author_id\", \"a\".\"name\" HAVING COUNT(DISTINCT \"al\".\"paper_id\") = 1 LIMIT 10000",
+  "system_result": {
+   "count": 10000,
+   "first": [
+    [
+     ", Carlos",
+     "1"
+    ],
+    [
+     "Shaban, Khaled",
+     "1"
+    ],
+    [
+     "Sokokov, Artem",
+     "1"
+    ],
+    [
+     "Cook, Perry",
+     "1"
+    ],
+    [
+     "Marimpietri, Sean",
+     "1"
+    ],
+    [
+     "Ahmed, Tafseer",
+     "1"
+    ],
+    [
+     "Gautam, Shubham",
+     "1"
+    ],
+    [
+     "Zhu, Su",
+     "1"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1016_aan_1",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What is the name and number of citations of the author with the greatest number of citations among authors?",
+  "schema": "tenant=spider_aan_1\ntables:\n  - Affiliation\n      affiliation_id: int — affiliation id\n      name: str\n      address: str\n  - Author\n      author_id: int — author id\n      name: str\n      email: str\n  - Author_list\n      paper_id: str — paper id\n      author_id: int — author id\n      affiliation_id: int — affiliation id\n  - Citation\n      paper_id: str — paper id\n      cited_paper_id: str — cited paper id\n  - Paper\n      paper_id: str — paper id\n      title: str\n      venue: str\n      year: int\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Author_list.affiliation_id → Affiliation.affiliation_id\n  - Author_list.author_id → Author.author_id\n  - Author_list.paper_id → Paper.paper_id\n  - Citation.cited_paper_id → Paper.paper_id\n  - Citation.paper_id → Paper.paper_id",
+  "gold_sql": "SELECT T3.name ,  count(*) FROM Citation AS T1 JOIN Author_list AS T2 ON T1.cited_paper_id  =  T2.paper_id JOIN Author AS T3 ON T2.author_id  =  T3.author_id GROUP BY T2.author_id ORDER BY count(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Och, Franz Josef",
+     "3650"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"author\".\"name\" AS \"name\", COUNT(DISTINCT \"citation\".\"paper_id\") AS \"citation_count\" FROM \"Author\" AS \"author\" JOIN \"Author_list\" AS \"author_list\" ON \"author\".\"author_id\" = \"author_list\".\"author_id\" JOIN \"Citation\" AS \"citation\" ON \"author_list\".\"paper_id\" = \"citation\".\"cited_paper_id\" GROUP BY \"author\".\"author_id\", \"author\".\"name\" ORDER BY \"citation_count\" DESC, 1, 2 LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Manning, Christopher D.",
+     "2183"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1088_conference",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the staff names who participated in conferences between 2003 or 2004?",
+  "schema": "tenant=spider_conference\ntables:\n  - conference\n      Conference_ID: int — conference id\n      Conference_Name: str — conference name\n      Year: int\n      Location: str\n  - conference_participation\n      Conference_ID: int — conference id\n      staff_ID: int — staff id\n      role: str\n  - institution\n      Institution_ID: int — institution id\n      Institution_Name: str — institution name\n      Location: str\n      Founded: int\n  - staff\n      staff_ID: int — staff id\n      name: str\n      Age: int\n      Nationality: str\n      Institution_ID: int — institution id\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - staff.Institution_ID → institution.Institution_ID\n  - conference_participation.Conference_ID → conference.Conference_ID\n  - conference_participation.staff_ID → staff.staff_ID",
+  "gold_sql": "SELECT DISTINCT T1.name FROM staff AS T1 JOIN conference_participation AS T2 JOIN Conference AS T3 ON T1.staff_id  =  T2.staff_id AND T2.conference_id  =  T3.conference_id WHERE T3.year  =  2003 OR T3.year  =  2004",
+  "gold_result": {
+   "count": 6,
+   "first": [
+    [
+     "Bobby Jackson"
+    ],
+    [
+     "Casey Jacobsen"
+    ],
+    [
+     "Chris Johnson"
+    ],
+    [
+     "Bobby Jones"
+    ],
+    [
+     "Dahntay Jones"
+    ],
+    [
+     "Damon Jones"
+    ]
+   ]
+  },
+  "system_sql": "SELECT DISTINCT \"staff\".\"name\" AS \"name\" FROM \"staff\" AS \"staff\" JOIN \"conference_participation\" AS \"conference_participation\" ON \"staff\".\"staff_ID\" = \"conference_participation\".\"staff_ID\" JOIN \"conference\" AS \"conference\" ON \"conference_participation\".\"Conference_ID\" = \"conference\".\"Conference_ID\" WHERE \"conference\".\"Year\" IN (2003, 2004) AND \"conference_participation\".\"role\" = 'Participant' LIMIT 10000",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Bobby Jones"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1213_art_1",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the full names of artists born after 1850?",
+  "schema": "tenant=spider_art_1\ntables:\n  - Artists\n      artistID: int — artist id\n      lname: str — last name\n      fname: str — first name\n      birthYear: int — birth year\n      deathYear: int — death year\n  - Paintings\n      paintingID: int — painting id\n      title: str\n      year: int\n      height_mm: int — height mm\n      width_mm: int — width mm\n      medium: str\n      mediumOn: str — medium on\n      location: str\n      painterID: int — painter id\n  - Sculptures\n      sculptureID: int — sculpture id\n      title: str\n      year: int\n      medium: str\n      location: str\n      sculptorID: int — sculptor id\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Paintings.painterID → Artists.artistID\n  - Sculptures.sculptorID → Artists.artistID",
+  "gold_sql": "SELECT lname ,  fname FROM artists WHERE birthYear  >  1850",
+  "gold_result": {
+   "count": 3,
+   "first": [
+    [
+     "Seurat",
+     "Georges"
+    ],
+    [
+     "Picasso",
+     "Pablo"
+    ],
+    [
+     "van Gogh",
+     "Vincent"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"artists\".\"fname\" || ' ' || \"artists\".\"lname\" AS \"full name\" FROM \"Artists\" AS \"artists\" WHERE \"artists\".\"birthYear\" > 1850 LIMIT 10000",
+  "system_result": {
+   "count": 3,
+   "first": [
+    [
+     "Georges Seurat"
+    ],
+    [
+     "Pablo Picasso"
+    ],
+    [
+     "Vincent van Gogh"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1434_real_estate_rentals",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What is the age range category of the user who made the first search?",
+  "schema": "tenant=spider_real_estate_rentals\ntables:\n  - Addresses\n      address_id: int — address id\n      line_1_number_building: str — line 1 number building\n      line_2_number_street: str — line 2 number street\n      line_3_area_locality: str — line 3 area locality\n      town_city: str — town city\n      zip_postcode: str — zip postcode\n      county_state_province: str — county state province\n      country: str\n      other_address_details: str — other address details\n  - Features\n      feature_id: int — feature id\n      feature_name: str — feature name\n      feature_description: str — feature description\n  - Properties\n      property_id: int — property id\n      property_address_id: int — property address id\n      owner_user_id: int — owner user id\n      property_type_code: str — property type code\n      date_on_market: str — date on market\n      date_off_market: str — date off market\n      property_name: str — property name\n      property_description: str — property description\n      garage_yn: str — garage yn\n      parking_lots: str — parking lots\n      room_count: str — room count\n      vendor_requested_price: float — vendor requested price\n      price_min: float — price min\n      price_max: float — price max\n      other_property_details: str — other property details\n  - Property_Features\n      property_id: int — property id\n      feature_id: int — feature id\n      feature_value: str — feature value\n      property_feature_description: str — property feature description\n  - Property_Photos\n      property_id: int — property id\n      photo_seq: int — photo seq\n      photo_title: str — photo title\n      photo_description: str — photo description\n      photo_filename: str — photo filename\n  - Ref_Age_Categories\n      age_category_code: str — age category code\n      age_category_description: str — age category description\n  - Ref_Property_Types\n      property_type_code: str — property type code\n      property_type_description: str — property type description\n  - Ref_Room_Types\n      room_type_code: str — room type code\n      room_type_description: str — room type description\n  - Ref_User_Categories\n      user_category_code: str — user category code\n      user_category_description: str — user category description\n  - Rooms\n      property_id: int — property id\n      room_number: str — room number\n      room_type_code: str — room type code\n      room_size: str — room size\n      other_room_details: str — other room details\n  - User_Property_History\n      user_id: int — user id\n      property_id: int — property id\n      datestamp: str\n  - User_Searches\n      user_id: int — user id\n      search_seq: int — search seq\n      search_datetime: str — search datetime\n      search_string: str — search string\n  - Users\n      user_id: int — user id\n      age_category_code: str — age category code\n      user_category_code: str — user category code\n      user_address_id: int — user address id\n      is_buyer: str — is buyer\n      is_seller: str — is seller\n      login_name: str — login name\n      password: str\n      date_registered: str — date registered\n      first_name: str — first name\n      middle_name: str — middle name\n      last_name: str — last name\n      other_user_details: str — other user details\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Properties.property_type_code → Ref_Property_Types.property_type_code\n  - Properties.property_address_id → Addresses.address_id\n  - Properties.owner_user_id → Users.user_id\n  - Property_Features.property_id → Properties.property_id\n  - Property_Features.feature_id → Features.feature_id\n  - Property_Photos.property_id → Properties.property_id\n  - Rooms.room_type_code → Ref_Room_Types.room_type_code\n  - Rooms.property_id → Properties.property_id\n  - User_Property_History.property_id → Properties.property_id\n  - User_Property_History.user_id → Users.user_id\n  - User_Searches.user_id → Users.user_id",
+  "gold_sql": "SELECT T1.age_category_code FROM Users AS T1 JOIN User_Searches AS T2 ON T1.user_id  =  T2.user_id ORDER BY T2.search_datetime LIMIT 1;",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "25-60"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"ref_age_categories\".\"age_category_description\" AS \"age_category_description\" FROM \"User_Searches\" AS \"user_searches\" JOIN \"Users\" AS \"users\" ON \"user_searches\".\"user_id\" = \"users\".\"user_id\" JOIN \"Ref_Age_Categories\" AS \"ref_age_categories\" ON \"users\".\"age_category_code\" = \"ref_age_categories\".\"age_category_code\" ORDER BY \"user_searches\".\"search_datetime\" ASC, \"user_searches\".\"search_seq\" ASC, 1 LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "25 - 60 years old."
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1718_warehouse_1",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the locations of warehouses in which boxes that contain Rocks and Scissors are kept?",
+  "schema": "tenant=spider_warehouse_1\ntables:\n  - Boxes\n      Code: str\n      Contents: str\n      Value: float\n      Warehouse: int\n  - Warehouses\n      Code: int\n      Location: str\n      Capacity: int\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Boxes.Warehouse → Warehouses.Code",
+  "gold_sql": "SELECT T2.location FROM boxes AS T1 JOIN warehouses AS T2 ON T1.warehouse  =  T2.code WHERE T1.contents  =  'Rocks' INTERSECT SELECT T2.location FROM boxes AS T1 JOIN warehouses AS T2 ON T1.warehouse  =  T2.code WHERE T1.contents  =  'Scissors'",
+  "gold_result": {
+   "count": 2,
+   "first": [
+    [
+     "Chicago"
+    ],
+    [
+     "Los Angeles"
+    ]
+   ]
+  },
+  "system_sql": "SELECT DISTINCT \"warehouses\".\"Location\" AS \"location\" FROM \"Boxes\" AS \"boxes\" JOIN \"Warehouses\" AS \"warehouses\" ON \"boxes\".\"Warehouse\" = \"warehouses\".\"Code\" WHERE \"boxes\".\"Contents\" IN ('Rocks', 'Scissors') LIMIT 10000",
+  "system_result": {
+   "count": 3,
+   "first": [
+    [
+     "Chicago"
+    ],
+    [
+     "New York"
+    ],
+    [
+     "Los Angeles"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_2009_book_press",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What is the name of the author of best selling book?",
+  "schema": "tenant=spider_book_press\ntables:\n  - author\n      Author_ID: int — author id\n      Name: str\n      Age: int\n      Gender: str\n  - book\n      Book_ID: int — book id\n      Title: str\n      Book_Series: str — book series\n      Author_ID: int — author id\n      Press_ID: int — press id\n      Sale_Amount: str — sale amount\n      Release_date: str — release date\n  - press\n      Press_ID: int — press id\n      Name: str\n      Month_Profits_billion: float — month profits billion\n      Year_Profits_billion: float — year profits billion\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - book.Press_ID → press.Press_ID\n  - book.Author_ID → author.Author_ID",
+  "gold_sql": "SELECT t1.name FROM author AS t1 JOIN book AS t2 ON t1.author_id  =  t2.author_id ORDER BY t2.sale_amount DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Johnny Devenanzio"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"author\".\"Name\" AS \"name\" FROM \"book\" AS \"book\" JOIN \"author\" AS \"author\" ON \"book\".\"Author_ID\" = \"author\".\"Author_ID\" ORDER BY CAST(\"book\".\"Sale_Amount\" AS DOUBLE) DESC, 1 LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Derrick Kosinski"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_2010_book_press",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Who wrote the best selling book? Give me the author name.",
+  "schema": "tenant=spider_book_press\ntables:\n  - author\n      Author_ID: int — author id\n      Name: str\n      Age: int\n      Gender: str\n  - book\n      Book_ID: int — book id\n      Title: str\n      Book_Series: str — book series\n      Author_ID: int — author id\n      Press_ID: int — press id\n      Sale_Amount: str — sale amount\n      Release_date: str — release date\n  - press\n      Press_ID: int — press id\n      Name: str\n      Month_Profits_billion: float — month profits billion\n      Year_Profits_billion: float — year profits billion\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - book.Press_ID → press.Press_ID\n  - book.Author_ID → author.Author_ID",
+  "gold_sql": "SELECT t1.name FROM author AS t1 JOIN book AS t2 ON t1.author_id  =  t2.author_id ORDER BY t2.sale_amount DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Johnny Devenanzio"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"author\".\"Name\" AS \"name\" FROM \"book\" AS \"book\" JOIN \"author\" AS \"author\" ON \"book\".\"Author_ID\" = \"author\".\"Author_ID\" ORDER BY CAST(\"book\".\"Sale_Amount\" AS DOUBLE) DESC, 1 LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Derrick Kosinski"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_0996_aan_1#b",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the names of authors who have exactly 1 paper?",
+  "schema": "tenant=spider_aan_1\ntables:\n  - Affiliation\n      affiliation_id: int — affiliation id\n      name: str\n      address: str\n  - Author\n      author_id: int — author id\n      name: str\n      email: str\n  - Author_list\n      paper_id: str — paper id\n      author_id: int — author id\n      affiliation_id: int — affiliation id\n  - Citation\n      paper_id: str — paper id\n      cited_paper_id: str — cited paper id\n  - Paper\n      paper_id: str — paper id\n      title: str\n      venue: str\n      year: int\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Author_list.affiliation_id → Affiliation.affiliation_id\n  - Author_list.author_id → Author.author_id\n  - Author_list.paper_id → Paper.paper_id\n  - Citation.cited_paper_id → Paper.paper_id\n  - Citation.paper_id → Paper.paper_id",
+  "gold_sql": "SELECT T1.name FROM Author AS T1 JOIN Author_list AS T2 ON T1.author_id  =  T2.author_id GROUP BY T1.author_id HAVING count(*)  =  1",
+  "gold_result": {
+   "count": 11633,
+   "first": [
+    [
+     "&sup3"
+    ],
+    [
+     ", Carlos"
+    ],
+    [
+     ", IsoQuest Inc."
+    ],
+    [
+     ", Maja"
+    ],
+    [
+     ", QuocHung-Ngo"
+    ],
+    [
+     ", Revzin"
+    ],
+    [
+     ", SRA International"
+    ],
+    [
+     ", Suryaganesh"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"a\".\"name\" AS \"name\", COUNT(DISTINCT \"al\".\"paper_id\") AS \"count_paper_id\" FROM \"Author\" AS \"a\" JOIN \"Author_list\" AS \"al\" ON \"a\".\"author_id\" = \"al\".\"author_id\" GROUP BY \"a\".\"author_id\", \"a\".\"name\" HAVING COUNT(DISTINCT \"al\".\"paper_id\") = 1 LIMIT 10000",
+  "system_result": {
+   "count": 10000,
+   "first": [
+    [
+     "Gliozzo, Alfio",
+     "1"
+    ],
+    [
+     "Wu, Haibing",
+     "1"
+    ],
+    [
+     "Kiran, Yigit",
+     "1"
+    ],
+    [
+     "Ortega, F. Javier",
+     "1"
+    ],
+    [
+     "Paass, Gerhard",
+     "1"
+    ],
+    [
+     "Choi, Myung-Seok",
+     "1"
+    ],
+    [
+     "Gojobori, Takashi",
+     "1"
+    ],
+    [
+     "Nalbach, M.",
+     "1"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "test_1450_real_estate_rentals",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "How many photos does each owner has of his or her properties? List user id and number of photos.",
+  "schema": "tenant=spider_real_estate_rentals\ntables:\n  - Addresses\n      address_id: int — address id\n      line_1_number_building: str — line 1 number building\n      line_2_number_street: str — line 2 number street\n      line_3_area_locality: str — line 3 area locality\n      town_city: str — town city\n      zip_postcode: str — zip postcode\n      county_state_province: str — county state province\n      country: str\n      other_address_details: str — other address details\n  - Features\n      feature_id: int — feature id\n      feature_name: str — feature name\n      feature_description: str — feature description\n  - Properties\n      property_id: int — property id\n      property_address_id: int — property address id\n      owner_user_id: int — owner user id\n      property_type_code: str — property type code\n      date_on_market: str — date on market\n      date_off_market: str — date off market\n      property_name: str — property name\n      property_description: str — property description\n      garage_yn: str — garage yn\n      parking_lots: str — parking lots\n      room_count: str — room count\n      vendor_requested_price: float — vendor requested price\n      price_min: float — price min\n      price_max: float — price max\n      other_property_details: str — other property details\n  - Property_Features\n      property_id: int — property id\n      feature_id: int — feature id\n      feature_value: str — feature value\n      property_feature_description: str — property feature description\n  - Property_Photos\n      property_id: int — property id\n      photo_seq: int — photo seq\n      photo_title: str — photo title\n      photo_description: str — photo description\n      photo_filename: str — photo filename\n  - Ref_Age_Categories\n      age_category_code: str — age category code\n      age_category_description: str — age category description\n  - Ref_Property_Types\n      property_type_code: str — property type code\n      property_type_description: str — property type description\n  - Ref_Room_Types\n      room_type_code: str — room type code\n      room_type_description: str — room type description\n  - Ref_User_Categories\n      user_category_code: str — user category code\n      user_category_description: str — user category description\n  - Rooms\n      property_id: int — property id\n      room_number: str — room number\n      room_type_code: str — room type code\n      room_size: str — room size\n      other_room_details: str — other room details\n  - User_Property_History\n      user_id: int — user id\n      property_id: int — property id\n      datestamp: str\n  - User_Searches\n      user_id: int — user id\n      search_seq: int — search seq\n      search_datetime: str — search datetime\n      search_string: str — search string\n  - Users\n      user_id: int — user id\n      age_category_code: str — age category code\n      user_category_code: str — user category code\n      user_address_id: int — user address id\n      is_buyer: str — is buyer\n      is_seller: str — is seller\n      login_name: str — login name\n      password: str\n      date_registered: str — date registered\n      first_name: str — first name\n      middle_name: str — middle name\n      last_name: str — last name\n      other_user_details: str — other user details\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - Properties.property_type_code → Ref_Property_Types.property_type_code\n  - Properties.property_address_id → Addresses.address_id\n  - Properties.owner_user_id → Users.user_id\n  - Property_Features.property_id → Properties.property_id\n  - Property_Features.feature_id → Features.feature_id\n  - Property_Photos.property_id → Properties.property_id\n  - Rooms.room_type_code → Ref_Room_Types.room_type_code\n  - Rooms.property_id → Properties.property_id\n  - User_Property_History.property_id → Properties.property_id\n  - User_Property_History.user_id → Users.user_id\n  - User_Searches.user_id → Users.user_id",
+  "gold_sql": "SELECT T1.owner_user_id ,  count(*) FROM Properties AS T1 JOIN Property_Photos AS T2 ON T1.property_id  =  T2.property_id GROUP BY T1.owner_user_id;",
+  "gold_result": {
+   "count": 7,
+   "first": [
+    [
+     "2",
+     "1"
+    ],
+    [
+     "3",
+     "1"
+    ],
+    [
+     "4",
+     "1"
+    ],
+    [
+     "6",
+     "6"
+    ],
+    [
+     "9",
+     "2"
+    ],
+    [
+     "10",
+     "3"
+    ],
+    [
+     "13",
+     "1"
+    ]
+   ]
+  },
+  "system_sql": "SELECT \"users\".\"user_id\" AS \"user_id\", COUNT(\"property_photos\".\"photo_seq\") AS \"number_of_photos\" FROM \"Users\" AS \"users\" JOIN \"Properties\" AS \"properties\" ON \"users\".\"user_id\" = \"properties\".\"owner_user_id\" LEFT JOIN \"Property_Photos\" AS \"property_photos\" ON \"properties\".\"property_id\" = \"property_photos\".\"property_id\" GROUP BY \"users\".\"user_id\" LIMIT 10000",
+  "system_result": {
+   "count": 9,
+   "first": [
+    [
+     "2",
+     "1"
+    ],
+    [
+     "3",
+     "1"
+    ],
+    [
+     "4",
+     "1"
+    ],
+    [
+     "5",
+     "0"
+    ],
+    [
+     "6",
+     "6"
+    ],
+    [
+     "7",
+     "0"
+    ],
+    [
+     "9",
+     "2"
+    ],
+    [
+     "10",
+     "3"
+    ]
+   ]
+  }
+ }
+]

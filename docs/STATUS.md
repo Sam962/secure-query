@@ -40,15 +40,17 @@
 ## Latest measured (SQL path)
 
 **Default model: `gpt-6-luna`, reasoning off** (since 2026-11-11). Spider test 400, gate on,
-3 repeats (2026-11-12): **76.5% right; adjudicated real wrong 3.25% (13/400, 95% CI
-1.9–5.5%)**; refused 13.3%. A rerun on 2026-11-13 after the gate compared whole
-answers gave 309 right / 39 wrong / 52 refused by exact match; its two new wrong answers
-were rated on 2026-11-14, which makes **14 real errors of 400 (3.5%, 95% CI 2.1–5.8%)** for
-that run. Both figures are re-graded (2026-12-22, PLAN 6.1): one answer rated a real error
-is a tie. Both raters were models (gpt-5 and Claude); no human rated either round. Answers
-scored right were audited for the first time on 2026-11-14 (changelog): the raters flag
-between 1 and 11 of 60, so the wrong-rate may be understated until a person rates them. Files: `docs/baselines/spider-test400-gpt6luna-gate-r3-2026-11-12.json` and
-`docs/adjudication/`. This is above the 2% goal, as the previous model's number was.
+3 repeats, re-run with today's code on 2026-12-22 (PLAN 7.3, arm A): **77.8% right;
+adjudicated real wrong 3.0% (12/400, 95% CI 1.7–5.2%)**; refused 12.3%. With `gpt-6.1-terra`
+as the second reader (PLAN P8, off by default; same first readings): **75.0% right; real
+wrong 0.75% (3/400, 95% CI 0.3–2.2%)**; refused 17.3%. The drop is significant (exact McNemar
+p = 0.004) and B's upper bound is one real error short of the 2% goal. Earlier runs of the
+default, re-graded on 2026-12-22: 2026-11-12, 76.5% right and 13 real errors (3.25%);
+2026-11-13, 14 (3.5%). The raters were models (gpt-5 or gpt-5.1, and Claude); no human rated
+these rounds. Answers scored right were audited for the first time on 2026-11-14
+(changelog): the raters flag between 1 and 11 of 60, so the wrong-rate may be understated
+until a person rates them. Files: `docs/baselines/spider-test400-gpt6luna-*` and
+`docs/adjudication/`. The default is above the 2% goal, as the previous model was.
 
 Previous default, `gpt-4.1-mini`:
 
@@ -69,6 +71,29 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-22 — PLAN 7.3: P8's confirming run on Spider test 400.** Same 400 questions (seed
+  0), ×3, `gpt-6-luna`, `--values --joins`. Arm A is today's default (the second reading by
+  `gpt-6-luna` at temperature 0.7). Arm B sets `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra` and
+  replays A's recorded first readings, so only the second reader differs (1,265 replies
+  replayed, 1,224 live). By exact match: A 311 right / 40 wrong / 49 refused, B 300 / 31 / 69.
+  Paired: right only A 16, only B 5 (p = 0.027); wrong only A 11, only B 2 (p = 0.023).
+  Rated: 33 of the 44 distinct wrong answers reuse a label from an earlier round on the same
+  rows; gpt-5.1 at medium and Claude rated the other 11 and agree on all 11; real_error if
+  either says so. **A 12 real errors (3.0%, 95% 1.7–5.2%), B 3 (0.75%, 0.3–2.2%)**. The 9 B
+  removes are all real errors in A, and B adds none (exact McNemar p = 0.004). Answer rate
+  (right answers): A 77.8%, B 75.0%. Against the bar, B clears 70% and its upper bound, 2.2%,
+  is one real error short of ≤ 2% (2 in 400); A misses on wrong-rate. Two of B's three are
+  real errors only through the merge: the developer rated the same answers benchmark faults
+  in October (a reference that compares text; the 10,000-row cap, which no answer discloses,
+  P10). Removed by B: a join that can never return a row, a sort on single rentals instead of
+  totals, a wrong column counted (two), distinct citing papers for citations, conferences
+  for papers, a role filter not asked for, an inner join dropping a group, DISTINCT merging
+  rows. Cost: about 1.2 right answers for each real error removed (11 net for 9); the
+  number of model calls is the same. **Recommendation: turn P8 on.** It is the only measured
+  change that brings Spider test near the bar; Sam decides (PLAN P8). Model ratings; no person
+  rated these. Files: `docs/baselines/spider-test400-gpt6luna-p8-{off,on}-2026-12-22.json`,
+  `docs/adjudication/spider-test-gpt6luna-p8-2026-12-22-*`.
 
 - **2026-12-22 — PLAN 7.4: the catalog draft from Unity Catalog and the drift check, run
   live.** On the stand-in workspace, all eight schemas: the draft and its drift check take 5–8

@@ -1,0 +1,57 @@
+{
+ "test_0548_book_1:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'All the clients' allows listing a client who never ordered, with 0; the other counts match.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_0996_aan_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "The answer stops at the 10,000-row cap without saying so: the user gets 10,000 of at least 11,633 names.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1016_aan_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "It counts distinct citing papers, not citations: a paper citing several of the author's papers counts once, and a different author comes out on top.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1088_conference:answered_wrong": {
+  "label": "real_error",
+  "reason": "It keeps only the role 'Participant'; speakers and sponsors also took part in those conferences, and the question asks who participated.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1213_art_1:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The same first and last names, joined into one full-name column.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1434_real_estate_rentals:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "It gives the age category's description instead of its code: the same category.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1718_warehouse_1:answered_wrong": {
+  "label": "real_error",
+  "reason": "'Rocks and Scissors' is read as either: New York keeps only one of them.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_2009_book_press:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "Sale_Amount is stored as text and the reference sorts it as text ('991' above '1307'); sorted as numbers, this author's book sells best.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_2010_book_press:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "Sale_Amount is stored as text and the reference sorts it as text ('991' above '1307'); sorted as numbers, this author's book sells best.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_0996_aan_1#b:answered_wrong": {
+  "label": "real_error",
+  "reason": "The answer stops at the 10,000-row cap without saying so (and with no order, a different 10,000 each run): the user gets 10,000 of at least 11,633 names.",
+  "rater": "claude-opus-5-5"
+ },
+ "test_1450_real_estate_rentals:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'Each owner' allows listing owners whose properties have no photo, with 0; the other counts match.",
+  "rater": "claude-opus-5-5"
+ }
+}

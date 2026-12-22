@@ -1,0 +1,134 @@
+{
+ "test_0548_book_1": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question asks for names of all clients and how many times each has ordered, which can reasonably be read as including clients with zero orders, so the system’s LEFT JOIN with zero counts is a valid interpretation even though the gold query only includes clients who have placed at least one order."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "'All the clients' allows listing a client who never ordered, with 0; the other counts match.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_0996_aan_1": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query incorrectly limits the result set to 10,000 authors, omitting remaining qualifying authors and thus failing to return all authors with exactly one paper as requested."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The answer stops at the 10,000-row cap without saying so: the user gets 10,000 of at least 11,633 names.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1016_aan_1": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query counts distinct citing papers instead of total citation rows, changing both the metric and the resulting top author, so it does not correctly answer the question as posed."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It counts distinct citing papers, not citations: a paper citing several of the author's papers counts once, and a different author comes out on top.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1088_conference": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query incorrectly restricts to role = 'Participant', whereas the question and gold SQL include all roles, causing missing valid staff names."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "It keeps only the role 'Participant'; speakers and sponsors also took part in those conferences, and the question asks who participated.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1213_art_1": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The system correctly returns full names as a single concatenated field matching the question, while the gold query returns separate first and last name columns, so the discrepancy is just output formatting rather than logic."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "The same first and last names, joined into one full-name column.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1434_real_estate_rentals": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The system query returns the human-readable age category description while the gold query returns the age category code for the same first-search user, both reasonable interpretations of “age range category.”"
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "It gives the age category's description instead of its code: the same category.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1718_warehouse_1": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The question requires warehouses that contain both Rocks and Scissors, but the system query returns warehouses containing Rocks or Scissors (union instead of intersection), adding an incorrect extra location."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "'Rocks and Scissors' is read as either: New York keeps only one of them.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_2009_book_press": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question asks for the best selling book, implying a numeric comparison on Sale_Amount, and the system correctly casts the string column to numeric while the gold query orders lexicographically, so the discrepancy is due to the benchmark’s flawed query/typing rather than the system."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "Sale_Amount is stored as text and the reference sorts it as text ('991' above '1307'); sorted as numbers, this author's book sells best.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_2010_book_press": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "The question implies a numeric maximum sale amount, and the system correctly casts the string sale field to a number to find the true best seller, while the gold query orders by the raw string, which can mis-rank values lexicographically."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "Sale_Amount is stored as text and the reference sorts it as text ('991' above '1307'); sorted as numbers, this author's book sells best.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_0996_aan_1#b": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query improperly limits the output to 10,000 authors, so it does not return the full set of authors with exactly one paper as requested."
+  },
+  "second_rater": {
+   "label": "real_error",
+   "reason": "The answer stops at the 10,000-row cap without saying so (and with no order, a different 10,000 each run): the user gets 10,000 of at least 11,633 names.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "test_1450_real_estate_rentals": {
+  "label": "ambiguous",
+  "gpt51": {
+   "label": "ambiguous",
+   "reason": "The question can reasonably be read as requiring counts for all owners including those with zero photos, which the system query returns but the gold query omits by using an inner join to photos only."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "'Each owner' allows listing owners whose properties have no photo, with 0; the other counts match.",
+   "rater": "claude-opus-5-5"
+  }
+ }
+}
