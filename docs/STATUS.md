@@ -72,6 +72,28 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 9.3: the confirming runs replayed with 9.1 and 9.2.** The model replies
+  that 7.3 and 8.2 recorded, replayed with today's code (no model call), both arms each:
+  - **Spider test 400: no answer changes** in either arm (311 / 40 / 49 by default, 300 / 31 /
+    69 with P8). Nine queries now carry the marker check and return the same rows; test_0996
+    returns another sample of its capped 10,000 rows, as it does on every run. Real errors stay
+    12 and 3.
+  - **The stand-in, on the warehouse:** 5 questions refused in 8.2 are answered in both arms;
+    the warehouse had rejected `CAST(Capacity AS DOUBLE)` or `CAST(concen AS DOUBLE)` on a
+    stored ''. Three are right (GeoNuclearData 000, 018, 020). "What nuclear station has the
+    largest capacity?" names Taishan-1 (1660 MW, tied with Taishan-2) where the reference sorts
+    the text and names Shin-Kori-1 (998): benchmark fault for both raters. "The top 10
+    commodities that have the highest residue" ranks by the largest single residue where the
+    reference sums them: Claude defensible reading, gpt-5.1 real error, merged real error.
+    Default 63 / 46 / 14 → **66 right / 41 refused / 15 real errors** (10.3%, 95% 6.3–16.3%),
+    acceptable answers 86 → 90; P8 on 59 / 60 / 6 → **62 / 55 / 7** (4.8%, 2.3–9.6%), acceptable
+    80 → 84. Against Genie's 23 real errors: default only ours 10, only Genie's 18, both 5 (p =
+    0.19); P8 on 5, 21 and 2 (p = 0.0025). P8 on against off: real errors 15 → 7 (p = 0.022),
+    refusals 41 → 55 (p = 0.004).
+  Model ratings; no person has rated these. The two new packets are on the rating page (s012,
+  s013; 290 packets now). Files: `docs/baselines/standin-gpt6luna-p9-{off,on}-2026-12-22.json`,
+  `docs/adjudication/standin-gpt6luna-p9-2026-12-22-*`.
+
 - **2026-12-22 — PLAN 9.2: a missing-value marker is read as missing.** 63 of the 66
   database rejections on Spider dev and all 17 on KaggleDBQA (9.1's replay) are one error: a
   text column that holds numbers also stores 'null' or '' (car_1 `Horsepower` and `MPG`,

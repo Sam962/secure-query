@@ -308,9 +308,38 @@ real error, gpt-5.1 benchmark fault): a likelihood computed per ballot, not per 
 
 ---
 
+# Stand-in, Phase 9 replay (2026-12-22, PLAN 9.3)
+
+Runs: `../baselines/standin-gpt6luna-p9-off-2026-12-22.json` and `-p9-on-2026-12-22.json`, the
+8.2 runs' recorded model replies replayed with 9.1 (a join key compared through a cast) and 9.2
+(a missing-value marker read as missing). No model call, so a change is the code's.
+
+- **Cases:** 5 questions refused in 8.2 are answered in both arms (the warehouse rejected a cast
+  of `Capacity` or `concen`, which store ''). Three are right. Two are new answers
+  (`standin-gpt6luna-p9-2026-12-22-packets.json`, key `*-packets.key.json`, ids continuing 8.2's
+  as s012 and s013), rated by Claude (`claude-opus-5-5`, first) and gpt-5.1 at medium
+  reasoning, merged as before (`*-labels-merged.json`):
+  - s012, GeoNuclearData_005, the largest capacity: Taishan-1 at 1660 MW where the reference
+    sorts the text and names a 998 MW plant. Both: benchmark fault.
+  - s013, Pesticide_002, the top 10 commodities by residue: the largest single residue where
+    the reference sums. Claude defensible reading, gpt-5.1 real error: merged real error.
+- `*-labels-by-arm.json` gives every case's verdict or label in both arms and where each label
+  came from. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| A, default (8.2 → 9.3) | 63 → 66 | 46 → 41 | 14 → 15 (10.3%) | 6.3–16.3% | 86 → 90 |
+| B, P8 on (8.2 → 9.3) | 59 → 62 | 60 → 55 | 6 → 7 (4.8%) | 2.3–9.6% | 80 → 84 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Against Genie's real errors: A 10 only ours, 18 only Genie's, 5 both (p = 0.19); B 5, 21 and 2
+(p = 0.0025).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
-[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 288 blind
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 290 blind
 packets in five sets, one per round. A person picks a set, sees the question, the reference
 and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
 and the note on an answer the row limit cut), and rates real error, defensible reading or
@@ -323,7 +352,7 @@ collection, keyed by page id.
 | Stand-in head-to-head, 2026-11-22 | k001–k075 | 75 |
 | Head-to-head ties, re-graded 2026-12-22 (7.2) | g001–g019 | 19 |
 | Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
-| Stand-in, P8 run, 2026-12-22 (8.2: newly rated answers) | s001–s011 | 11 |
+| Stand-in, P8 run, 2026-12-22 (8.2 and 9.3: newly rated answers) | s001–s013 | 13 |
 
 `review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
 and SQL hash); keep it and the source keys from the person rating. To use the ratings, an

@@ -1,0 +1,178 @@
+[
+ {
+  "id": "s012",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What nuclear station has the largest nuclear power plant capacity?",
+  "schema": "tenant=kaggledbqa_GeoNuclearData\ntables:\n  - nuclear_power_plants\n      Id: str — numeric id key\n      Name: str — nuclear power plant name\n      Latitude: str — latitude in decimal format\n      Longitude: str — longitude in decimal format\n      Country: str — the country of the nuclear_power_plants\n      Status: str — the status of the nuclear_power_plants values: 'Cancelled Construction', 'Operational', 'Planned', 'Shutdown', 'Suspended Construction', 'Under Construction'\n      ReactorType: str — the reactortype of the nuclear_power_plants Codes: ABWR = Advanced Boiling Water Reactor; AGR = Advanced Gas-cooled Reactor; APR = Advanced Power Reactor; APWR = Advanced Pressurised Water Reactor; BWR = Boiling Water Reactor; EPR = Evolutionary Power Reactor; FBR = Fast Breeder Reactor; GCR = Gas-Cooled Reactor; HTGR = High-Temperature Gas-cooled Reactor; HTR-PM = High Temperature Reactor - Pebble Module; HWGCR = Heavy Water Gas Cooled Reactor; HWLWR = Heavy Water Light Water Reactor; HWOCR = Heavy Water Organic Cooled Reactor; LFR = Lead-cooled Fast Reactor; LMFBR = Liquid Metal Fast Breeder Reactor; LMFR = Liquid Metal Fast Reactor; LWGR =\n      ReactorModel: str — nuclear reactor model\n      ConstructionStartAt: str — date when nuclear power plant construction was started\n      OperationalFrom: str — date when nuclear power plant became operational (also known as commercial operation date)\n      OperationalTo: str — date when nuclear power plant was shutdown (also known as permanent shutdown date)\n      Capacity: str — nuclear power plant capacity (design net capacity in MWe)\n      LastUpdatedAt: str — date and time when information was last updated\n      Source: str — source of the information values: 'IAEA', 'WNA', 'WNA/IAEA', 'WNA/IAEA/GEO', 'WNA/wikipedia', 'WNA/wikipedia/IAEA', 'wikipedia'\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 10 countries with most number of operational plants?\n  - k02: What are the planed nuclear power plants and their located countries?\n  - k03: What’s the most used nuclear reactor model?\n  - k04: Which country is Kaiga-4 built in?\n  - k05: How many PHWR are there today?\n  - k06: How many kinds of nuclear reactor model in the world?\n  - k07: How many nuclear power plants were shut down now?\n  - k08: How many countries have at least 3 nuclear power plants?\n  - k09: Which country has the most nuclear power plants?\n  - k10: Which country has only one nuclear power plants?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database about nuclear power plants around the world.",
+  "gold_sql": "SELECT Name FROM nuclear_power_plants ORDER BY Capacity DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Shin-Kori-1"
+    ]
+   ],
+   "without_limit": {
+    "count": 788,
+    "first": [
+     [
+      "Shin-Kori-1",
+      "998"
+     ],
+     [
+      "Shin-Kori-2",
+      "995"
+     ],
+     [
+      "Tianwan-1",
+      "990"
+     ],
+     [
+      "Tianwan-2",
+      "990"
+     ],
+     [
+      "Trillo-1",
+      "990"
+     ],
+     [
+      "River Bend-1",
+      "966"
+     ],
+     [
+      "Indian Point-3",
+      "965"
+     ],
+     [
+      "Kozloduy-6",
+      "963"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT `nuclear_power_plants`.`Name` AS `name` FROM `nuclear_power_plants` AS `nuclear_power_plants` ORDER BY CAST(CASE LOWER(TRIM(`nuclear_power_plants`.`Capacity`)) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `nuclear_power_plants`.`Capacity` END AS DOUBLE) DESC, 1 NULLS LAST LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Taishan-1"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s013",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which are the top 10 commodities that have the highest residue during 2015?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT T2.commod FROM resultsdata15 AS T2 JOIN sampledata15 AS T1 ON T1.sample_pk = T2.sample_pk WHERE T1.year = 15 GROUP BY T2.commod ORDER BY SUM(TRY_CAST(T2.concen AS DOUBLE)) DESC LIMIT 10",
+  "gold_result": {
+   "count": 10,
+   "first": [
+    [
+     "SP"
+    ],
+    [
+     "PO"
+    ],
+    [
+     "PE"
+    ],
+    [
+     "AP"
+    ],
+    [
+     "ST"
+    ],
+    [
+     "NE"
+    ],
+    [
+     "PC"
+    ],
+    [
+     "GR"
+    ]
+   ],
+   "without_limit": {
+    "count": 20,
+    "first": [
+     [
+      "SP",
+      "2549.2009999999864"
+     ],
+     [
+      "PO",
+      "1285.650399999993"
+     ],
+     [
+      "PE",
+      "865.8528999999985"
+     ],
+     [
+      "AP",
+      "856.4499999999977"
+     ],
+     [
+      "ST",
+      "647.1698999999992"
+     ],
+     [
+      "NE",
+      "542.7052999999987"
+     ],
+     [
+      "PC",
+      "399.1825000000006"
+     ],
+     [
+      "GR",
+      "307.92870000000016"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT `resultsdata15`.`commod` AS `commod`, MAX(CAST(CASE LOWER(TRIM(`resultsdata15`.`concen`)) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `resultsdata15`.`concen` END AS DOUBLE)) AS `max_concen` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`commod` ORDER BY `max_concen` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+  "system_result": {
+   "count": 10,
+   "first": [
+    [
+     "SP",
+     "16.0"
+    ],
+    [
+     "PO",
+     "11.0"
+    ],
+    [
+     "PE",
+     "10.0142"
+    ],
+    [
+     "LT",
+     "9.0"
+    ],
+    [
+     "ST",
+     "8.4"
+    ],
+    [
+     "AP",
+     "7.8"
+    ],
+    [
+     "PC",
+     "7.2"
+    ],
+    [
+     "GB",
+     "7.1"
+    ]
+   ]
+  }
+ }
+]

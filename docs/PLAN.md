@@ -487,10 +487,11 @@ a person's ratings, merging.
   and measured paired as in 9.1, every changed answer explained (the references run on
   SQLite, which compares these columns as text). Files: `planner/sql_values.py`,
   `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS).
-- [ ] **9.3 Confirming replay.** Spider test 400 (7.3) and the stand-in (8.2), both arms,
+- [x] **9.3 Confirming replay.** Spider test 400 (7.3) and the stand-in (8.2), both arms,
   from their recorded replies; answers that change are graded, and new wrong ones rated as
   in 7.2. Done when STATUS and HANDOVER give the figures again. Files: STATUS, HANDOVER,
-  `docs/adjudication/`, `docs/baselines/`.
+  `docs/adjudication/`, `docs/baselines/`. Done 2026-12-22 (STATUS): Spider test unchanged;
+  the stand-in answers 5 more questions in each arm (3 right, 1 benchmark fault, 1 real error).
 - [ ] **9.4 Pull request text** for Phases 8 and 9 (no pull request is open).
 
 ## Parking lot (needs Sam's decision; do not start)
@@ -533,7 +534,8 @@ a person's ratings, merging.
   300 (p = 0.027), answer rate 75.0%. On the stand-in against Genie (8.2): real errors
   14 → 6 (p = 0.022), right answers 63 → 59 (p = 0.22), refusals 46 → 60 (p = 0.004); only
   with P8 on are its real errors clearly below Genie's 23 (p = 0.0009; default p = 0.12).
-  Recommended. Left: Sam's call on the answer rate it costs; to turn it on, set
+  With Phase 9 (9.3): real errors 15 → 7, refusals 41 → 55; against Genie p = 0.0025 with P8,
+  0.19 without. Recommended. Left: Sam's call on the answer rate it costs; to turn it on, set
   `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
 - **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
   1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
