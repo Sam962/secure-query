@@ -68,6 +68,18 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 5.7, first half: P8 measured as a paired test.** The recorded Spider
+  dev 400 runs of 2026-11-14 (gpt-6-luna, 3 repeats, harness verdicts by result match, not
+  adjudicated), with and without `gpt-6.1-terra` as the second reader, compared case by case
+  with `compare_runs.py`: right 300 → 281 (27 lost, 8 gained, **exact McNemar p = 0.0019**),
+  wrong 42 → 29 (14 removed, 1 added, **p = 0.00098**), refused 58 → 90. Both changes are
+  real at this size. It costs about 1.5 right answers for each wrong answer it removes (19
+  net right for 13 net wrong): precision among answers rises from 87.7% to 90.6% and the
+  answer rate falls from 85.5% to 77.5%. For scale, two runs with identical settings (Spider
+  dev certify-half, 803 questions, 2026-11-22) differ on 22 cases (2.7%; p = 0.42 and 0.11);
+  P8 changed 50 of 400 (12.5%). The second half, KaggleDBQA fewshot with docs, needs a live
+  model, and the OpenAI key has expired.
+
 - **2026-12-22 — PLAN 5.6: the answer is the run the gate checked.** `ask()` keeps reading
   1's gate run (same options as the old final run, now with the question hash in its audit
   row) and `_finish` answers from it instead of running the SQL again. `/ask/execute` and
