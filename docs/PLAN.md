@@ -1001,3 +1001,33 @@ Rules as in Phase 12.
   - **Sam's call:** note the tie, show every tied row (answers grow, and benchmarks that keep
     one row grade them wrong), or neither.
   - **Sam decided 2026-12-23: note the tie (16.1).**
+- **P26. The second reader at temperature 0** (proposed 2026-12-23, after 16.1).
+  - **Evidence.** On Spider dev (15.1's replay) there are 36 graded disagreements where
+    exactly one reading is right. The second reading (`gpt-6.1-terra` at temperature 0.7)
+    is the wrong one in 27 of them, the first (`gpt-6-luna` at 0) in 9. KaggleDBQA dev:
+    6 and 5.
+  - **Why 0.7.** It dates from one model reading twice, which needs sampling to produce a
+    second reading. Since P8 the second reader is another model, whose reading at
+    temperature 0 is already independent, so the sampling only adds noise to the check.
+    11.4's confirming reading sees another prompt, so it stays distinct at 0. A model
+    that reads twice itself keeps 0.7.
+  - **Risk.** At 0 the second model makes its consistent mistakes. If those coincide with
+    the first model's more often, the gate serves more wrong answers.
+  - **Measure.** Replay the first reading's recorded replies; the cache keys on
+    temperature, so only the second reader's replies are new. Run Spider dev certify-half
+    ×3 and KaggleDBQA dev ×3, ship under Phase 12's rule, then one confirming run on the
+    stand-in.
+  - **Sam's call:** measure it, or keep 0.7.
+- **P27. A refusal names what the two readings disagree on** (proposed 2026-12-23, after 16.1).
+  - **Evidence.** Today an `unstable_answer` refusal asks the person to "name the exact
+    measure, filters or time period" without saying which. On Spider dev (15.1's replay),
+    all 42 disagreements with both queries recorded differ in a clause the kernel can name
+    without a model call: the columns shown 29, join kind 17, filters 13, tables 11, sort
+    8, grouping 8, DISTINCT 3, HAVING 3, LIMIT 1. dev_0035, for example: one reading counts
+    every concert row of singers that have concerts; the other counts distinct concerts
+    and keeps singers with none.
+  - **The idea.** The refusal says what differs, in plain words and from the two compiled
+    queries, and its Evidence Bundle records it. It shows no rows from either reading
+    (P23 does that, and stays off). Graded results do not change: a refusal stays a
+    refusal, but the person can answer the question it raises in one try.
+  - **Sam's call:** build it, or not now.
