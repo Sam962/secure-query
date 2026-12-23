@@ -607,6 +607,39 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
 
+
+def test_gate_serves_the_reading_with_the_repeated_rows() -> None:
+    """The same rows, one reading with DISTINCT: they agree, and the rows as returned are served (P24)."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    once = json.dumps({"sql": "SELECT DISTINCT BillingCountry FROM Invoice WHERE Total > 20"})
+    many = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 20"})
+    other_repeats = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 19"})
+    fewer = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 25"})
+
+    def probe(query):
+        if "> 19" in query.sql:  # the same rows, repeated differently
+            return [("USA",), ("Chile",), ("Chile",)]
+        if "> 25" in query.sql:  # repeats, but not the same rows
+            return [("USA",), ("USA",)]
+        return [("USA",), ("Chile",)] if "DISTINCT" in query.sql.upper() else [("USA",), ("Chile",), ("USA",)]
+
+    def ask(first: str, second: str):
+        return plan_sql_question(
+            "Which countries billed an invoice over 20?", CATALOG, MockLLMClient([first]), value_probe=probe,
+            check_client=MockLLMClient([second]),
+        )
+
+    served = ask(once, many)
+    assert served.status == "ok" and served.from_second_reading and "DISTINCT" not in served.compiled.sql.upper()
+    kept = ask(many, once)
+    assert kept.status == "ok" and not kept.from_second_reading and "DISTINCT" not in kept.compiled.sql.upper()
+    assert ask(many, other_repeats).clarify_code == "unstable_answer"  # both repeat rows, differently
+    assert ask(once, fewer).clarify_code == "unstable_answer"  # other rows
+
 def test_sql_path_applies_row_filters() -> None:
     import json
 

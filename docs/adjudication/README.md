@@ -595,6 +595,30 @@ confirming run.
 
 ---
 
+# Stand-in, the same rows with one reading's DISTINCT (2026-12-23, PLAN 15.1)
+
+- **Run:** `../baselines/standin-gpt6luna-p151-2026-12-23.json`, 12.7's recorded replies replayed
+  (0 new model calls) with 13.1, 13.2 and 15.1, P8 on. When one reading shows each of its rows
+  once and the other shows the same rows with some repeated, the one with the repeats is served
+  (P24, Sam's decision).
+- **Labels:** one answer changed. TheHistoryofBaseball_004 was refused and is now right, so no
+  packet. `standin-gpt6luna-p151-2026-12-23-labels-by-arm.json` gives every case's verdict or
+  label for ours (R15), Genie's and Vanna's. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| After Phase 13 (13.3) | 69 | 50 | 5 (3.4%) | 1.5–7.8% | 91 |
+| After Phase 15 (15.1) | 70 | 49 | 5 (3.4%) | 1.5–7.8% | 92 |
+| Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+| Vanna 2.0.2 (14.3) | 88 | 7 | 21 (14.4%) | 9.6–21.0% | 118 |
+
+- **Against Genie, paired:** real errors 3 only ours, 19 only Genie's (p = 0.00086); acceptable
+  answers 8 and 39 (p = 0.0000055).
+- **Against Vanna, paired:** real errors 3 and 19 (p = 0.00086); acceptable answers 13 and 39
+  (p = 0.00041).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 335 blind

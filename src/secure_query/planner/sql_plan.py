@@ -253,6 +253,24 @@ def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
     return False
 
 
+
+def _repeats(probe: ValueProbe, many: Any, once: Any) -> bool:
+    """True when `many` answers what `once` does with some rows repeated.
+
+    `once` shows each of its rows once, and `many` shows the same rows, some more than once: one
+    reading wrote DISTINCT and the other did not. The rows as the query returns them are served
+    (PLAN P24). When both repeat rows, differently, they disagree.
+    """
+    if many is None or once is None:
+        return False
+    try:
+        more, fewer = probe(many), probe(once)
+    except Exception:  # noqa: BLE001 — a query that cannot run confirms nothing
+        return False
+    more = [tuple(_cell(v) for v in row) for row in more]
+    fewer = [tuple(_cell(v) for v in row) for row in fewer]
+    return len(more) > len(fewer) == len(set(fewer)) and set(more) == set(fewer)
+
 def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]) -> str:
     """What the person asking is told; `similar` are stored values they are allowed to read."""
     close = f" Stored values close to it: {', '.join(repr(s) for s in similar)}." if similar else ""
@@ -489,16 +507,20 @@ def _plan_one_reading(
                     # kernel, a detail): the answer shown is confirmed by its first columns.
                     second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
                 if not same_query and second_fp != own_fp:
-                    if _shows_more(answer_probe, second.compiled, validated.compiled):
+                    if _shows_more(answer_probe, second.compiled, validated.compiled) or _repeats(
+                        answer_probe, second.compiled, validated.compiled
+                    ):
                         # The second reading shows what this one does and more (the template's
-                        # type code the question names, beside its id): it is served, so
-                        # nothing either reading shows is dropped.
+                        # type code the question names, beside its id), or the same rows with
+                        # the repeats this one's DISTINCT dropped: it is served, so nothing
+                        # either reading shows is dropped.
                         return replace(
                             second, question=question, attempts=attempt, errors=errors,
                             raw_responses=raw_responses, from_second_reading=True,
                         )
-                if not same_query and second_fp != own_fp and not _shows_more(
-                    answer_probe, validated.compiled, second.compiled
+                if not same_query and second_fp != own_fp and not (
+                    _shows_more(answer_probe, validated.compiled, second.compiled)
+                    or _repeats(answer_probe, validated.compiled, second.compiled)
                 ):
                     return PlannerResult(
                         status="clarify",

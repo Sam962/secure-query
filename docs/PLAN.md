@@ -763,6 +763,24 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   reading in the response carries its sql_hash. Files: `kernel/trace.py`,
   `kernel/evidence.py`, `api/service.py`, tests, SECURITY, STATUS. Done 2026-12-23 (STATUS).
 
+## Phase 15 — Sam's decisions of 2026-12-23, third round (agent)
+
+Sam answered two questions on 2026-12-23, after Phase 14:
+- P24: serve the answer with duplicates.
+- P23: keep it off by default until a person has tried picking.
+
+Rules as in Phase 12.
+
+- [x] **15.1 P24: the same rows, one reading with DISTINCT.** When one reading's answer shows
+  each of its rows once, and the other's shows the same rows with some repeated, they
+  agree, and the one with the repeats is served. When both repeat rows, differently, they
+  still disagree. Measured by replaying the shipped arms: Spider dev certify-half,
+  KaggleDBQA dev and the stand-in. Files: `planner/sql_plan.py`, tests, STATUS. Done
+  2026-12-23 (STATUS): Spider dev 655 → 658 right and 77 → 79 wrong. The change made four
+  answers right and one wrong; the other wrong answer is a tie the database breaks either
+  way. KaggleDBQA dev is unchanged. The stand-in gives 70 right, 49 refused, 5 real errors
+  and 92 acceptable answers.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -913,7 +931,8 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   as ours are rated (Claude, then gpt-5.1, merged). Right, refused and real errors are
   reported per system. Sam's call: which system, and the cost of rating its answers.
 - **P23. When the two readings disagree, show both and let the person choose** (proposed
-  2026-12-23, after 12.7; Sam decided 2026-12-23: build it, off by default, 14.2).
+  2026-12-23, after 12.7; Sam decided 2026-12-23: build it, off by default, 14.2; after
+  seeing 14.2's numbers, keep it off until a person has tried picking).
   - **The evidence.** Disagreement is the largest cause of refusals: 30 of the 52 in 12.7.
     In 25 of the 30, one reading is right by exact match: the second reader's in 13, the
     first's in 10 (3 of them where the second wrote no query), and both in 2. No fixed rule
@@ -927,7 +946,7 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   - **Sam's call:** the product behaviour (a choice is not a refusal), how the choice is
     audited, and how a pick counts in the wrong-rate.
 - **P24. Two answers with the same distinct rows** (proposed 2026-12-23, found in 14.2's live
-  check).
+  check; Sam decided 2026-12-23: serve the one with duplicates, 15.1; done 2026-12-23).
   - **Evidence.** In some disagreements one reading has `DISTINCT` and the other does not, so
     the answers differ only in duplicate rows. On the recorded runs: Spider dev 5 of 55
     disagreements, KaggleDBQA dev 0 of 13, the stand-in 1 of 28. Serving the reading with

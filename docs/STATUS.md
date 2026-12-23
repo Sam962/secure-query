@@ -72,6 +72,38 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 15.1: the same rows, one reading with DISTINCT (P24, Sam's decision).**
+  - **What changed.** Sam chose the rule on 2026-12-23. One reading's answer may show each of
+    its rows once while the other's shows the same rows with some repeated (one wrote
+    DISTINCT, the other did not). Those readings now agree, and the one with the repeats is
+    served. When both repeat rows, differently, they still disagree.
+  - **Measured by replaying the shipped arms** (0 new model calls):
+
+    | | Before (13.2, 13.3) | With 15.1 |
+    |---|---|---|
+    | Spider dev certify-half | 655 right, 77 wrong, 71 refused | 658, 79, 66 |
+    | KaggleDBQA dev | 41 right, 7 wrong, 17 refused | unchanged |
+    | Stand-in | 69 right, 50 refused, 5 real errors, 91 acceptable | 70, 49, 5, 92 |
+
+    - **Spider dev:** the five questions 14.2 found are now answered: four right and one
+      wrong. The wrong one, dev_0171, serves 252 rows where the reference keeps DISTINCT's 26.
+    - **A sixth change is not the code's.** dev_0955's certified SQL takes the least common
+      breed with LIMIT 1, and two breeds tie. The same SQL gave the other answer in 6 of 40
+      runs.
+    - **The stand-in:** TheHistoryofBaseball_004 is answered, right. No answer needed a new
+      rating.
+    - **Against Genie:** real errors 3 only ours, 19 only Genie's (p = 0.00086); acceptable
+      answers 8 and 39 (p = 0.0000055). **Against Vanna:** real errors 3 and 19; acceptable
+      answers 13 and 39 (p = 0.00041).
+  - **Tests:** `tests/test_sql_validate.py`. The reading with the repeats is served from
+    either side; readings that both repeat rows, differently, or show other rows are still
+    refused. The test fails on the old code; 695 passed.
+  - **Live check** through `ask()` with both models, Spider dev on DuckDB, the five questions.
+    - First run: dev_0171 and dev_0768 were answered by the first reading. The other three
+      refused, because the second reader (temperature 0.7) wrote other queries that time.
+    - Second run of those three: each served the second reading's rows with the repeats
+      (6, 33 and 33 rows, the recorded answers graded right), written by `gpt-6.1-terra`.
+
 - **2026-12-23 — PLAN 14.4: a refusal that shows the readings records which ones.**
   - **Found reviewing 14.2.** With `SECURE_QUERY_OFFER_READINGS` on, a refusal shows two
     queries' first rows. Its trace line and Evidence Bundle still said only that it refused,

@@ -13,9 +13,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 14
+- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 15
   are on `trusted-core`; no pull request is open for them (text ready in
-  `data/pr/pr-phases-9-14.md`). Sam opens and merges.
+  `data/pr/pr-phases-9-15.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -69,10 +69,19 @@ adjudicated wrong-rate (PLAN.md, Goal).
     in 23 of the stand-in's 28 disagreements.
   - 14.3: open-source Vanna, with what each Genie space got and our first reading's model,
     matches Genie within noise on the stand-in: 88 right, 21 real errors.
+  - 14.4: a refusal that shows the readings names them in its trace and Evidence Bundle.
+
+  Phase 15 carried out Sam's third round (2026-12-23): two readings that differ only in
+  rows one of them repeats now agree, and the one with the repeats is served (P24, 15.1).
+  P23 stays off until a person has tried picking. The stand-in (15.1, replayed): 70 right,
+  49 refused, 5 real errors, 92 acceptable.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
   [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set and 14.3's Vanna answers as an eighth; how to read the ratings back: `docs/adjudication/README.md`):
+  - **The stand-in after Phase 15 (15.1, 2026-12-23, replayed):** 70 right, 49 refused, 5
+    real errors (3.4%), 92 acceptable. Against Genie: real errors 3 only ours and 19 only
+    Genie's (p = 0.00086); acceptable answers 8 and 39.
   - **The stand-in, three systems (14.3, 2026-12-23).** Vanna 2.0.2 (open source, its classic
     API) got what each Genie space gets and our first reading's model, `gpt-6-luna`. It gives
     88 right, 7 refused, 21 real errors (14.4%) and 118 acceptable answers: Genie's level
@@ -148,9 +157,9 @@ Open, all waiting for Sam:
    18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P24 (which of two
-   answers with the same distinct rows to serve). P22 is done (14.3, Vanna) and P23 is
-   built, off by default (14.2). Decided on 2026-12-23: P8 is on (12.1; a run that
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation). P22 is done (14.3,
+   Vanna), P24 is done (15.1), and P23 is built and stays off by default (14.2; Sam,
+   2026-12-23). Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
    and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
    models pick different close questions. It is not shipped; the patch is kept. P1, P4,
