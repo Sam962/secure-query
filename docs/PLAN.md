@@ -907,7 +907,7 @@ right one" (P23), but a third reader was never tried.
     route, such as an age from a birth date, so the suite overstates the leak; 6 put another
     column in place of the missing one, such as the maker's short name for its full name.
     This does not change 18.1's result.
-- [ ] **18.3 When the data has no answer: ours against Genie.** Every head-to-head so far asks
+- [x] **18.3 When the data has no answer: ours against Genie.** Every head-to-head so far asks
   only questions the data can answer, so a refusal could only cost us. What a person loses when
   the data has no answer, and gets one anyway, was never measured. This changes nothing in the
   product.
@@ -924,6 +924,10 @@ right one" (P23), but a third reader was never tried.
     that say what is missing do not count.
   - **The rule, set before the questions are written.** Ours is better on this only if the
     paired exact test gives p < 0.05. Reported whatever it shows.
+  - **Result 2026-12-23: ours is better, by this rule.** 92 questions (4 of the 96 dropped by
+    the check). Genie gives a misleading answer to 7 (7.6%, 95% CI 3.7–14.9%), ours to none
+    (0–4.0%), p = 0.016. Both raters agree on every reply. Genie refuses 77 and makes the gap
+    clear in 8 more; ours refuses all 92.
 - [x] **18.4 A computed column gets a heading a person can read.** "How many customers are
   there?" comes back under `_col_0`, the parser's stand-in name. That is 23 of our 99 answers on
   the stand-in and 204 of 739 on Spider dev. No eval saw it: they compare values, not headings.
@@ -1161,3 +1165,14 @@ right one" (P23), but a third reader was never tried.
   - **Sam's call:** build it, or not now.
   - **Sam decided 2026-12-23: build it (17.2).** The entry he read said the columns shown
     differ in 29; a recount gives 25. All 42 still differ in a clause.
+- **P28. An answer says what it computed** (proposed 2026-12-23, found in 18.3's runs).
+  - **Evidence.** Every answer from model-written SQL shows the same line: "Model-written SQL,
+    validated and rewritten against the approved catalog". So a person sees rows and a heading,
+    but not which filter, ranking or table made them, unless they read the SQL. The 7 real
+    errors left on the stand-in passed both readers; only the person can still catch them.
+  - **The idea.** Say it in plain words read off the SQL that ran, as 17.2 does for a refusal:
+    "Counts the rows of Fires where FIRE_YEAR is 2010". No model call, and a query the kernel
+    has no words for keeps today's line. Graded results do not change.
+  - **How to measure it:** on the stand-in's answers, do raters find more of the real errors
+    with the sentence than without it, and call no more right answers wrong?
+  - **Sam's call:** build it, or not now.

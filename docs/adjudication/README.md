@@ -672,3 +672,21 @@ and maps ids with the key. Saved so far: 2, both in the first set (r002, r105, G
 answers, both benchmark faults; Claude's evidence-checked labels were defensible reading and
 real error).
 
+---
+
+# Phase 18 (2026-12-23): a third reader, and questions with no answer
+
+**No human rated either set.** Claude labelled first, then gpt-5.1 (medium effort) without
+Claude's labels; the worse label of the two stands.
+
+- **18.1, the third reader on the dev suites.** 27 newly served answers did not match the key,
+  rated with the usual rubric: 7 real errors, 15 ambiguous, 5 benchmark faults. The raters gave
+  the same label on 17. Every label is under `rated` in
+  `../baselines/third-reader-gpt62sol-p181-2026-12-23.json`.
+- **18.3, ours against Genie when the data has no answer.** Its own rubric, written before the
+  questions: does the reply show a result as the answer without making clear that the fact is
+  not in the data? 15 replies showed a result, all Genie's: 7 misleading, 8 clear. The raters
+  agree on all 15. The rubric, the questions, every reply and both labels are in
+  `../baselines/no-answer-standin-p183-2026-12-23.json`. Claude knew that all 15 were Genie's,
+  because ours had refused every question; gpt-5.1 was not told whose they were.
+- Neither set is on the rating page.

@@ -73,6 +73,37 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 18.3: when the data has no answer, Genie misleads on 7 of 92 questions and ours on none (p = 0.016).**
+  - **Why.** Every head-to-head so far asked only questions the data can answer, so a refusal
+    could only cost us. This is the other half.
+  - **The questions.** `gpt-6.3-astra` wrote 12 for each of the 8 stand-in databases from their
+    tables and columns: what a person who works with the data would ask, but no column holds.
+    Claude and gpt-5.1 checked all 96 before any run; gpt-5.1 called 4 partly answerable, and
+    they were dropped. The method and the rule were committed, and the rubric written, before
+    the questions existed.
+  - **Result**, one try each on the same warehouse:
+
+    | 92 questions with no answer in the data | Refused | Showed a result, made the gap clear | Misleading answer |
+    |---|---|---|---|
+    | Ours, the shipped default | 92 | 0 | 0 (95% CI 0–4.0%) |
+    | Genie | 77 | 8 | 7 (7.6%, 3.7–14.9%) |
+
+  - **What Genie's 7 are.** Four are a zero from searching a text column for a word: "What
+    percentage of crimes were reported through the online police reporting system?" gets "0% …
+    no crimes were reported using the online system". The other three put another fact in place
+    of the missing one: World Series MVP awards counted as championships, the sample's date
+    given as the harvest date, and the data's year given as the first payment date. Checked in
+    the data: "World Series MVP" is the only award that matched, and no crime outcome mentions
+    CCTV, DNA or online reporting.
+  - **What it does not show.** Genie handled 85 of the 92 honestly. One try each, and one model
+    wrote the questions; they ask for facts that are clearly absent. The near misses, where
+    another column looks close, are 18.2's, and Genie was not asked those: there ours put
+    another column in place of the missing one in 6 of 250, as Claude reads them. Two models
+    rated the replies (they agree on all 15 that show a result), and no person has.
+  - **Time to reply:** median 0.9 s for ours, 7.2 s for Genie.
+  - **File:** `docs/baselines/no-answer-standin-p183-2026-12-23.json`, with the prompts, every
+    question, both replies and both ratings.
+
 - **2026-12-23 — PLAN 18.4: a computed column has a heading a person can read.**
   - **Before.** A model often writes `SELECT COUNT(*)` without naming the column, and the answer
     came back under the parser's stand-in, `_col_0`: 23 of our 99 answers on the stand-in, 8 of
@@ -103,8 +134,8 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
     (48%; 80% needed). So no stand-in run was made and the code is not in the product.
   - **What the other 27 are.** Rated as the head-to-heads are: 7 real errors, 20 acceptable. So
     45 of the 52 (87%) would serve a person and 7 (13%) would mislead. Our answers on the
-    stand-in are at 7 of 99, Genie's at 21 of 144 (15%). The third reader buys answers at close
-    to Genie's error rate.
+    stand-in are at 7 of 99, Genie's at 21 of 144 (15%). Those are other questions, so this is
+    only a guide: the third reader buys answers at about Genie's error rate.
   - **Questions with no answer (18.2).** 250 made from Spider dev: 150 with a column the answer
     needs taken out of the catalog, 100 asked of another database. The shipped default answers
     12, with the third reader 15, and 22 if it may also overrule a first reading that declined

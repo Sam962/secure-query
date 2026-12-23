@@ -14,8 +14,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
 ## Where things stand (2026-12-23)
 
 - `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23).
-  Phases 15 to 17 are on `trusted-core`; no pull request is open for them (text ready in
-  `data/pr/pr-phases-15-17.md`). Sam opens and merges.
+  Phases 15 to 18 are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-15-18.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -91,10 +91,25 @@ adjudicated wrong-rate (PLAN.md, Goal).
   - 17.3: the second reader, when it is another model, reads at temperature 0 (P26). It
     passed its rule on dev and shows no gain. The stand-in: 70 right, 47 refused, 7 real
     errors (5 before, p = 0.5), 92 acceptable.
+
+  Phase 18 (2026-12-23, under Sam's goal) went after Genie's lead in right answers and
+  measured what no head-to-head had:
+  - 18.1: a third reader for the questions two readings disagree on. It raises right answers
+    (Spider dev 662 → 680, KaggleDBQA dev 43 → 49) and wrong ones (77 → 102, 7 → 10), and fails
+    two of its three bars. Not shipped; the patch is kept. Of 52 newly served answers, 45 are
+    right or acceptable and 7 are real errors. It was not run on the stand-in.
+  - 18.2: on 250 questions made to have no answer, the default answers 12, the third reader 15.
+  - 18.3: on 92 questions the stand-in's data cannot answer, Genie misleads on 7 and ours on
+    none (p = 0.016).
+  - 18.4: a computed column gets a heading (`count`, `avg_age`) instead of `_col_0`, which a
+    quarter of our answers had. No answer changed.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
   [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set and 14.3's Vanna answers as an eighth; how to read the ratings back: `docs/adjudication/README.md`):
+  - **Questions the data cannot answer (18.3, 2026-12-23, the shipped default):** 92 on the
+    stand-in's databases, one try each. Misleading answers: ours 0 (95% CI 0–4.0%), Genie's 7
+    (7.6%, 3.7–14.9%), p = 0.016. Genie refuses or makes the gap clear on the other 85.
   - **The stand-in after Phase 17 (17.3, 2026-12-23, the shipped default):** 70 right, 47
     refused, 7 real errors (4.8%, 95% CI 2.3–9.6%), 92 acceptable. Against Genie: real errors
     4 only ours and 18 only Genie's (p = 0.0043); right answers 7 and 27 (p = 0.00082);
@@ -181,7 +196,9 @@ Open, all waiting for Sam:
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation). P22 is done (14.3,
    Vanna), P24 is done (15.1), P25 is done (16.1), P26 is shipped by its rule with no gain
    shown (17.3), P27 is done (17.2), and P23 is built and stays off by
-   default (14.2; Sam, 2026-12-23). Decided on 2026-12-23: P8 is on (12.1; a run that
+   default (14.2; Sam, 2026-12-23). P28 (an answer says what it computed) waits for Sam, and
+   so does the third reader of 18.1: it failed its rule, so only he can ask for a stand-in run
+   or for it as an option. Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
    and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
    models pick different close questions. It is not shipped; the patch is kept. P1, P4,
