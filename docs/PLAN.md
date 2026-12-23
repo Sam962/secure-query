@@ -1000,6 +1000,13 @@ checker reads every query before it runs, so some of them can be enforced.
   one wrong by the key. No model call. The test that changed is
   `test_derived_side_of_unknown_grain_is_refused`, now
   `test_a_derived_side_with_several_rows_per_key_is_refused`.
+- [x] **19.2c Large float totals the gate calls different.** Found while preparing 19.3's tables. A
+  warehouse adds floating-point amounts in another order on every run, so one total of 2.7 billion
+  comes back as 2718202629.8114 or .8076, and the gate, which compares to four decimals, refuses
+  it as two answers. A float within a billionth of one already seen for the question now counts as
+  that one; a whole number, such as an order number, still has to match to its last digit.
+  **Done 2026-12-23.** On the real amounts, one total added up in two orders looked like two
+  answers in 28 of 30 tries, and in none now. No verdict changed on 1,014 replayed questions.
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic

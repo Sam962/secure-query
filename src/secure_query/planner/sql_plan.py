@@ -6,14 +6,17 @@ every column against the catalog, enforces policy and emits the SQL that runs.
 
 from __future__ import annotations
 
+import bisect
 import itertools
 import json
+import math
 import re
 import threading
 from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import replace
+from decimal import Decimal
 from functools import partial
 from typing import Any
 
@@ -194,12 +197,29 @@ class _OncePerQuery:
     Within one question the readings repeat each other's value lookups and, when they agree,
     the answer query itself; a later or concurrent caller waits for the first run instead
     of sending the same statement again. A failure is shared the same way.
+
+    A warehouse adds floating-point amounts in another order on every run, so one total of 2.7
+    billion comes back with other cents. A float within a billionth of one this question already
+    saw is that one. Whole numbers stay as they are: an order number matches to its last digit.
     """
 
     def __init__(self, probe: ValueProbe) -> None:
         self._probe = probe
         self._runs: dict[tuple[str, str], Future] = {}
         self._lock = threading.Lock()
+        self._floats: list[float] = []  # sorted
+
+    def _settled(self, value: Any) -> Any:
+        if isinstance(value, Decimal) and value.is_finite():
+            value = int(value) if value == int(value) else float(value)
+        if not isinstance(value, float) or not math.isfinite(value) or value == int(value):
+            return value
+        i = bisect.bisect_left(self._floats, value)
+        for near in self._floats[max(i - 1, 0) : i + 1]:
+            if math.isclose(value, near, rel_tol=1e-9):
+                return near
+        self._floats.insert(i, value)
+        return value
 
     def __call__(self, compiled: Any) -> Sequence[tuple[Any, ...]]:
         key = (compiled.sql, repr(compiled.parameters))
@@ -210,7 +230,9 @@ class _OncePerQuery:
                 run = self._runs[key] = Future()
         if first:
             try:
-                run.set_result(self._probe(compiled))
+                rows = self._probe(compiled)
+                with self._lock:
+                    run.set_result([tuple(self._settled(v) for v in row) for row in rows])
             except BaseException as exc:  # noqa: BLE001 — raised to every caller by result()
                 run.set_exception(exc)
         return run.result()

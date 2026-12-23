@@ -610,6 +610,33 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
 
+def test_the_gate_takes_a_float_total_added_in_another_order_as_the_same() -> None:
+    """A warehouse returned 2718202629.8114 and 2718202629.8076 for one total, a run apart."""
+    import json
+    from decimal import Decimal
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    one = json.dumps({"sql": "SELECT BillingCountry, SUM(Total) AS t FROM Invoice GROUP BY BillingCountry"})
+    two = json.dumps({"sql": "SELECT BillingCountry, SUM(Total * 1) AS t FROM Invoice GROUP BY BillingCountry"})
+
+    def agree(first, second) -> bool:
+        result = plan_sql_question(
+            "Sales by country?", CATALOG, MockLLMClient([one]), check_client=MockLLMClient([two]),
+            value_probe=lambda query: [("USA", second if "* 1" in query.sql else first), ("Chile", 1.5)],
+        )
+        return result.status == "ok"
+
+    assert agree(2718202629.8114, 2718202629.8076)
+    assert agree(51.06125, 51.06124999999999)  # on the edge of the fourth decimal
+    assert agree(Decimal("5.10"), Decimal("5.1000")) and agree(Decimal("5.10"), 5.1) and agree(Decimal("7.00"), 7)
+    assert not agree(2718202629.81, 2718202712.44)  # one more order
+    assert not agree(20070101311332, 20070101311333)  # an order number, whole or stored as a float
+    assert not agree(20070101311332.0, 20070101311333.0)
+    assert not agree(0.0512, 0.0513)
+
+
 def test_gate_serves_two_years_side_by_side_or_one_under_the_other() -> None:
     """The same totals, a row for each year or a column: they agree, and the columns are served."""
     import json

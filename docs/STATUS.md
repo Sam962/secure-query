@@ -73,6 +73,13 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 19.2c: a large total is no longer refused because its cents moved.** A
+  warehouse adds floating-point amounts in another order on every run: on 12.6 million real sales
+  rows the same 2.7 billion total came back with other cents, and the gate took that for two
+  answers. Two orders of adding looked like two answers in 28 of 30 tries for the total, 14 to 17
+  of 30 for sales by store or month, and in none now. Order numbers one apart still differ. No
+  verdict changed on 1,014 replayed questions, no model call; 934 tests pass. No earlier suite had
+  totals this large.
 - **2026-12-23 — PLAN 19.2: three business rules the owner declares and the model can't break.**
   - **One formula per number.** The model writes `METRIC(return_rate)` and the kernel puts the owner's
     formula there. A question that uses the metric's name is answered with it or refused.
