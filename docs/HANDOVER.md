@@ -14,8 +14,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
 ## Where things stand (2026-12-23)
 
 - `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23).
-  Phases 15 to 18 are on `trusted-core`; no pull request is open for them (text ready in
-  `data/pr/pr-phases-15-18.md`). Sam opens and merges.
+  Phases 15 to 19 are on `trusted-core`; no pull request is open for them (text for 15 to 18
+  ready in `data/pr/pr-phases-15-18.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -103,6 +103,25 @@ adjudicated wrong-rate (PLAN.md, Goal).
     none (p = 0.016).
   - 18.4: a computed column gets a heading (`count`, `avg_age`) instead of `_col_0`, which a
     quarter of our answers had. No answer changed.
+
+  Phase 19 (2026-12-23, Sam's seventh round) goes after what companies have and the benchmarks
+  so far do not: business rules, wide schemas and large tables.
+  - 19.1: sign-in inside Databricks Apps reads the header Apps sets. Checked through the API,
+    never in a real App.
+  - 19.2: the owner declares three kinds of rules and the kernel enforces them
+    (`kernel/rules.py`, `docs/CATALOG_REVIEW.md` section 6): one formula per metric, levels never
+    added up across days, and where the data ends.
+  - 19.2b: the checker works out which joins repeat rows from keys, groups and equalities
+    (`kernel/grain.py`) instead of knowing a few shapes. 58 of 59 correct business queries are
+    served where 35 were, and all 10 wrong ones are still refused. `tests/random_queries.py` is
+    its safeguard: run it after any change to that file.
+  - 19.2c to 19.2e: three faults that only large tables show, found while preparing 19.3. The
+    gate called a float total different when its cents moved between runs, and a list over 1,000
+    rows different when it was sorted another way; the checker refused a table joined to itself on
+    one column.
+  - 19.3: the business test against Genie, 25 retail tables with an owner's rules document. Read
+    its entry in PLAN.md before touching anything: its questions stay unopened until the code,
+    our catalog and the Genie space are frozen.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -270,6 +289,7 @@ hides files inside `.venv`, which breaks the editable install.
 | LLM writes SQL; two-readings gate | `src/secure_query/planner/sql_plan.py` |
 | SQL rewrites before validation (value grounding, ranking measure) | `src/secure_query/planner/sql_values.py` |
 | Allowlist validator (the security core) | `src/secure_query/kernel/sql_validate.py` |
+| Which joins repeat rows; the owner's business rules | `src/secure_query/kernel/grain.py`, `kernel/rules.py` |
 | Execute (DuckDB / Postgres / Databricks) | `src/secure_query/engine/runtime.py` |
 | Trace, fingerprints, Evidence Bundle | `src/secure_query/kernel/trace.py`, `kernel/evidence.py` |
 | Signing keys and rotation; hash-chained audit files | `src/secure_query/kernel/signing.py`, `kernel/ledger.py` |
