@@ -874,6 +874,10 @@ p < 0.05 on a dev suite blocks a task.
     In 25 of the 30, one reading is right by exact match: the second reader's in 13, the
     first's in 10 (3 of them where the second wrote no query), and both in 2. No fixed rule
     picks the right one. Preferring the second reader would answer 15 right and 11 wrong.
+  - **On dev, after Phase 13** (which released the disagreements that were not about the
+    question): Spider dev 55 of 71 refusals, one reading right in 46; KaggleDBQA dev 13 of
+    17, one right in 11. The stand-in: 28 of 50, one right in 23. The first reader is the
+    better one on Spider dev and the second on KaggleDBQA dev and the stand-in.
   - **The idea.** The refusal shows each reading's SQL and first rows, and the person picks
     one. Nothing is answered without a person seeing that the data allows two readings.
   - **Sam's call:** the product behaviour (a choice is not a refusal), how the choice is
