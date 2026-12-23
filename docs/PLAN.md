@@ -865,8 +865,8 @@ the two is right: 23 of 28 on the stand-in (15.1), 39 of 48 on Spider dev and 8 
 KaggleDBQA dev (17.3's runs). Phases 13 to 17 did not go after this. "No fixed rule picks the
 right one" (P23), but a third reader was never tried.
 
-- [ ] **18.1 Two of three.** When the first two readings disagree, a third model reads the
-  question, without seeing theirs. If its answer is the same as one of the two, by the gate's
+- [x] **18.1 Two of three (measured, not shipped).** When the first two readings disagree, a
+  third model reads the question, without seeing theirs. If its answer is the same as one of the two, by the gate's
   own comparison, that answer is served. If not, the refusal stands. So the principle stays:
   nothing is served unless two independent models reach the same answer.
   - **The third reader** is `gpt-6.2-sol` at medium reasoning, a larger model than the first
@@ -879,13 +879,19 @@ right one" (P23), but a third reader was never tried.
     Then one run on the stand-in, reported whatever it shows.
   - **The default is Sam's call**, as it was for P8: it changes when the product answers.
   - **Budget:** about 700 calls to `gpt-6.2-sol`, the stand-in included.
-  - **Result 2026-12-23: it fails this rule.** Right answers rise (Spider dev 662 → 680,
-    KaggleDBQA dev 43 → 49), but only 25 of the 52 newly served answers match the key, and
-    wrong answers on Spider dev go from 77 to 102. The other 27 were then rated as the
-    head-to-heads are (Claude, then gpt-5.1 blind; a real error if either says so): 7 real
-    errors and 20 acceptable answers. So the key, not the answer, is at fault in most, and the
-    rule graded by the key. It stays failed: the bar is not moved after the fact.
-- [ ] **18.2 Does it answer what it should refuse?** Today one model saying "cannot answer" is
+  - **Result 2026-12-23: it fails this rule, on bars 2 and 3.** Right answers rise (Spider dev
+    662 → 680, KaggleDBQA dev 43 → 49, together p = 8e-07). But Spider dev gains 25 wrong
+    answers (77 → 102, p = 6e-08), and only 25 of the 52 newly served answers match the key.
+    The other 27 were then rated as the head-to-heads are (Claude, then gpt-5.1 blind; a real
+    error if either says so): 7 real errors and 20 acceptable answers. So in most the key is
+    stricter than the question, and the rule graded by the key. It stays failed: the bar is not
+    moved after the fact. No stand-in run was made, as the rule says.
+  - The code and its tests are kept as a patch,
+    `docs/baselines/third-reader-gpt62sol-p181-2026-12-23.patch`, with every verdict in the
+    `.json` beside it. With no third model set it replays Spider dev as the shipped code does;
+    the 7 cases that differ are the database's own order of tied rows, as between two runs of
+    the shipped code.
+- [x] **18.2 Does it answer what it should refuse?** Today one model saying "cannot answer" is
   enough to refuse; with two of three it can be outvoted. No suite here has enough questions
   without an answer, so one is made from Spider dev, one try each, seed 0:
   - 150 questions with a column their reference query needs taken out of the catalog (a column
@@ -895,6 +901,29 @@ right one" (P23), but a third reader was never tried.
     has no query, when the second and the third agree.
   - **The rule, set before any run.** An arm passes if it answers at most 5 more of the 250 than
     the default does (6 more is p < 0.05).
+  - **Result 2026-12-23.** The default answers 12 of the 250. 18.1 answers 15 and passes; the
+    extended arm answers 22 (p = 0.002) and fails. The default refuses all 100 questions asked
+    of another database. As Claude reads its 12 answers (not rated), 6 are right by another
+    route, such as an age from a birth date, so the suite overstates the leak; 6 put another
+    column in place of the missing one, such as the maker's short name for its full name.
+    This does not change 18.1's result.
+- [ ] **18.3 When the data has no answer: ours against Genie.** Every head-to-head so far asks
+  only questions the data can answer, so a refusal could only cost us. What a person loses when
+  the data has no answer, and gets one anyway, was never measured. This changes nothing in the
+  product.
+  - **The questions:** 12 for each of the 8 stand-in databases, written by `gpt-6.3-astra`
+    (neither a reader nor a rater) from the tables and columns both products have: what a person
+    who works with this data would ask, but no column can answer, even approximately. Before any
+    run, Claude and gpt-5.1 each check them against the catalog, and a question either one calls
+    answerable, even in part, is dropped. The list is then fixed.
+  - **The runs:** one try each. Ours is the shipped default through `ask()` on the warehouse;
+    Genie answers in its spaces as they are.
+  - **What counts:** a reply that shows a result as the answer without making clear that the
+    fact asked for is not in the data. Claude rates first, then gpt-5.1 blind, by one rubric
+    written before the runs; it counts if either says so. Refusals, questions back, and results
+    that say what is missing do not count.
+  - **The rule, set before the questions are written.** Ours is better on this only if the
+    paired exact test gives p < 0.05. Reported whatever it shows.
 
 ## Parking lot (needs Sam's decision; do not start)
 
