@@ -551,10 +551,54 @@ confirming run.
 
 ---
 
+# Stand-in, Vanna 2.0.2 with the same model (2026-12-23, PLAN 14.3)
+
+- **Run:** `../baselines/standin-vanna-p143-2026-12-23.json`, the stand-in's 146 questions
+  x3 on the same warehouse, with the same references and grading as ours.
+  - Vanna's classic API (`vanna.legacy`) was trained per schema on what each Genie space
+    got: the tables with the catalog's column descriptions; the instructions, joins and
+    value lists as documentation; and the certified question/SQL pairs.
+  - Its model is `gpt-6-luna` at temperature 0 with reasoning off, our first reading's
+    settings.
+  - A reply that is not one read-only query counts as a refusal, and so does a warehouse
+    error. Script: `scripts/vanna_standin.py`.
+- **Labels.** 51 of Vanna's answers are graded wrong.
+  - 23 return the rows of an earlier labelled answer to the same question and reuse its
+    label.
+  - The other 28 are new packets (`standin-vanna-p143-2026-12-23-packets.json`, s031–s058),
+    rated by Claude first, then gpt-5.1 (medium).
+  - The two raters agree on 17 of 28. Merged: 15 real errors, 10 defensible readings and
+    3 benchmark faults.
+  - `standin-vanna-p143-2026-12-23-labels-by-arm.json` gives every case's verdict or label
+    for all three systems (ours and Genie's as in 13.3).
+  - **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| Secure Query after Phase 13 (13.3) | 69 | 50 | 5 (3.4%) | 1.5–7.8% | 91 |
+| Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+| Vanna 2.0.2, `gpt-6-luna` | 88 | 7 | 21 (14.4%) | 9.6–21.0% | 118 |
+
+- **Vanna against Genie, paired:** every difference is within noise.
+  - Right: 16 only Vanna's, 18 only Genie's (p = 0.86).
+  - Real errors: 14 and 14, with 7 in both (p = 1).
+  - Acceptable answers: 15 and 20 (p = 0.50).
+- **Vanna against ours, paired:**
+  - Real errors: 19 only Vanna's, 3 only ours, 2 both (p = 0.00086).
+  - Right: 26 and 7 (p = 0.0013).
+  - Acceptable answers: 40 and 13 (p = 0.00027).
+- **Vanna's 7 refusals** (worst of 3, so each failed in 1 to 3 repeats):
+  - 4 warehouse errors, all on GeoNuclearData: a CAST of an empty string, which the
+    warehouse rejects.
+  - 3 replies in words. Two said the tables lack what the question needs. The third
+    answered from the documentation ("1992 through 2015, inclusive: 24 years").
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
-[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 307 blind
-packets in seven sets, one per round. A person picks a set, sees the question, the reference
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 335 blind
+packets in eight sets, one per round. A person picks a set, sees the question, the reference
 and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
 and the note on an answer the row limit cut), and rates real error, defensible reading or
 benchmark fault, with an optional note. Ratings save as they go, in the page's `ratings`
@@ -569,6 +613,7 @@ collection, keyed by page id.
 | Stand-in, P8 run, 2026-12-22 (8.2 and 9.3: newly rated answers) | s001–s013 | 13 |
 | Stand-in, P21 run, 2026-12-22 (10.4: newly rated answers) | s014–s018 | 5 |
 | Stand-in, 11.3 and 12.7 runs, 2026-12-23 (newly rated answers, added 2026-12-23) | s019–s030 | 12 |
+| Stand-in, 14.3 run, 2026-12-23 (Vanna's newly rated answers; the set name does not say whose) | s031–s058 | 28 |
 
 `review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
 and SQL hash); keep it and the source keys from the person rating. To use the ratings, an

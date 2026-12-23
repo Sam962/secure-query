@@ -743,12 +743,16 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   planner result, the UI, tests, SECURITY, STATUS. Done 2026-12-23 (STATUS):
   `SECURE_QUERY_OFFER_READINGS`. The right answer is among the readings shown in 46 of 55
   disagreements on Spider dev, 11 of 13 on KaggleDBQA dev and 23 of 28 on the stand-in.
-- [ ] **14.3 Vanna on the stand-in (P22).** The open-source Vanna, given each schema's
+- [x] **14.3 Vanna on the stand-in (P22).** The open-source Vanna, given each schema's
   tables, column documentation and certified question/SQL pairs, with `gpt-6-luna` as its
   model, runs the 146 questions x3 on the warehouse through our harness, in its own
   environment (not a product dependency). Graded like ours; its wrong answers rated by
   Claude, then gpt-5.1, merged; compared with ours and Genie's. Files: a script in
-  `scripts/`, baselines, adjudication, STATUS, HANDOVER.
+  `scripts/`, baselines, adjudication, STATUS, HANDOVER. Done 2026-12-23 (STATUS): Vanna
+  2.0.2 gives 88 right, 7 refused, 21 real errors (14.4%) and 118 acceptable answers. That
+  is Genie's level: Genie gives 90, 2, 21 and 123, and every paired difference is within
+  noise. Ours gives 69, 50, 5 and 91; on real errors, 3 are only ours and 19 only Vanna's
+  (p = 0.00086).
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -892,7 +896,7 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   With P8 on as well: 74 right, real errors 11 (p = 0.029 against Genie), acceptable 95.
   The patch: `docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`.
 - **P22. Another text-to-SQL system on the stand-in** (proposed 2026-12-22, after 11.4;
-  Sam decided 2026-12-23: Vanna, with the same model, 14.3).
+  Sam decided 2026-12-23: Vanna, with the same model, 14.3; done 2026-12-23).
   Genie is the only system measured against ours. Published Spider and BIRD numbers
   measure answers to every question, while ours refuses when its readings disagree, so
   they do not compare with ours. The cheapest fair comparison runs one open-source system

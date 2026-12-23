@@ -72,6 +72,57 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 14.3: Vanna on the stand-in, with the same model (P22).**
+  - **What ran.** Vanna 2.0.2, the latest release, in its own environment (not a product
+    dependency): the stand-in's 146 questions x3 on the warehouse.
+    - It used Vanna's classic text-to-SQL API (`vanna.legacy`, ChromaDB store), the one
+      trained on tables, documentation and question/SQL pairs. 2.0's agent API instead lets
+      the model run SQL through a tool, with no schema in its default prompt.
+    - It was trained per schema on what each Genie space got: the tables, with the warehouse's
+      column types and the catalog's descriptions; the instructions, joins and value lists as
+      documentation; and the certified question/SQL pairs.
+    - Model `gpt-6-luna`, temperature 0, reasoning off: our first reading's settings, so only
+      the method differs. One `generate_sql` call per question and repeat: 438 calls.
+    - Graded like ours: the same warehouse, references and worst-of-3 rule. A reply that is
+      not one read-only query counts as a refusal, and so does a warehouse error.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Per answer given | Acceptable |
+    |---|---|---|---|---|---|
+    | Secure Query (13.3) | 69 | 50 | 5 (3.4%, 95% CI 1.5–7.8%) | 5.2% | 91 |
+    | Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%, 9.6–21.0%) | 14.6% | 123 |
+    | Vanna 2.0.2, `gpt-6-luna` | 88 | 7 | 21 (14.4%, 9.6–21.0%) | 15.1% | 118 |
+
+    - **Vanna against Genie, paired:** every difference is within noise. Right 16 only
+      Vanna's and 18 only Genie's (p = 0.86); real errors 14 and 14 (p = 1); acceptable
+      15 and 20 (p = 0.50).
+    - **Vanna against ours:** real errors 19 only Vanna's, 3 only ours (p = 0.00086). Right
+      26 and 7 (p = 0.0013); acceptable 40 and 13 (p = 0.00027).
+    - **Vanna's 7 refusals** (worst of 3): 4 warehouse errors on GeoNuclearData, a CAST of an
+      empty string; 3 replies in words. Two said the tables lack what the question needs; the
+      third answered from the documentation.
+  - **What it shows:**
+    - On this stand-in, open-source Vanna with the same knowledge and our first reading's
+      model matches Genie within noise on every count. Both mislead on about one question in
+      seven.
+    - Our lead is fewer real errors, not more answers. On the 50 questions we refuse, Vanna
+      gives 24 right answers, 13 defensible readings or benchmark faults and 11 real errors.
+      Genie's counts there are, by chance, the same.
+    - So each real error our refusals avoid costs about three acceptable answers. With P23
+      on (14.2), 28 of those refusals show both readings, and the right answer is among them
+      in 23.
+  - **Ratings.**
+    - 23 of Vanna's 51 wrong answers return rows an earlier label covers.
+    - The other 28 (s031–s058) were rated by Claude, then gpt-5.1 (medium). The raters agree
+      on 17 of 28. Merged: 15 real errors, 10 defensible readings, 3 benchmark faults.
+    - They are on the rating page as an eighth set, "Stand-in, 14.3 run"; the name does not
+      say whose. No person rated.
+  - **Files:**
+    - `scripts/vanna_standin.py`, in three steps: prepare, generate, grade;
+    - `docs/baselines/standin-vanna-p143-2026-12-23.json`, the graded cases and what Vanna
+      was trained on;
+    - `docs/adjudication/standin-vanna-p143-2026-12-23-*`.
+
 - **2026-12-23 — PLAN 14.2: when two readings disagree, show both (P23; off by default).**
   - **What changed.** With `SECURE_QUERY_OFFER_READINGS=1`, an `unstable_answer` refusal carries
     the readings that disagreed (`readings` in the response). Each has:

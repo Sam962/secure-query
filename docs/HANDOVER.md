@@ -63,7 +63,13 @@ adjudicated wrong-rate (PLAN.md, Goal).
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
-  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set; how to read the ratings back: `docs/adjudication/README.md`):
+  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set and 14.3's Vanna answers as an eighth; how to read the ratings back: `docs/adjudication/README.md`):
+  - **The stand-in, three systems (14.3, 2026-12-23).** Vanna 2.0.2 (open source, its classic
+    API) got what each Genie space gets and our first reading's model, `gpt-6-luna`. It gives
+    88 right, 7 refused, 21 real errors (14.4%) and 118 acceptable answers: Genie's level
+    (90, 2, 21, 123), with every paired difference within noise. Against ours: real errors
+    3 only ours and 19 only Vanna's (p = 0.00086); acceptable answers 13 and 40
+    (p = 0.00027). Our lead is fewer real errors, not more answers.
   - **The stand-in after Phase 13 (13.3, 2026-12-23, the shipped default, P8 on; 12.7's
     replies replayed):** 69 right, 50 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%),
     acceptable answers 91. Against Genie: real errors p = 0.00086, acceptable answers 8 only
@@ -130,11 +136,12 @@ Open, all waiting for Sam:
 2. A human adjudication pass. The wrong answers behind today's numbers are on the rating
    page (8.3): both head-to-heads, the 19 of the 6.1 re-grade, every wrong answer of the
    7.3 Spider test run (including those that reuse labels from 2026-11-12 and 11-13) and the
-   18 of 8.2, 9.3 and 10.4, and the 12 of 11.3 and 12.7 (s019–s030). Not on it: the 60 right answers (`*-right60-packets.json`,
+   18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P22 (another
-   text-to-SQL system on the stand-in). Decided on 2026-12-23: P8 is on (12.1; a run that
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P24 (which of two
+   answers with the same distinct rows to serve). P22 is done (14.3, Vanna) and P23 is
+   built, off by default (14.2). Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
    and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
    models pick different close questions. It is not shipped; the patch is kept. P1, P4,

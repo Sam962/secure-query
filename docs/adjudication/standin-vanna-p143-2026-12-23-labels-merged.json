@@ -1,0 +1,142 @@
+{
+ "s031": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s032": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s033": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s034": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s035": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s036": {
+  "label": "ambiguous",
+  "claude": "benchmark_fault",
+  "gpt51": "ambiguous"
+ },
+ "s037": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "ambiguous"
+ },
+ "s038": {
+  "label": "ambiguous",
+  "claude": "benchmark_fault",
+  "gpt51": "ambiguous"
+ },
+ "s039": {
+  "label": "benchmark_fault",
+  "claude": "benchmark_fault",
+  "gpt51": "benchmark_fault"
+ },
+ "s040": {
+  "label": "benchmark_fault",
+  "claude": "benchmark_fault",
+  "gpt51": "benchmark_fault"
+ },
+ "s041": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s042": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s043": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s044": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s045": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s046": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "ambiguous"
+ },
+ "s047": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "ambiguous"
+ },
+ "s048": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s049": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s050": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "ambiguous"
+ },
+ "s051": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s052": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "benchmark_fault"
+ },
+ "s053": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "benchmark_fault"
+ },
+ "s054": {
+  "label": "benchmark_fault",
+  "claude": "benchmark_fault",
+  "gpt51": "benchmark_fault"
+ },
+ "s055": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s056": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s057": {
+  "label": "real_error",
+  "claude": "ambiguous",
+  "gpt51": "real_error"
+ },
+ "s058": {
+  "label": "ambiguous",
+  "claude": "benchmark_fault",
+  "gpt51": "ambiguous"
+ }
+}
