@@ -72,6 +72,24 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.4 completed: the second rater, and P21 with P8 on.** Sam added
+  OpenAI credits, so both waiting runs ran.
+  - gpt-5.1 (medium reasoning) rated s014–s018: real error for s017 and s018, benchmark
+    fault for the other three. Merged as before (real error if either rater says so), the
+    labels are Claude's: 3 real errors, 2 defensible readings. P21's counts are final: real
+    errors 16, acceptable answers 101.
+  - P21 with P8 on (first readings replayed from the P21 arm's recording, second readings
+    fresh from gpt-6.1-terra, no failed call; `docs/baselines/standin-gpt6luna-p21-p8on-2026-12-22.json`):
+    74 right, 40 refused, real errors 11 (7.5%, 95% CI 4.3–13.0%), acceptable answers 95.
+    Every wrong answer returns rows an earlier label covers.
+  - Against Genie's 23 real errors: 7 only ours, 19 only Genie's, 4 both (p = 0.029), the
+    first arm under 23 with significance that also answers more than the default. Against P8
+    alone (62 / 55 / 7 / 84): right 3 / 15 (p = 0.0075), refused 21 / 6 (p = 0.0059), real
+    errors 1 / 5 (p = 0.22). Against P21 alone, P8 trades 5 real errors (6 / 1, p = 0.125)
+    for 11 more refusals (7 / 18, p = 0.043).
+  - Genie still gives more acceptable answers against every arm (121 to our 95 with both
+    switches, p = 0.0001): it answers 144 of 146.
+
 - **2026-12-22 — PLAN 10.5: pull request text for Phases 9 and 10; Phase 10 done.** No pull
   request is open for Phase 9 (the last merged is #19, Phase 8), so one text covers both. It
   is ready for Sam to open (HANDOVER: Sam opens and merges). P8 and P21 stay off; the text

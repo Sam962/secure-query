@@ -326,7 +326,7 @@
   "kaggledbqa_test_TheHistoryofBaseball_010": {
    "verdict": "wrong",
    "label": "ambiguous",
-   "rated": "10.4 s014 (standin-gpt6luna-p21-2026-12-22-labels-claude.json; one rater, the second waits)",
+   "rated": "10.4 s014 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
    "fingerprint": "ddf7c76bcf8d1bc8"
   },
   "kaggledbqa_test_TheHistoryofBaseball_011": {
@@ -352,7 +352,7 @@
   "kaggledbqa_test_TheHistoryofBaseball_020": {
    "verdict": "wrong",
    "label": "real_error",
-   "rated": "10.4 s015 (standin-gpt6luna-p21-2026-12-22-labels-claude.json; one rater, the second waits)",
+   "rated": "10.4 s015 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
    "fingerprint": "c544ce56ce2e2bc4"
   },
   "kaggledbqa_test_TheHistoryofBaseball_021": {
@@ -465,7 +465,7 @@
   "kaggledbqa_test_USWildFires_024": {
    "verdict": "wrong",
    "label": "ambiguous",
-   "rated": "10.4 s016 (standin-gpt6luna-p21-2026-12-22-labels-claude.json; one rater, the second waits)",
+   "rated": "10.4 s016 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
    "fingerprint": "4cd5b8cb1987d1f9"
   },
   "kaggledbqa_test_WhatCDHipHop_002": {
@@ -480,7 +480,7 @@
   "kaggledbqa_test_WhatCDHipHop_006": {
    "verdict": "wrong",
    "label": "real_error",
-   "rated": "10.4 s017 (standin-gpt6luna-p21-2026-12-22-labels-claude.json; one rater, the second waits)",
+   "rated": "10.4 s017 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
    "fingerprint": "a20e7d6f2d800b66"
   },
   "kaggledbqa_test_WhatCDHipHop_007": {
@@ -557,7 +557,7 @@
   "kaggledbqa_test_WorldSoccerDataBase_003": {
    "verdict": "wrong",
    "label": "real_error",
-   "rated": "10.4 s018 (standin-gpt6luna-p21-2026-12-22-labels-claude.json; one rater, the second waits)",
+   "rated": "10.4 s018 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
    "fingerprint": "6e7c8c64d00045cb"
   },
   "kaggledbqa_test_WorldSoccerDataBase_005": {
@@ -571,6 +571,582 @@
    "fingerprint": "44db89170d8b1236",
    "label": "real_error",
    "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_008": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_009": {
+   "verdict": "wrong",
+   "fingerprint": "3f5d3f10c2ca41cf",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_010": {
+   "verdict": "wrong",
+   "fingerprint": "04617892fa2a3acb",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_011": {
+   "verdict": "right"
+  }
+ },
+ "p21on": {
+  "kaggledbqa_test_GeoNuclearData_000": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_003": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_004": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_005": {
+   "verdict": "wrong",
+   "fingerprint": "bf2bc54c1f415e40",
+   "label": "benchmark_fault",
+   "reused_from": "2026-12-22 9.3 merged (secure_query)"
+  },
+  "kaggledbqa_test_GeoNuclearData_006": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_007": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_008": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_009": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_010": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_012": {
+   "verdict": "wrong",
+   "fingerprint": "4e8d15c2fb61e335",
+   "label": "ambiguous",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_GeoNuclearData_013": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_014": {
+   "verdict": "wrong",
+   "fingerprint": "7ad3bba6403a0798",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_GeoNuclearData_015": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_016": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_017": {
+   "verdict": "wrong",
+   "fingerprint": "49dca65f362fee40",
+   "label": "ambiguous",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_GeoNuclearData_018": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_019": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_020": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GeoNuclearData_021": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_001": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_002": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_003": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_004": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_005": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_006": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_007": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_008": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_010": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_011": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_013": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_014": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_015": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_016": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_GreaterManchesterCrime_017": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_000": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_001": {
+   "verdict": "wrong",
+   "fingerprint": "db3f111175d73924",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_002": {
+   "verdict": "wrong",
+   "fingerprint": "53d2ec6ca8e4fa5d",
+   "label": "real_error",
+   "reused_from": "2026-12-22 9.3 merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_005": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_Pesticide_007": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_008": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_Pesticide_009": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_Pesticide_011": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_012": {
+   "verdict": "wrong",
+   "fingerprint": "488b4e631bbc61fb",
+   "label": "ambiguous",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_013": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_Pesticide_014": {
+   "verdict": "wrong",
+   "fingerprint": "374f1f5ffcaa8de6",
+   "label": "real_error",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_015": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_016": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_017": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_018": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_Pesticide_020": {
+   "verdict": "wrong",
+   "fingerprint": "0f4d63ce1e1da4d7",
+   "label": "ambiguous",
+   "reused_from": "2026-12-22 re-grade merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_021": {
+   "verdict": "wrong",
+   "fingerprint": "41e16a6c419853dc",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_022": {
+   "verdict": "wrong",
+   "fingerprint": "08f271887ce94707",
+   "label": "ambiguous",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_025": {
+   "verdict": "wrong",
+   "fingerprint": "ec414ce44f998cdd",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_Pesticide_026": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_028": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_Pesticide_030": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_Pesticide_031": {
+   "verdict": "wrong",
+   "fingerprint": "8808055dea7ad7fe",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_Pesticide_032": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_Pesticide_033": {
+   "verdict": "refused",
+   "why": "planner_refusal"
+  },
+  "kaggledbqa_test_StudentMathScore_000": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_StudentMathScore_001": {
+   "verdict": "wrong",
+   "fingerprint": "efcfc29497a6549a",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_StudentMathScore_004": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_StudentMathScore_006": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_StudentMathScore_008": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_StudentMathScore_009": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_StudentMathScore_010": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_StudentMathScore_011": {
+   "verdict": "wrong",
+   "fingerprint": "e4ca8c4f6806fe75",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_StudentMathScore_012": {
+   "verdict": "wrong",
+   "fingerprint": "e3b0c44298fc1c14",
+   "label": "real_error",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_StudentMathScore_013": {
+   "verdict": "wrong",
+   "fingerprint": "c9820088daf443b5",
+   "label": "real_error",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_StudentMathScore_014": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_StudentMathScore_015": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_StudentMathScore_016": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_StudentMathScore_017": {
+   "verdict": "refused",
+   "why": "no_stored_value"
+  },
+  "kaggledbqa_test_StudentMathScore_018": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_000": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_002": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_003": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_004": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_005": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_008": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_009": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_010": {
+   "verdict": "wrong",
+   "label": "ambiguous",
+   "rated": "10.4 s014 (standin-gpt6luna-p21-2026-12-22-labels-merged.json)",
+   "fingerprint": "ddf7c76bcf8d1bc8"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_011": {
+   "verdict": "wrong",
+   "fingerprint": "e246db9948cbe26b",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_012": {
+   "verdict": "wrong",
+   "fingerprint": "542300d2a47d180c",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_018": {
+   "verdict": "refused",
+   "why": "planner_refusal"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_019": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_020": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_021": {
+   "verdict": "wrong",
+   "fingerprint": "be8b2b3f73b4a119",
+   "label": "ambiguous",
+   "reused_from": "2026-12-22 re-grade merged (genie)"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_022": {
+   "verdict": "refused",
+   "why": "planner_refusal"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_023": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_024": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_025": {
+   "verdict": "refused",
+   "why": "validation_failed"
+  },
+  "kaggledbqa_test_TheHistoryofBaseball_026": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_USWildFires_001": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_002": {
+   "verdict": "wrong",
+   "fingerprint": "eaa17c7e6069b9dc",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_003": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_004": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_005": {
+   "verdict": "wrong",
+   "fingerprint": "da87dc77d7e6046f",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_006": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_007": {
+   "verdict": "wrong",
+   "fingerprint": "8bac831f6052ec1d",
+   "label": "ambiguous",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_008": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_009": {
+   "verdict": "wrong",
+   "fingerprint": "ca3c0cbe92037ccb",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_010": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_011": {
+   "verdict": "wrong",
+   "fingerprint": "70d1651569bdd486",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (genie)"
+  },
+  "kaggledbqa_test_USWildFires_013": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_USWildFires_014": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_015": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_016": {
+   "verdict": "wrong",
+   "fingerprint": "718b4b2a395e684c",
+   "label": "real_error",
+   "reused_from": "2026-12-22 8.2 merged (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_017": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_018": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_USWildFires_019": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_020": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_022": {
+   "verdict": "wrong",
+   "fingerprint": "19b11f667255c90c",
+   "label": "benchmark_fault",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_USWildFires_023": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_USWildFires_024": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WhatCDHipHop_002": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_003": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_004": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_006": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WhatCDHipHop_007": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WhatCDHipHop_008": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_010": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_011": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_014": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_015": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_016": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_017": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_018": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_019": {
+   "verdict": "wrong",
+   "fingerprint": "5d715117c5bda436",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_020": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_021": {
+   "verdict": "wrong",
+   "fingerprint": "68097dd6516d475e",
+   "label": "real_error",
+   "reused_from": "2026-11-22 gpt-5 (secure_query)"
+  },
+  "kaggledbqa_test_WhatCDHipHop_022": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WhatCDHipHop_023": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WhatCDHipHop_024": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WhatCDHipHop_025": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_000": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_001": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_002": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_003": {
+   "verdict": "refused",
+   "why": "unstable_answer"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_005": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_006": {
+   "verdict": "right"
+  },
+  "kaggledbqa_test_WorldSoccerDataBase_007": {
+   "verdict": "refused",
+   "why": "unstable_answer"
   },
   "kaggledbqa_test_WorldSoccerDataBase_008": {
    "verdict": "right"

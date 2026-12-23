@@ -1,0 +1,22 @@
+{
+ "s017:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query ignores the 'houston' condition (the tags table and tag filter) and instead returns the globally most-downloaded release, which does not answer the question as framed by the schema."
+ },
+ "s016:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for a latitudinal band, but the gold query returns a single precise latitude value rather than any banding, whereas the system query reasonably aggregates into latitude bands, so the discrepancy reflects an issue with the benchmark, not the system."
+ },
+ "s014:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the award associated with the single highest-paid player, which aligns with taking a max over player salaries per award rather than the gold query’s average-salary interpretation."
+ },
+ "s018:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the year with most matches, which maps naturally to the betfront.YEAR field used in the gold query, while the system instead aggregates by football_data.Season (a different, season-range field in another table), yielding a different and misleading answer."
+ },
+ "s015:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the birth month with the highest likelihood of being elected (a proportion over inducted vs non-inducted), while the gold query only counts inducted players by month; the system query actually models likelihood via an average over inducted flags, so the discrepancy is due to the gold query not matching the stated intent."
+ }
+}

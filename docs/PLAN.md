@@ -541,9 +541,9 @@ a person's ratings, merging.
   P21's variant as a third arm if 10.3 favours it. New wrong answers rated as in 8.2. Files:
   STATUS, HANDOVER, `docs/adjudication/`, `docs/baselines/`. Done 2026-12-22 (STATUS): 10.1
   changes no answer on the stand-in (both arms replayed). P21's arm: 76 right / 29 refused
-  against 66 / 41, real errors 16 (at most 18) against 15 and Genie's 23, acceptable 101
-  against 90 and Genie's 121. Waiting for OpenAI credits: the second rater for the 5 new
-  answers, and P21 with P8 on.
+  against 66 / 41, real errors 16 against 15 and Genie's 23, acceptable 101 against 90 and
+  Genie's 121. P21 with P8 on: 74 right / 40 refused, real errors 11 (p = 0.029 against
+  Genie's 23), acceptable 95.
 - [x] **10.5 Pull request text** for Phase 10. Done 2026-12-22 (STATUS): one text for Phases
   9 and 10, since no pull request is open for Phase 9.
 
@@ -673,5 +673,6 @@ a person's ratings, merging.
   measured variant changes the prompt only), and a narrower rule (stand in only for the
   measure the data lacks, keep every filter or refuse). Left: Sam's call on the product
   behaviour. On the stand-in (10.4, STATUS) it answers 12 more questions: 10 more right,
-  real errors 15 to 16 (at most 18) against Genie's 23, acceptable answers 90 to 101
-  against Genie's 121. The patch: `docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`.
+  real errors 15 to 16 against Genie's 23, acceptable answers 90 to 101 against Genie's 121.
+  With P8 on as well: 74 right, real errors 11 (p = 0.029 against Genie), acceptable 95.
+  The patch: `docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`.

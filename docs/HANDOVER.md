@@ -42,8 +42,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
     Phase 9 (9.3): real errors 15 and 7 (p = 0.19 and 0.0025), refused 41 and 55, acceptable
     answers 90 and 84; 5 more questions answered in each arm, one of them a real error by the
     merge (the raters split). With P21's prompt (10.4, not shipped): 76 right, refused 29,
-    real errors 16 (at most 18 once the second rater runs; Genie 23, p = 0.21), acceptable
-    answers 101 to Genie's 121.
+    real errors 16 (Genie 23, p = 0.21), acceptable answers 101 to Genie's 121. With P21
+    and P8 both on: 74 right, refused 40, real errors 11 (p = 0.029), acceptable 95.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap.
@@ -65,12 +65,11 @@ adjudicated wrong-rate (PLAN.md, Goal).
   fixed and every recorded run re-graded (6.1); P19, a false disagreement when one reading
   shows an extra column, is fixed: one more right answer on Spider dev 400 ×3, no wrong
   answer added (6.2).
-- Both keys in `.env` were replaced on 2026-12-22 and work, but the OpenAI account ran out
-  of credits that day during 10.4 (HTTP 429 "You have no credits remaining"). Until credits
-  are added no fresh model run or gpt-5.1 rating works; replays from `--llm-cache` do.
-  Waiting on it: gpt-5.1's ratings of s014–s018 and P21's stand-in arm with P8 on (STATUS
-  10.4). A Databricks token works only in the workspace that issued it; a token from
-  another workspace answers HTTP 403 "Invalid access token".
+- Both keys in `.env` were replaced on 2026-12-22 and work. The OpenAI account ran out of
+  credits once that day (HTTP 429 "You have no credits remaining"); Sam added more and the
+  runs waiting on it are done (STATUS 10.4). A Databricks token works only in the
+  workspace that issued it; a token from another workspace answers HTTP 403 "Invalid access
+  token".
 
 Open, all waiting for Sam:
 
@@ -85,16 +84,15 @@ Open, all waiting for Sam:
 3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
    confirming run on Spider test (7.3) and the stand-in run against Genie (8.2) both
    recommend it), P21 (answer the closest question and state it, instead of refusing: on
-   the stand-in 10 more right answers for 1 to 3 more real errors, 10.4), P5 (masking), P6
-   (conversation). P1, P4, P9, P19 and P20 are done.
+   the stand-in 10 more right answers for 1 more real error; with P8 on as well, real
+   errors 11 against Genie's 23, p = 0.029, 10.4), P5 (masking), P6 (conversation). P1, P4,
+   P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
 5. `data/rewrite/` is an untracked copy of the repository from 2026-10-06 (about 15,000
    lines). Git, pytest and ruff ignore it, but it shows up in every search; delete it when
    it is no longer needed.
-6. OpenAI credits (above): gpt-5.1's ratings of s014–s018 and P21's stand-in arm with P8
-   on wait for them.
 
 Live checks on the stand-in workspace (load the keys with `set -a; source .env; set +a`;
 all ran on 2026-12-22, STATUS):

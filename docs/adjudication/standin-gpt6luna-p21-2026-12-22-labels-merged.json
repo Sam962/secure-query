@@ -1,0 +1,27 @@
+{
+ "s014": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s015": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "benchmark_fault"
+ },
+ "s016": {
+  "label": "ambiguous",
+  "claude": "ambiguous",
+  "gpt51": "benchmark_fault"
+ },
+ "s017": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s018": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ }
+}
