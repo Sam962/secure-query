@@ -626,6 +626,58 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   - The stand-in, once: real errors 17 → 16 by default and 8 → 7 with P8 on (against
     Genie's 23, p = 0.0015), with no right answer lost.
 
+## Phase 12 — Sam's decisions of 2026-12-23, and the fixes left (agent, under Sam's goal)
+
+Sam answered four questions on 2026-12-23:
+- P8 on by default.
+- The three joins the catalog draft proposes for the stand-in approved, as its owner, with
+  Genie given the same.
+- 11.3 retried with 11.4's check.
+- The small fixes.
+
+He left P21 to judgment ("use what is best"); it is built and measured, and ships only by
+its rule below. Dev is measured per task with P8 on, the new default. The stand-in gets one
+confirming run at the end with every change that shipped, instead of one per task. A wrong
+answer added with exact McNemar p < 0.05 on a dev suite blocks a task, as does a right
+answer lost with p < 0.05.
+
+- [x] **12.1 P8 on by default.** On OpenAI's own API, the default planner model's second
+  reader is `gpt-6.1-terra`; any other model or endpoint keeps reading with its own model.
+  `SECURE_QUERY_CHECK_MODEL` still names the second reader (`gpt-6-luna` reads twice with
+  one model). Measured in P8 and 11.4; nothing new to run. Files: `planner/llm.py`, tests,
+  README, HANDOVER, STATUS. Done 2026-12-23 (STATUS): tested, and checked live through
+  `ask()`.
+- [ ] **12.2 The stand-in's joins.** The stand-in build skipped the draft's join discovery,
+  so StudentMathScore has no join and three of its dev questions fail for lack of one. The
+  three proposed joins go into the two catalogs and Genie's two spaces, and the build script
+  runs the discovery as the product's draft does. Measure KaggleDBQA dev (leave-one-out,
+  P8 on) before and after. Files: `scripts/kaggledbqa_warehouse.py`, the two catalogs,
+  STATUS.
+- [ ] **12.3 A LIKE pattern or a number that no row has.** The no-stored-value check covers
+  string equality only. `ILIKE '%Fairfax County%'` against 'FAIRFAX CO SCHS', or
+  `yr_data = 2017` where 17 is stored, returns a confidently empty answer: 3 dev answers,
+  all wrong. Such a filter gets the literal's repair, and if still unmatched, the refusal
+  with close stored values. Measure by replay on both dev suites. Files:
+  `planner/sql_values.py`, `planner/sql_plan.py`, tests, STATUS.
+- [ ] **12.4 A route that fails its check is planned without certified answers.** 11.4
+  refuses it, but two free readings would answer 2 of its 5 refused dev questions right. In
+  that case the question is planned again with no certified answers, two readings and the
+  gate as usual. Measure by replay on both dev suites. Files: `planner/sql_plan.py`, tests,
+  STATUS.
+- [ ] **12.5 11.3 retried with 11.4's check.** Each certified answer's SQL is shown under its
+  question again, now that a route both readings take is checked. Fresh replies on both dev
+  suites (a prompt change). Files: `kernel/catalog.py`, tests, STATUS.
+- [ ] **12.6 P21 built: the closest reading, stated.** When the data lacks a word the
+  question uses, the planner answers the nearest question the data answers. It keeps every
+  filter the question names, and the reply states the reading, which is shown with the
+  answer. Both readings still have to agree. Ships only if refusals fall and wrong answers
+  do not rise on KaggleDBQA dev. Files: planner prompt and reply, `api/service.py`, tests,
+  STATUS.
+- [ ] **12.7 One confirming run on the stand-in.** All 146 questions x3 with every change
+  that shipped (P8 on), and Genie re-run on StudentMathScore and TheHistoryofBaseball with
+  the joins. New answers rated by Claude, then gpt-5.1, merged; compared with Genie. Files:
+  baselines, adjudication, STATUS, HANDOVER.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -661,7 +713,8 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
 - **P5. Sensitivity levels and masking.** PII is high or not, per column. Roles, masking and
   checks on returned rows need the customer's data classification.
 - **P6. Conversation.** Follow-up questions and a feedback loop from users into the dev suite.
-- **P8. A different model as the gate's second reader.** `SECURE_QUERY_CHECK_MODEL` exists
+- **P8. A different model as the gate's second reader — on by default since 2026-12-23 in
+  12.1** (Sam's decision). `SECURE_QUERY_CHECK_MODEL` exists
   and is off. On Spider dev 400 with `gpt-6.1-terra` it cut wrong answers from 42 to 29 and
   right answers from 300 to 281 (STATUS, 2026-11-14). Paired, both changes are significant
   (exact McNemar p = 0.0019 right, 0.00098 wrong; STATUS, 2026-12-22): about 1.5 right
@@ -674,8 +727,8 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   14 → 6 (p = 0.022), right answers 63 → 59 (p = 0.22), refusals 46 → 60 (p = 0.004); only
   with P8 on are its real errors clearly below Genie's 23 (p = 0.0009; default p = 0.12).
   With Phase 9 (9.3): real errors 15 → 7, refusals 41 → 55; against Genie p = 0.0025 with P8,
-  0.19 without. Recommended. Left: Sam's call on the answer rate it costs; to turn it on, set
-  `SECURE_QUERY_CHECK_MODEL=gpt-6.1-terra`.
+  0.19 without. With 11.4: real errors 16 → 7 (p = 0.0015 against Genie). Sam turned it on
+  (12.1); `SECURE_QUERY_CHECK_MODEL=gpt-6-luna` reads twice with one model.
 - **P9. NULL ordering on Databricks — done 2026-12-22 in 7.1** (STATUS). `ORDER BY x LIMIT
   1` for "the lowest X" answered a NULL row on Databricks (NULL sorts first ascending there,
   last on DuckDB). Model-written SQL now sorts NULLs last on every engine.
@@ -744,7 +797,8 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   count(*) DESC LIMIT 1`), any real rows passed. Found in 5.8, where the two runs checked
   first changed no right answer; re-grading every recorded run found right answers that were
   not ties in Spider test, KaggleDBQA and both systems in both head-to-heads.
-- **P21. The closest reading, stated, instead of a refusal** (proposed 2026-12-22, Phase 10).
+- **P21. The closest reading, stated, instead of a refusal** (proposed 2026-12-22, Phase 10;
+  Sam left it to judgment on 2026-12-23, so 12.6 builds and measures it).
   Most planner refusals on KaggleDBQA decline a word the data does not define: "which
   neighborhood has the highest crime rate" with no population, "which pesticides are most
   used" in a table of test results. The prompt asks for that ("cannot_answer instead of a

@@ -20,7 +20,7 @@ New here? Read [docs/DEMO.md](docs/DEMO.md) (why this exists) then come back her
 ## How to use the model
 
 The planner needs an LLM that emits `{"sql": "..."}` JSON; the kernel validates and rewrites it.
-The default is OpenAI **`gpt-6-luna`** with reasoning off (`SECURE_QUERY_PROVIDER=openai`); the numbers in [docs/STATUS.md](docs/STATUS.md) are for it. It replaced `gpt-4.1-mini`, which OpenAI removes on 2027-01-14. Any model on an OpenAI-compatible endpoint works; measure it first ([docs/EVAL.md](docs/EVAL.md), "Qualifying a new model").
+The default is OpenAI **`gpt-6-luna`** with reasoning off (`SECURE_QUERY_PROVIDER=openai`); the two-readings gate's second reading comes from **`gpt-6.1-terra`** (PLAN 12.1). The numbers in [docs/STATUS.md](docs/STATUS.md) are for `gpt-6-luna`; before 12.1 its second reading was `gpt-6-luna` too, unless a number says P8 on. `gpt-6-luna` replaced `gpt-4.1-mini`, which OpenAI removes on 2027-01-14. Any model on an OpenAI-compatible endpoint works; measure it first ([docs/EVAL.md](docs/EVAL.md), "Qualifying a new model").
 **qwen2.5:7b** via [Ollama](https://ollama.com) is a local option for demos without an API key; it is not what the numbers measure.
 
 ### 1. Local demo data
@@ -121,6 +121,7 @@ Copy [`.env.example`](.env.example) to `.env`. Never commit `.env`.
 | Variable | Purpose |
 |----------|---------|
 | `SECURE_QUERY_PROVIDER` / `SECURE_QUERY_MODEL` | Planner LLM (default OpenAI `gpt-6-luna`) |
+| `SECURE_QUERY_CHECK_MODEL` | The gate's second reader (default `gpt-6.1-terra` with `gpt-6-luna` on OpenAI's API, else the planner's own model; `gpt-6-luna` reads twice with one model) |
 | `SECURE_QUERY_BASE_URL` | Any OpenAI-compatible endpoint |
 | `SECURE_QUERY_REASONING_EFFORT` | Reasoning setting sent to the model; OpenAI default `none` |
 | `SECURE_QUERY_AUTH_MODE` | `dev` \| `token` \| `header` \| `jwt` (OIDC; see [docs/SECURITY.md](docs/SECURITY.md)) |

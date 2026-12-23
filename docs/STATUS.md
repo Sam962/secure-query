@@ -72,6 +72,19 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.1: P8 on by default (Sam's decision).**
+  - **The change.** On OpenAI's own API, `gpt-6-luna`'s second reading now comes from
+    `gpt-6.1-terra`. Another model or endpoint keeps reading with its own model, which may
+    be the only one it serves. `SECURE_QUERY_CHECK_MODEL` overrides both; `gpt-6-luna`
+    reads twice with one model, as every number before this entry did unless it says P8 on.
+  - **The evidence** is P8's (PLAN): on the stand-in with 11.4, real errors 16 → 7
+    (Genie's 23, p = 0.0015), right 66 → 63, refused 39 → 53. On Spider test 400 (7.3),
+    real errors 12 → 3.
+  - **Test.** The default pairing, another endpoint, a local provider, and the override; it
+    fails on the old code.
+  - **Live through `ask()`** on Chinook with the setting unset: each question called
+    `gpt-6.1-terra` and `gpt-6-luna` and was answered.
+
 - **2026-12-22 — PLAN 11.4: a certified route is checked like any answer.** The gate took
   two readings that chose the same certified answer as the same query, so nothing checked
   that the certified question is this one. 11.3 found the hole: both readings agreed on

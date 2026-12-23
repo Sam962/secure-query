@@ -36,8 +36,10 @@ adjudicated wrong-rate (PLAN.md, Goal).
   not shipped. It showed that the gate never checked a certified route both readings take,
   so 11.4 checks one: a reading that cannot route, shown the approved query, must reach the
   same answer. That is shipped. On KaggleDBQA dev, wrong answers went 14 → 9 with no right
-  answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. No PLAN task is
-  open that an agent can do alone.
+  answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. On 2026-12-23
+  Sam decided the parking-lot questions put to him (PLAN Phase 12): P8 is on by default
+  (12.1), the stand-in gets the three joins the draft proposes, 11.3 is retried with 11.4's
+  check, and P21 is built and measured. Phase 12 is the open work, in order.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -100,12 +102,10 @@ Open, all waiting for Sam:
    18 of 8.2, 9.3 and 10.4. Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
-   confirming run on Spider test (7.3) and the stand-in run against Genie (8.2) both
-   recommend it), P21 (answer the closest question and state it, instead of refusing: on
-   the stand-in 10 more right answers for 1 more real error; with P8 on as well, real
-   errors 11 against Genie's 23, p = 0.029, 10.4), P5 (masking), P6 (conversation). P1, P4,
-   P9, P19 and P20 are done.
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P22 (another
+   text-to-SQL system on the stand-in). Decided on 2026-12-23: P8 is on (12.1; a run that
+   needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`), and P21 is
+   built and measured (12.6), to ship only by its rule. P1, P4, P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.

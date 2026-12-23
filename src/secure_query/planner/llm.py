@@ -25,6 +25,10 @@ _TOKEN_PARAMS = ("max_completion_tokens", "max_tokens")  # newer OpenAI models /
 _OPTIONAL_PARAMS = ("temperature", "seed", "reasoning_effort")
 _LOG = logging.getLogger(__name__)
 DEFAULT_MODEL = "gpt-6-luna"
+DEFAULT_CHECK_MODEL = "gpt-6.1-terra"
+"""The gate's second reader for DEFAULT_MODEL on OpenAI's own API (PLAN P8, on since 12.1).
+On the stand-in it cut real errors from 16 to 7 for 3 right answers (STATUS, 2026-12-22).
+Set SECURE_QUERY_CHECK_MODEL to the planner's own model to have it read the question twice."""
 
 
 class LLMClient(Protocol):
@@ -116,6 +120,7 @@ class OpenAIClient:
         self._rejected: set[str] = set()  # parameters this model refused; see _create
         self._breaker = _breaker_for(provider, base_url or "")
         self._twin: OpenAIClient | None = None
+        self._own_endpoint = provider == "openai" and not base_url
         self._json_mode = (
             json_mode if json_mode is not None else provider in ("openai", "groq")
         )
@@ -199,13 +204,16 @@ class OpenAIClient:
     def check_twin(self) -> OpenAIClient:
         """The gate's second reader: the same connection, sampling at CHECK_TEMPERATURE.
 
-        SECURE_QUERY_CHECK_MODEL names another model on the same endpoint for this reading;
-        two different models agree on a wrong answer less often than one model read twice.
+        Two different models agree on a wrong answer less often than one model read twice:
+        DEFAULT_MODEL on OpenAI's API is checked by DEFAULT_CHECK_MODEL, any other model or
+        endpoint by itself (it may serve no other). SECURE_QUERY_CHECK_MODEL names the
+        second reader's model on the same endpoint.
         """
         if self._twin is None:
             twin = copy.copy(self)
             twin.temperature = CHECK_TEMPERATURE
-            twin._model = os.environ.get("SECURE_QUERY_CHECK_MODEL") or self._model
+            paired = self._own_endpoint and self._model == DEFAULT_MODEL
+            twin._model = os.environ.get("SECURE_QUERY_CHECK_MODEL") or (DEFAULT_CHECK_MODEL if paired else self._model)
             twin._rejected = set(self._rejected)
             self._twin = twin
         return self._twin
