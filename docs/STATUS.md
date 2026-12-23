@@ -73,6 +73,10 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 19.3: set-up of the business test begun, not run.** The 25 retail tables are
+  in the workspace and match the source on all 244 columns. Our catalog and the Genie space are
+  written from one source; the space is not created. The questions are unopened and there is no
+  result yet. What is left is listed under 19.3.
 - **2026-12-23 — PLAN 19.2c: a large total is no longer refused because its cents moved.** A
   warehouse adds floating-point amounts in another order on every run: on 12.6 million real sales
   rows the same 2.7 billion total came back with other cents, and the gate took that for two

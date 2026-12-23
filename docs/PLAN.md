@@ -1039,6 +1039,25 @@ checker reads every query before it runs, so some of them can be enforced.
     Reported whatever it shows. "Not clearly ahead" on about 99 questions is not "as good": the
     difference is given with its interval.
   - **Budget:** about 650 calls to our two models, 300 questions to Genie, up to 150 rating calls.
+  - **Set-up so far (2026-12-23; stopped before the freeze).** The questions are still unopened, and
+    no model call, Genie question or rating has been spent on the test.
+    - The 25 tables are in `workspace.retail`. All 244 columns match the local copy: values
+      present, distinct values, sums or lengths, lowest and highest.
+    - `data/business/build.py` writes our catalog and the Genie space from one source: 48 joins, the
+      same descriptions, the whole document. Ours declares 8 formulas, the stock levels and the
+      last day of the data. Genie gets the 8 formulas as SQL snippets, value matching on all 106
+      text columns it accepts and format help on every column. The earlier spaces had value
+      matching only on the columns we list. The space is not created yet.
+    - The document has two claims the data contradicts. Both products get it unchanged; the
+      descriptions do not repeat them.
+    - `data/business/accept.py`: 63 correct queries of my own for the document's patterns. The checker
+      serves 61; 60 return the rows they should and one is cut at our 10,000-row cap. Refused: a
+      turnover join (the catalog cannot say a sales row is unique by day, store and product), and
+      products bought together (a table joined to itself on the order number).
+    - **Left, in order:** let a table join itself on the same column, with a test and a replay
+      (`data/replay/` holds the recordings), or leave it; create the space; ask both a few questions of
+      my own to see that the set-up works; record the two SHA-256 and commit; then open the
+      questions and run.
 
 ## Parking lot (needs Sam's decision; do not start)
 
