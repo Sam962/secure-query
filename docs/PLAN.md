@@ -809,6 +809,30 @@ Rules as in Phase 12.
     and 3 of 97 on the stand-in now say so. None of the stand-in's 5 real errors is a tie.
     Live through `ask()` on DuckDB and on the warehouse.
 
+## Phase 17 — Sam's decisions of 2026-12-23, fifth round, and a bug found on the way (agent)
+
+Sam answered two questions on 2026-12-23, after Phase 16:
+- P27: build it (17.2).
+- P26: measure it on the dev suites. It ships only if it adds no wrong answer and loses no
+  right one at p < 0.05, and then gets one run on the stand-in (17.3).
+
+Reading 17.2's sentences against the queries they describe showed the bug that 17.1 fixes.
+
+Rules as in Phase 12.
+
+- [x] **17.1 Two rewrites changed what a query means.** The query that runs must mean what the
+  model wrote.
+  - `x NOT LIKE 'p'` ran as `x ILIKE 'p'`, so "does not contain" returned the rows that do.
+    The installed sqlglot (30.41.0) keeps that NOT in an argument of the LIKE node, and the
+    rewrite that makes LIKE ignore letter case did not copy it. Both readings pass through
+    the rewrite, so they agreed, and the wrong answer was served and signed.
+  - `FETCH FIRST n ROWS ONLY` lost its n, and the kernel's own row cap applied.
+  - **Files:** `planner/sql_values.py`, `kernel/sql_validate.py`, `evals/warehouse.py` (the
+    same rewrite of reference SQL), `tests/test_meaning.py` (new: SQL shapes run as written
+    and through `ask()`, and the rows compared), tests, STATUS.
+  - **Done 2026-12-23 (STATUS).** No recorded head-to-head reply or reference has either
+    form, so the comparisons with Genie and Vanna stand.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an

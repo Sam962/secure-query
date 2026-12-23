@@ -1311,3 +1311,20 @@ def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
     assert checks[0].endswith("ORDER BY COUNT(*) DESC LIMIT 103") and "AS tie_key_0" in checks[0]
     unreadable = compiled.__class__(sql="SELECT (( FROM", plan_hash="x", sql_hash="x", parameters=[])
     assert tied_past_limit(unreadable, "databricks", 1, run) == 0 and len(checks) == 1  # the answer stands
+
+
+def test_fetch_first_is_the_limit_it_means() -> None:
+    """Regression: FETCH FIRST 3 ROWS ONLY was dropped, and the answer had the kernel's 1,000 rows."""
+    query = "SELECT Name FROM Genre ORDER BY Name {}"
+    limited = validate_sql(query.format("LIMIT 3"), CATALOG)
+    for written in ("FETCH FIRST 3 ROWS ONLY", "FETCH NEXT 3 ROWS ONLY"):
+        fetched = validate_sql(query.format(written), CATALOG)
+        assert fetched.compiled.sql == limited.compiled.sql and fetched.limit == 3 and fetched.compiled.row_cap is None
+    assert validate_sql(query.format("FETCH FIRST ROW ONLY"), CATALOG).limit == 1
+    assert validate_sql(query.format("FETCH FIRST 5000 ROWS ONLY"), CATALOG).compiled.row_cap == CATALOG.max_limit
+    for more in ("FETCH FIRST 3 ROWS WITH TIES", "FETCH FIRST 3 PERCENT ROWS ONLY"):  # not what LIMIT 3 returns
+        assert "sql.limit" in codes(query.format(more))
+    assert "LIMIT 3)" in validate_sql(
+        "SELECT COUNT(*) FROM Track WHERE GenreId IN (SELECT GenreId FROM Genre ORDER BY Name FETCH FIRST 3 ROWS ONLY)", CATALOG
+    ).compiled.sql
+

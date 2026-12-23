@@ -137,6 +137,12 @@ def validate_sql(
         raise SqlValidationFailed(
             [_error("sql.function", f"{', '.join(unbounded)} can allocate unbounded memory; not allowed")]
         )
+    for fetch in list(tree.find_all(exp.Fetch)):
+        # FETCH FIRST 3 ROWS ONLY is LIMIT 3, which is what every check below reads. WITH TIES and
+        # PERCENT ask for something LIMIT does not say, and _forbid_shapes refuses them.
+        options = fetch.args.get("limit_options")
+        if options is None or not (options.args.get("with_ties") or options.args.get("percent")):
+            fetch.replace(exp.Limit(expression=fetch.args.get("count") or exp.Literal.number(1)))
     shape_errors = _forbid_shapes(tree)
     if shape_errors:
         raise SqlValidationFailed(shape_errors)
@@ -320,7 +326,7 @@ def _forbid_shapes(tree: exp.Expression) -> list[ValidationError]:
                     f"{', '.join(found)} is not allowed; name approved catalog columns only",
                 )
             )
-    for limit in tree.find_all(exp.Limit):
+    for limit in tree.find_all(exp.Limit, exp.Fetch):
         # LIMIT 100 PERCENT / LIMIT (SELECT …) bypass the integer row cap.
         node = limit.expression if isinstance(limit, exp.Limit) else limit
         options = limit.args.get("limit_options")
@@ -329,7 +335,7 @@ def _forbid_shapes(tree: exp.Expression) -> list[ValidationError]:
             errors.append(
                 _error(
                     "sql.limit",
-                    "LIMIT must be a fixed integer (PERCENT / expressions are not allowed)",
+                    "LIMIT must be a fixed integer (PERCENT / WITH TIES / expressions are not allowed)",
                 )
             )
             break

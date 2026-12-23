@@ -97,7 +97,7 @@ def unmatched_filters(
     for scope in traverse_scope(qualified):
         tables = {alias: source.name for alias, source in scope.sources.items() if isinstance(source, exp.Table)}
         for node in scope.expression.find_all(exp.Like, exp.ILike, exp.EQ):
-            if not _conjunct_of_where(node):
+            if not _conjunct_of_where(node) or node.args.get("negate"):  # NOT LIKE: matching nothing empties nothing
                 continue
             col, lit = node.this, node.expression
             if isinstance(node, exp.EQ) and isinstance(lit, exp.Column):
@@ -164,7 +164,7 @@ def case_insensitive_like(sql: str, catalog: Catalog) -> str:
     if not likes:
         return sql
     for like in likes:
-        like.replace(exp.ILike(this=like.this.copy(), expression=like.expression.copy()))
+        like.replace(exp.ILike(**like.copy().args))  # every argument: sqlglot keeps the NOT of NOT LIKE in one
     return tree.sql(dialect=catalog.sql_dialect)
 
 

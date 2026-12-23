@@ -72,6 +72,44 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 17.1: two rewrites changed what a query means. Fixed.**
+  - **`NOT LIKE` ran without its NOT.** "Does not contain" returned the rows that do contain.
+    The rewrite that makes LIKE ignore letter case rebuilt the node from its two operands,
+    and the installed sqlglot (30.41.0) keeps the NOT of `x NOT LIKE 'p'` in a third
+    argument. `NOT x LIKE 'p'` was not affected.
+    - **The gate could not see it.** Both readings pass through the same rewrite, so they
+      agreed, and the wrong answer was served with a signed Evidence Bundle.
+    - **Seen live** through `ask()` with both models on Spider dev databases, before and after
+      the fix:
+
+      | Question | Old code | Fixed | Direct count |
+      |---|---|---|---|
+      | Countries whose name does not contain "Islands" | 15 | 224 | 224 |
+      | Cities whose name does not contain "San" | 145 | 3,934 | 3,934 |
+      | Singers whose name does not include "Jo" | 2 | 4 | 4 |
+
+    - **Reach.** 33 of 28,167 recorded Spider dev replies write it (questions about countries
+      that are not a republic), and none of KaggleDBQA dev's 2,516 or the stand-in's 3,124.
+      No reference query of KaggleDBQA (146) or Spider dev does. So the numbers against Genie
+      and Vanna stand. Those suites could not have shown this bug. Spider test was not
+      scanned.
+    - **Since when.** The rewrite dates from 2026-10-07. When sqlglot began to keep the NOT
+      there was not checked.
+    - **One recorded answer gets worse.** dev_0783 (Spider dev) was refused because the bug
+      had inverted one of its two readings. Both now say "does not contain 'Republic'", the
+      reference means "is not 'Republic'", and the answer is served and graded wrong.
+  - **`FETCH FIRST n ROWS ONLY` lost its n.** Up to the kernel's row cap came back. It is now
+    the LIMIT it means; `WITH TIES` and `PERCENT` are refused. No recorded reply writes it.
+  - **How the other rewrites were checked.** Each SQL shape ran twice: as written, directly on
+    the database, and through `ask()` with the model's reply mocked.
+    - DuckDB, 182 shapes: 173 returned the same rows, 7 were refused, 2 are not valid there.
+    - Databricks, 152 shapes: 112 the same, 13 refused, 25 not valid there. Two differ, and
+      neither is a fault: LIKE ignores letter case by design, and an interval prints in
+      another format.
+  - **Tests:** `tests/test_meaning.py` keeps 75 shapes on the Chinook data. Three fail on the
+    old code, all from these two bugs. Also `test_sql_values.py`, `test_sql_validate.py` and
+    `test_warehouse_convert.py`.
+
 - **2026-12-23 — PLAN 16.1: an answer whose LIMIT cuts through a tie says so (P25, Sam's decision).**
   - **What changed.** Some answers sort with their own ORDER BY ... LIMIT n and return n
     rows. Those now run one more statement: the same query with its sort values added as

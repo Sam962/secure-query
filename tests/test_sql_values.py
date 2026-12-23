@@ -123,6 +123,43 @@ def test_like_ignores_case() -> None:
     assert case_insensitive_like(plain, CATALOG) == plain
 
 
+def test_a_not_like_keeps_its_not() -> None:
+    """Regression: the rewrite to ILIKE dropped the NOT, so "does not contain" returned the rows that do."""
+    from secure_query.kernel.sql_validate import validate_sql
+    from secure_query.planner.sql_values import case_insensitive_like, unmatched_filters
+
+    for written in ("Name NOT LIKE '%rock%'", "NOT Name LIKE '%rock%'"):
+        out = case_insensitive_like(f"SELECT Name FROM Genre WHERE {written}", CATALOG)
+        assert "NOT" in validate_sql(out, CATALOG).compiled.sql and "ILIKE" in out
+    # No row contains the text, so NOT LIKE keeps every row: nothing to refuse.
+    for operator in ("LIKE", "ILIKE"):
+        assert unmatched_filters(f"SELECT Name FROM Genre WHERE Name NOT {operator} '%zzz%'", CATALOG, lambda q: []) == []
+
+
+@requires_chinook
+def test_does_not_contain_returns_the_other_rows(monkeypatch) -> None:
+    """End to end: the artists with the word and those without it are all the artists."""
+    import json
+
+    from secure_query.api.service import ask
+    from secure_query.auth import Principal
+    from secure_query.engine.runtime import runtime_config
+    from secure_query.planner import MockLLMClient
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    config = runtime_config()
+
+    def count(where: str) -> int:
+        client = MockLLMClient([json.dumps({"sql": f"SELECT COUNT(*) FROM Artist {where}"})])
+        out = ask("How many artists?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+                  config=config, catalog=config.catalog, client=client)
+        assert out.status == "ok", out.clarify_message
+        return out.rows[0][0]
+
+    having, lacking = count("WHERE Name LIKE '%the%'"), count("WHERE Name NOT LIKE '%the%'")
+    assert having != lacking and having + lacking == count("")
+
+
 def test_unmatched_literals_names_values_no_row_has() -> None:
     from secure_query.planner.sql_values import unmatched_literals
 

@@ -74,7 +74,7 @@ def convert(sql: str, columns: set[str]) -> str:
         if isinstance(ident, exp.Identifier) and ident.quoted and not col.table and ident.name.lower() not in columns:
             col.replace(exp.Literal.string(ident.name))
     for like in list(tree.find_all(exp.Like)):  # SQLite LIKE ignores case
-        like.replace(exp.ILike(this=like.this, expression=like.expression))
+        like.replace(exp.ILike(**like.copy().args))  # every argument: the NOT of NOT LIKE is one
     for agg in list(tree.find_all(exp.Sum, exp.Avg)):  # SQLite sums text as numbers ('' counts 0)
         if not isinstance(agg.this, exp.Distinct):
             agg.this.replace(exp.TryCast(this=agg.this.copy(), to=exp.DataType.build("double")))
