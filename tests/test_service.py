@@ -289,14 +289,17 @@ def test_second_reader_can_be_another_model(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_default_model_is_checked_by_a_different_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader."""
+    """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader. It reads
+    at temperature 0 (PLAN 17.3); a model that checks itself must sample, or it repeats itself."""
     pytest.importorskip("openai")
-    from secure_query.planner.llm import DEFAULT_CHECK_MODEL, DEFAULT_MODEL, OpenAIClient
+    from secure_query.planner.llm import CHECK_TEMPERATURE, DEFAULT_CHECK_MODEL, DEFAULT_MODEL, OpenAIClient
 
     monkeypatch.delenv("SECURE_QUERY_CHECK_MODEL", raising=False)
-    assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_CHECK_MODEL
+    paired = OpenAIClient(api_key="sk-test", provider="openai").check_twin()
+    assert paired._model == DEFAULT_CHECK_MODEL and paired.temperature == 0.0
     other_endpoint = OpenAIClient(api_key="sk-test", provider="openai", base_url="http://localhost:9/v1")
     assert other_endpoint.check_twin()._model == DEFAULT_MODEL  # it may not serve the paired model
+    assert other_endpoint.check_twin().temperature == CHECK_TEMPERATURE
     local = OpenAIClient(api_key="sk-test", provider="ollama", model=DEFAULT_MODEL, base_url="http://localhost:9/v1")
     assert local.check_twin()._model == DEFAULT_MODEL
     monkeypatch.setenv("SECURE_QUERY_CHECK_MODEL", DEFAULT_MODEL)  # one model, read twice

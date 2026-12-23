@@ -202,18 +202,22 @@ class OpenAIClient:
         raise PlannerError("LLM rate limit retries exhausted")
 
     def check_twin(self) -> OpenAIClient:
-        """The gate's second reader: the same connection, sampling at CHECK_TEMPERATURE.
+        """The gate's second reader, on the same connection.
 
         Two different models agree on a wrong answer less often than one model read twice:
         DEFAULT_MODEL on OpenAI's API is checked by DEFAULT_CHECK_MODEL, any other model or
         endpoint by itself (it may serve no other). SECURE_QUERY_CHECK_MODEL names the
-        second reader's model on the same endpoint.
+        second reader's model on the same endpoint. A different model reads at this client's
+        temperature (0), which on both dev suites did no worse than 0.7 and no better, within
+        noise (PLAN 17.3). A model that checks itself samples at CHECK_TEMPERATURE, or it would
+        repeat itself.
         """
         if self._twin is None:
             twin = copy.copy(self)
-            twin.temperature = CHECK_TEMPERATURE
             paired = self._own_endpoint and self._model == DEFAULT_MODEL
             twin._model = os.environ.get("SECURE_QUERY_CHECK_MODEL") or (DEFAULT_CHECK_MODEL if paired else self._model)
+            if twin._model == self._model:
+                twin.temperature = CHECK_TEMPERATURE
             twin._rejected = set(self._rejected)
             self._twin = twin
         return self._twin

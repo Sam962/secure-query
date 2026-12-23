@@ -846,6 +846,17 @@ Rules as in Phase 12.
   - **Done 2026-12-23 (STATUS).** It names a difference in 38 of Spider dev's 42 recorded
     disagreements and in all 12 of KaggleDBQA dev's. Graded results do not change.
 
+- [x] **17.3 P26: the second reader at temperature 0.** When the gate's second reader is
+  another model, it reads at temperature 0 instead of 0.7. A model that reads twice itself
+  keeps 0.7, or it would repeat itself.
+  - **Measured on** Spider dev certify-half and KaggleDBQA dev, three tries each, with the
+    first reading replayed. Then one run on the stand-in.
+  - **Files:** `planner/llm.py`, tests, baselines, STATUS.
+  - **Done 2026-12-23 (STATUS). Shipped by its rule; no gain shown.** Spider dev 659 → 662
+    right and 78 → 76 wrong, KaggleDBQA dev 41 → 43 right and 7 wrong both ways, all within
+    noise. The stand-in gives 70 right, 47 refused, 7 real errors and 92 acceptable answers,
+    against 70, 49, 5 and 92.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -1055,6 +1066,9 @@ Rules as in Phase 12.
     ×3 and KaggleDBQA dev ×3, ship under Phase 12's rule, then one confirming run on the
     stand-in.
   - **Sam's call:** measure it, or keep 0.7.
+  - **Sam decided 2026-12-23: measure it on dev, under that rule (17.3).** It passed and
+    ships. The runs do not bear out the reason given above: verdicts are no steadier at 0
+    beyond noise.
 - **P27. A refusal names what the two readings disagree on** (proposed 2026-12-23, after 16.1).
   - **Evidence.** Today an `unstable_answer` refusal asks the person to "name the exact
     measure, filters or time period" without saying which. On Spider dev (15.1's replay),

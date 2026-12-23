@@ -619,6 +619,32 @@ confirming run.
 
 ---
 
+# Stand-in, the second reader at temperature 0 (2026-12-23, PLAN 17.3)
+
+- **Run:** `../baselines/standin-gpt6luna-p173-2026-12-23.json`. The first reading is replayed
+  from 12.7's replies; the second reader's replies at temperature 0 are new (475 calls). The
+  code has 17.1's fix and 17.2.
+- **Labels:** six answers changed. Every wrong one returns rows rated before, so no packet.
+  `standin-gpt6luna-p173-2026-12-23-labels-by-arm.json` gives every case's verdict or label for
+  ours (R17), Genie's and Vanna's. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| After Phase 15 (15.1) | 70 | 49 | 5 (3.4%) | 1.5–7.8% | 92 |
+| After Phase 17 (17.3) | 70 | 47 | 7 (4.8%) | 2.3–9.6% | 92 |
+| Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+| Vanna 2.0.2 (14.3) | 88 | 7 | 21 (14.4%) | 9.6–21.0% | 118 |
+
+- **Changed:** Pesticide_001 and WorldSoccerDataBase_007 refused → real error, Pesticide_032
+  refused → benchmark fault, StudentMathScore_008 refused → right, StudentMathScore_015
+  right → refused, WhatCDHipHop_022 benchmark fault → refused.
+- **Against Genie, paired:** real errors 4 only ours, 18 only Genie's (p = 0.0043); acceptable
+  answers 6 and 37 (p = 0.0000016).
+- **Against Vanna, paired:** real errors 3 and 17 (p = 0.0026); acceptable answers 11 and 37
+  (p = 0.00022).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 335 blind

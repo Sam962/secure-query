@@ -12,7 +12,8 @@
   question is stored only as a hash.
 - A signed Evidence Bundle on every response, shown in the UI as "Why this was allowed".
   The bundle lists the checks that ran (`SQL_PATH_CHECKS`; the SQL path is the only path).
-- Self-consistency gate: the question is planned twice; different answers refuse.
+- Self-consistency gate: the question is planned twice; different answers refuse, and the
+  refusal names what the two readings disagree on (17.2).
 - A filter on a value that is not stored refuses (`no_stored_value`) and shows close stored values.
 - A ranked or thresholded answer shows the number it was ranked by, whatever the model wrote.
 - Correlated subqueries (`WHERE NOT EXISTS (... = outer.id)`) validate; outer references get
@@ -71,6 +72,53 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-23 — PLAN 17.3: the second reader at temperature 0 (P26, Sam's decision). Shipped by its rule; no gain shown.**
+  - **What changed.** When the gate's second reader is another model (`gpt-6.1-terra` by
+    default), it reads at temperature 0 instead of 0.7. A model that reads twice itself keeps
+    0.7.
+  - **Dev.** Three tries each, a question's verdict is its worst try, and the first reading is
+    replayed, so only the second reader's replies are new:
+
+    | | 0.7 | 0 | Paired p (right, wrong) | Per ask, 0.7 → 0 |
+    |---|---|---|---|---|
+    | Spider dev (803) | 659 right, 78 wrong, 66 refused | 662, 76, 65 | 0.55, 0.69 | right 83.1 → 83.4%, wrong 9.0 → 8.8%, refused 7.9 → 7.8% |
+    | KaggleDBQA dev (65) | 41, 7, 17 | 43, 7, 15 | 0.63, 1 | right 67.7 → 69.2%, wrong 10.3 → 10.3%, refused 22.1 → 20.5% |
+
+    With 17.1's fix the shipped code gives Spider dev 662, 77 and 64 (dev_0783, see 17.1), and
+    the same on KaggleDBQA dev.
+  - **The stand-in**, the one run the rule allows:
+
+    | | Right | Refused | Real errors | Acceptable answers |
+    |---|---|---|---|---|
+    | 0.7 (15.1) | 70 | 49 | 5 (3.4%, 1.5–7.8%) | 92 |
+    | 0 | 70 | 47 | 7 (4.8%, 2.3–9.6%) | 92 |
+
+    - The two more real errors are within noise (p = 0.5). Per ask the two are the same: 53.0%
+      right, 16.4% wrong, 30.6% refused.
+    - They are Pesticide_001 and WorldSoccerDataBase_007. At 0.7 all three tries refused each of
+      them; at 0 both models make the same mistake in two tries of three. P26 named this
+      risk, and the dev suites did not show it.
+    - **Against Genie, paired:** real errors 4 only ours, 18 only Genie's (p = 0.0043; 3 and 19
+      before); right answers 7 and 27 (p = 0.00082); acceptable answers 6 and 37
+      (p = 0.0000016).
+    - **Against Vanna, paired:** real errors 3 and 17 (p = 0.0026); right answers 6 and 24
+      (p = 0.0014); acceptable answers 11 and 37 (p = 0.00022).
+    - Every wrong answer returns rows rated before, so there was nothing new to rate.
+  - **No steadier either.** Questions with the same verdict in all three tries: Spider dev
+    773 → 778 (p = 0.36), KaggleDBQA dev 59 → 60 (p = 1), the stand-in 128 → 125 (p = 0.45).
+    So the runs do not bear out P26's reason, that sampling only adds noise to the check.
+  - **Why it ships.** The rule was set before the runs: dev decides, and the stand-in only
+    confirms. Going back to 0.7 because its stand-in run shows two fewer real errors would
+    be choosing by the holdout. `check_twin` in `planner/llm.py` holds the one condition that
+    undoes it, if Sam prefers 0.7.
+  - **Model calls:** 2,897 on dev and 475 on the stand-in. The question to Sam said about 2,600
+    for dev.
+  - **Files:**
+    - `docs/baselines/{spider-dev-certifyhalf,kaggledbqa-dev-warehouse-loo,standin}-gpt6luna-p173-2026-12-23.json`;
+    - `docs/baselines/second-reader-temperature-p173-2026-12-23.json`, every arm's verdict in
+      each try;
+    - `docs/adjudication/standin-gpt6luna-p173-2026-12-23-labels-by-arm.json`.
 
 - **2026-12-23 — PLAN 17.2: a refusal names what its two readings disagree on (P27, Sam's decision).**
   - **What changed.** The refusal used to ask for "the exact measure, filters or time period".
