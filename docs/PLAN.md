@@ -715,9 +715,10 @@ p < 0.05 on a dev suite blocks a task.
   `planner/sql_plan.py`, `planner/result.py`, `api/service.py`, tests, STATUS. Done
   2026-12-23 (STATUS): Spider dev right 650 → 655 (5 / 0, p = 0.0625; one of the five is a
   tie that changes between runs), wrong 77 → 77 (1 / 1); KaggleDBQA dev unchanged.
-- [ ] **13.3 The stand-in, replayed.** 12.7's recorded replies with 13.1 and 13.2; any new
+- [x] **13.3 The stand-in, replayed.** 12.7's recorded replies with 13.1 and 13.2; any new
   answer rated by Claude, then gpt-5.1, merged. Files: baselines, adjudication, STATUS,
-  HANDOVER.
+  HANDOVER. Done 2026-12-23 (STATUS): 69 right, 50 refused, real errors 5, acceptable 91
+  (from 67, 52, 5 and 89); both gains are 13.2's, and no answer needed a new rating.
 
 ## Parking lot (needs Sam's decision; do not start)
 

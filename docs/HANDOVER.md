@@ -51,10 +51,23 @@ adjudicated wrong-rate (PLAN.md, Goal).
   21 with the joins (p = 0.00086). Since 12.2 the StudentMathScore and TheHistoryofBaseball
   catalogs and Genie spaces have the joins, so older numbers on those two schemas predate
   them.
+
+  Phase 13 (agent, under Sam's goal) removed two kinds of disagreement that are not about
+  the question:
+  - the same query with other names (13.1);
+  - one answer showing the other's rows with more columns, where the wider is now served
+    (13.2).
+
+  Spider dev right 648 → 655, wrong 77 unchanged, KaggleDBQA dev unchanged. On the stand-in
+  (13.3, replayed): 69 right, 50 refused, 5 real errors, acceptable 91.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
   [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set; how to read the ratings back: `docs/adjudication/README.md`):
+  - **The stand-in after Phase 13 (13.3, 2026-12-23, the shipped default, P8 on; 12.7's
+    replies replayed):** 69 right, 50 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%),
+    acceptable answers 91. Against Genie: real errors p = 0.00086, acceptable answers 8 only
+    ours and 40 only Genie's (p = 0.0000033).
   - **The stand-in after Phase 12 (12.7, 2026-12-23, the shipped default, P8 on):** 67
     right, 52 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%), acceptable answers 89.
     Genie, re-run with the joins on the two schemas that got them, gives 90, 2, 21 and 123.

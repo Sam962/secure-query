@@ -72,6 +72,34 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 13.3: the stand-in replayed with 13.1 and 13.2.**
+  - **What ran.** 12.7's recorded replies (146 questions x3 on the warehouse, P8 on),
+    replayed with both changes: 0 new model calls.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Acceptable |
+    |---|---|---|---|---|
+    | After Phase 12 (12.7) | 67 | 52 | 5 | 89 |
+    | After Phase 13 | 69 | 50 | 5 (3.4%, 95% CI 1.5–7.8%) | 91 |
+    | Genie, with the joins | 90 | 2 | 21 (14.4%) | 123 |
+
+  - **The two gains** are both 13.2's, both on StudentMathScore, and in both the first
+    reading is the wider one:
+    - "Which state spent the most revenue towards schools and whats the state average
+      score": the state with its revenue and score; the other reading had the state and
+      score.
+    - "What are the student scores on the NAEP math exam for 8th graders in North Carolina
+      and South Carolina?": each state beside its score; the other reading had the scores
+      alone.
+  - 13.1 changes nothing here. No answer needs a new rating: every wrong answer is as in
+    12.7.
+  - **Against Genie:**
+    - Real errors: 3 only ours, 19 only Genie's (p = 0.00086). Per answer given, 5 of 96
+      (5.2%) against 21 of 144 (14.6%).
+    - Acceptable answers: 8 only ours, 40 only Genie's (p = 0.0000033).
+  - Files: `docs/baselines/standin-gpt6luna-p133-2026-12-23.json` and
+    `docs/adjudication/standin-gpt6luna-p133-2026-12-23-labels-by-arm.json`.
+
 - **2026-12-23 — PLAN 13.2: one answer shows the other's rows with more columns.**
   - **The gap.** P19 (6.2) lets two readings agree when the second adds trailing columns. On
     Spider dev, five refusals returned the same rows with columns elsewhere: every column of
