@@ -985,36 +985,44 @@ def tied_past_limit(
     is one the kernel imposed (the answer is marked truncated), or added columns would change its
     rows (DISTINCT, a set operation). A tie inside a subquery is not seen.
     """
-    if compiled.row_cap is not None or shown < 1:
+    check = _tie_check(compiled, dialect, shown) if compiled.row_cap is None and shown > 0 else None
+    if check is None:
         return 0
-    tree = sqlglot.parse_one(compiled.sql, read=dialect)
-    order = tree.args.get("order")
-    if not isinstance(tree, exp.Select) or order is None or tree.args.get("offset") or _limit_value(tree) != shown:
-        return 0
-    terms, width = order.expressions, len(tree.expressions)
-    tail = terms[-width:]
-    if len(terms) > width and all(  # _break_ties ordered by every output column last
-        isinstance(t.this, exp.Literal) and t.this.is_int and int(t.this.this) == i and not t.args.get("desc")
-        for i, t in enumerate(tail, start=1)
-    ):
-        order.set("expressions", terms[:-width])
-    keys = sort_keys(tree)
-    if not keys:
-        return 0
-    tree.set("expressions", [*tree.expressions, *(exp.alias_(k, f"tie_key_{i}") for i, k in enumerate(keys))])
-    tree.set("limit", exp.Limit(expression=exp.Literal.number(shown + TIE_LOOKAHEAD)))
-    sql = tree.sql(dialect=dialect, comments=False)
+    sql, width = check
     digest = hashlib.sha256(sql.encode()).hexdigest()
     rows = run(CompiledQuery(sql=sql, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[]))
     if len(rows) <= shown:
         return 0
-    last = tuple(rows[shown - 1][-len(keys):])
+    last = tuple(rows[shown - 1][-width:])
     tied = 0
     for row in rows[shown:]:
-        if tuple(row[-len(keys):]) != last:
+        if tuple(row[-width:]) != last:
             break
         tied += 1
     return tied
+
+
+def _tie_check(compiled: CompiledQuery, dialect: str, shown: int) -> tuple[str, int] | None:
+    """The tie check's SQL and how many sort values it adds, or None when there is nothing to check."""
+    try:
+        tree = sqlglot.parse_one(compiled.sql, read=dialect)
+        order = tree.args.get("order")
+        if not isinstance(tree, exp.Select) or order is None or tree.args.get("offset") or _limit_value(tree) != shown:
+            return None
+        terms, width = order.expressions, len(tree.expressions)
+        if len(terms) > width and all(  # _break_ties ordered by every output column last
+            isinstance(t.this, exp.Literal) and t.this.is_int and int(t.this.this) == i and not t.args.get("desc")
+            for i, t in enumerate(terms[-width:], start=1)
+        ):
+            order.set("expressions", terms[:-width])
+        keys = sort_keys(tree)
+        if not keys:
+            return None
+        tree.set("expressions", [*tree.expressions, *(exp.alias_(k, f"tie_key_{i}") for i, k in enumerate(keys))])
+        tree.set("limit", exp.Limit(expression=exp.Literal.number(shown + TIE_LOOKAHEAD)))
+        return tree.sql(dialect=dialect, comments=False), len(keys)
+    except SqlglotError:  # SQL sqlglot cannot read back is not checked; the answer stands
+        return None
 
 
 def _enforce_limit(tree: exp.Query, catalog: Catalog) -> int | None:

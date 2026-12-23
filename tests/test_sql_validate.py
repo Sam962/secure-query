@@ -1309,3 +1309,5 @@ def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
 
     assert tied_past_limit(compiled, "databricks", 3, run) == 1
     assert checks[0].endswith("ORDER BY COUNT(*) DESC LIMIT 103") and "AS tie_key_0" in checks[0]
+    unreadable = compiled.__class__(sql="SELECT (( FROM", plan_hash="x", sql_hash="x", parameters=[])
+    assert tied_past_limit(unreadable, "databricks", 1, run) == 0 and len(checks) == 1  # the answer stands

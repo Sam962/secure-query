@@ -105,6 +105,9 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
       the rows do not change.
     - `tests/test_evidence.py`: signed when set; earlier bundles still verify.
     - All four fail on the old code; 699 passed.
+    - Reviewing the change found that SQL sqlglot cannot read back would have made the
+      check, and so the answer, fail. Such SQL is now not checked and the answer stands
+      (tested).
   - **Live check** through `ask()` with both models.
     - Spider dev on DuckDB: dev_0027 (1 more year with 3 concerts) and dev_0165 (2 more
       models with the same horsepower) show the line. dev_0018 ran the check, found no
