@@ -72,6 +72,36 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 17.2: a refusal names what its two readings disagree on (P27, Sam's decision).**
+  - **What changed.** The refusal used to ask for "the exact measure, filters or time period".
+    It now says what to settle. Two live ones, from Spider dev:
+    - "Only one reading includes singer rows that have no song."
+    - "One reading requires that GovernmentForm is 'Republic'; the other requires that
+      GovernmentForm contains 'republic'."
+    When only one reading produced a query, the refusal says that instead of "different
+    answers".
+  - **How.** The kernel reads the sentences off the two validated queries, with no model call:
+    at most two, the most telling first (unmatched rows, filters, columns, ranking, row limit,
+    duplicates, grouping, tables). No rows are shown.
+    - Plain SELECTs over catalog tables only. A UNION, an EXCEPT, a CTE or a derived table
+      gets the old wording.
+    - The caller's row filters are left out of the comparison, so a policy never shows.
+    - The trace and the signed Evidence Bundle keep the kinds only (`readings_differ_on`,
+      signed when set, so earlier bundles still verify). The words can quote the question.
+  - **Coverage on recorded disagreements:** 38 of 42 on Spider dev and 12 of 12 on KaggleDBQA
+    dev. Not named: dev_0563, dev_0645 and dev_0646 (EXCEPT) and dev_0744 (a derived table).
+    The sentences were read against their queries. Graded results do not change: a refusal
+    stays a refusal.
+  - **Checked for false statements**, since a person acts on them. On 229 other pairs of Spider
+    dev readings, 202 get a sentence, the same one from either side, and a query never
+    differs from itself. Drafts that said something untrue were fixed and tested: a column
+    both readings show called missing from one, `NOT ILIKE` described as "contains", and a
+    condition inside a CASE taken for a filter.
+  - **A correction.** P27's entry said the columns shown differ in 29 of the 42. It is 25.
+  - **Tests:** `test_explain.py`, `test_service.py` (the words, the trace, the bundle and the
+    row filter) and `test_evidence.py`. They fail on the old code.
+  - **Not known:** whether people then answer in one try. No person has used it.
+
 - **2026-12-23 — PLAN 17.1: two rewrites changed what a query means. Fixed.**
   - **`NOT LIKE` ran without its NOT.** "Does not contain" returned the rows that do contain.
     The rewrite that makes LIKE ignore letter case rebuilt the node from its two operands,

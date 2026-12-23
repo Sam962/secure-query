@@ -72,6 +72,18 @@ def test_tied_past_limit_is_signed_and_earlier_bundles_still_verify() -> None:
     assert EvidenceBundle(**{**earlier, "policy_checks": ("sql",), "gate_fingerprints": (), "offered_readings": ()}).verify()
 
 
+def test_what_the_readings_differ_on_is_signed_and_earlier_bundles_still_verify() -> None:
+    """A refusal that names what its two readings disagree on signs the kinds (PLAN 17.2); a bundle
+    signed before the field existed still verifies."""
+    fields = dict(kind="refuse", trace_id="t5", question="q", clarify_code="unstable_answer")
+    raw = build_evidence(**fields, readings_differ_on=("filter", "columns"))
+    lists = {"policy_checks": ("refused",), "gate_fingerprints": (), "offered_readings": ()}
+    assert EvidenceBundle(**{**raw, **lists}).verify()
+    assert not EvidenceBundle(**{**raw, **lists, "readings_differ_on": ("filter",)}).verify()
+    earlier = {k: v for k, v in build_evidence(**fields).items() if k != "readings_differ_on"}
+    assert EvidenceBundle(**{**earlier, **lists}).verify()
+
+
 def test_ask_refuse_includes_evidence(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
     outcome = ask(

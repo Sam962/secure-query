@@ -52,6 +52,9 @@ class TraceRecord:
     tied_past_limit: int = 0
     """Rows the answer's own LIMIT left out that rank the same as its last row (the answer says
     so); counted exactly up to TIE_LOOKAHEAD."""
+    readings_differ_on: tuple[str, ...] = ()
+    """On a refusal whose two readings disagreed: the kinds of difference its message names
+    (unmatched_rows, filter, columns, ...). Never the words, which can quote the question."""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -105,6 +108,7 @@ def make_trace(
     chosen_from: str | None = None,
     offered_readings: tuple[str, ...] = (),
     tied_past_limit: int = 0,
+    readings_differ_on: tuple[str, ...] = (),
 ) -> TraceRecord:
     q_hash, q_len = question_digest(question)
     return TraceRecord(
@@ -127,6 +131,7 @@ def make_trace(
         chosen_from=chosen_from,
         offered_readings=offered_readings,
         tied_past_limit=tied_past_limit,
+        readings_differ_on=readings_differ_on,
     )
 
 

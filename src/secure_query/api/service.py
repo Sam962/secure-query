@@ -204,6 +204,7 @@ def _clarify(
     model_id: str | None = None,
     timer: TraceTimer | None = None,
     offered_readings: tuple[str, ...] = (),
+    readings_differ_on: tuple[str, ...] = (),
 ) -> AskOutcome:
     suggestions = (
         suggest_questions(question, catalog, code=code) if catalog is not None else []
@@ -222,6 +223,7 @@ def _clarify(
         duration_ms=timer.ms() if timer is not None else 0.0,
         refused=refused,
         offered_readings=offered_readings,
+        readings_differ_on=readings_differ_on,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -234,6 +236,7 @@ def _clarify(
         model_id=model_id,
         clarify_code=code,
         offered_readings=offered_readings,
+        readings_differ_on=readings_differ_on,
     )
     return AskOutcome(
         status="clarify",
@@ -383,6 +386,7 @@ def ask(
             model_id=model_id,
             timer=timer,
             offered_readings=tuple(c.sql_hash for c, _, _ in offer),
+            readings_differ_on=planned.readings_differ_on,
         )
         if offer and outcome.trace_id:  # _clarify always writes a trace
             outcome.readings = _readings(offer, gate_runs, principal, outcome.trace_id)

@@ -21,6 +21,7 @@ import sqlglot
 from sqlglot import exp
 
 from secure_query.kernel.catalog import Catalog, CertifiedQuery
+from secure_query.kernel.explain import explain_difference
 from secure_query.kernel.logical_plan import Filter
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
 from secure_query.kernel.trace import answer_fingerprint
@@ -113,10 +114,24 @@ def _parse(raw: str) -> dict:
     return data
 
 
-_UNSTABLE_MESSAGE = (
-    "Two independent readings of this question returned different answers, so I won't "
-    "guess. Name the exact measure, filters or time period and ask again."
-)
+_DIFFERENT = "Two independent readings of this question returned different answers, so I won't guess."
+_ONE_ANSWER = "Only one of two independent readings of this question produced an answer, so I won't guess."
+_ASK_AGAIN = "Name the exact measure, filters or time period and ask again."
+
+
+def _disagreement(one: str, other: str | None, catalog: Catalog) -> tuple[str, tuple[str, ...]]:
+    """The refusal's words, and the kinds of difference they name (all that the trace keeps)."""
+    if other is None:
+        return f"{_ONE_ANSWER} {_ASK_AGAIN}", ()
+    try:
+        # Validated again without the caller's row filters: a policy is not a difference in reading.
+        found = explain_difference(*(validate_sql(sql, catalog).compiled for sql in (one, other)), catalog.sql_dialect)
+    except (SqlValidationFailed, sqlglot.errors.SqlglotError):
+        found = []
+    if not found:
+        return f"{_DIFFERENT} {_ASK_AGAIN}", ()
+    named = " ".join(said for _, said in found)
+    return f"{_DIFFERENT} {named} Say which you mean and ask again.", tuple(dict.fromkeys(kind for kind, _ in found))
 
 
 _NUMBER = re.compile(r"^\s*-?\d+(\.\d+)?\s*$")
@@ -522,12 +537,14 @@ def _plan_one_reading(
                     _shows_more(answer_probe, validated.compiled, second.compiled)
                     or _repeats(answer_probe, validated.compiled, second.compiled)
                 ):
+                    message, differ_on = _disagreement(sql, second.source_sql, catalog)
                     return PlannerResult(
                         status="clarify",
                         question=question,
                         attempts=attempt,
                         errors=errors,
-                        clarify_message=_UNSTABLE_MESSAGE,
+                        clarify_message=message,
+                        readings_differ_on=differ_on,
                         raw_responses=raw_responses,
                         refused=True,
                         clarify_code="unstable_answer",

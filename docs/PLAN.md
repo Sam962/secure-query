@@ -833,6 +833,19 @@ Rules as in Phase 12.
   - **Done 2026-12-23 (STATUS).** No recorded head-to-head reply or reference has either
     form, so the comparisons with Genie and Vanna stand.
 
+- [x] **17.2 P27: a refusal names what its two readings disagree on.** The refusal says what
+  differs, in plain words read off the two validated queries, without a model call: at most
+  two differences, the most telling first. It shows no rows from either reading (P23 does,
+  and stays off). The trace and the signed Evidence Bundle keep the kinds of difference, not
+  the words.
+  - **Only what is true of both queries is said.** Plain SELECTs over catalog tables are
+    compared; a set operation, a CTE or a derived table gets the old wording. The caller's
+    row filters are left out, so a policy never shows.
+  - **Files:** `kernel/explain.py`, `planner/sql_plan.py`, `planner/result.py`,
+    `api/service.py`, trace, evidence, tests, SECURITY, STATUS.
+  - **Done 2026-12-23 (STATUS).** It names a difference in 38 of Spider dev's 42 recorded
+    disagreements and in all 12 of KaggleDBQA dev's. Graded results do not change.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -1046,7 +1059,7 @@ Rules as in Phase 12.
   - **Evidence.** Today an `unstable_answer` refusal asks the person to "name the exact
     measure, filters or time period" without saying which. On Spider dev (15.1's replay),
     all 42 disagreements with both queries recorded differ in a clause the kernel can name
-    without a model call: the columns shown 29, join kind 17, filters 13, tables 11, sort
+    without a model call: the columns shown 25, join kind 17, filters 13, tables 11, sort
     8, grouping 8, DISTINCT 3, HAVING 3, LIMIT 1. dev_0035, for example: one reading counts
     every concert row of singers that have concerts; the other counts distinct concerts
     and keeps singers with none.
@@ -1055,3 +1068,5 @@ Rules as in Phase 12.
     (P23 does that, and stays off). Graded results do not change: a refusal stays a
     refusal, but the person can answer the question it raises in one try.
   - **Sam's call:** build it, or not now.
+  - **Sam decided 2026-12-23: build it (17.2).** The entry he read said the columns shown
+    differ in 29; a recount gives 25. All 42 still differ in a clause.

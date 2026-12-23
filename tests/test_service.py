@@ -159,6 +159,40 @@ def _disagreeing_client():
 
 
 @requires_chinook
+def test_a_refusal_names_what_its_two_readings_disagree_on(monkeypatch, tmp_path) -> None:
+    """The person is told what to settle; the trace and the signed evidence keep the kinds only. A row
+    filter on one of the tables is not a difference, and one reading without a query is said as such."""
+    import json
+
+    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    config = runtime_config()
+    rio_only = Eq(
+        op="eq",
+        column=ColumnRef(table_id="Invoice", column_id="BillingCity"),
+        value=LiteralValue(type="string", value="Rio de Janeiro"),
+    )
+    scoped = Principal(principal_id="alice", tenant_id="chinook", row_filters=(rio_only,))
+    out = ask("How many in Brazil?", principal=scoped, config=config, catalog=config.catalog, client=_disagreeing_client())
+    assert out.clarify_code == "unstable_answer" and out.readings == []
+    assert (
+        "One reading requires that Country is 'Brazil'; the other requires that BillingCountry is 'Brazil'. "
+        "Say which you mean and ask again."
+    ) in out.clarify_message
+    assert "Rio" not in out.clarify_message and "BillingCity" not in out.clarify_message
+    assert tuple(out.evidence["readings_differ_on"]) == ("filter",)
+    trace = (tmp_path / "trace.jsonl").read_text().splitlines()[-1]
+    assert json.loads(trace)["readings_differ_on"] == ["filter"] and "Brazil" not in trace
+
+    client = _disagreeing_client()
+    client.check_twin = lambda: MockLLMClient([json.dumps({"cannot_answer": True, "reason": "no"})])
+    alone = ask("How many in Brazil?", principal=scoped, config=config, catalog=config.catalog, client=client)
+    assert alone.clarify_code == "unstable_answer" and "Only one of two independent readings" in alone.clarify_message
+
+
+@requires_chinook
 def test_disagreeing_readings_are_offered_and_the_pick_is_recorded(monkeypatch, tmp_path) -> None:
     """With SECURE_QUERY_OFFER_READINGS on, a disagreement offers both readings; the one the person
     runs is recorded as their choice of that model's query. Off, the refusal is as before."""
