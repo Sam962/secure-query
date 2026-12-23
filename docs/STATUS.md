@@ -72,6 +72,33 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.4: a route that fails its check, planned again; measured, not
+  shipped.**
+  - **The change.** When the third reading disagrees with a certified route both readings
+    took (11.4), the question would be planned again with no certified answers, two
+    readings and the gate as usual, instead of refused. The code and its tests are in
+    `docs/baselines/spider-dev-certifyhalf-gpt6luna-p124-2026-12-23.patch`.
+  - **KaggleDBQA dev on the warehouse** (replayed, P8 on, with 12.3): no change, because no
+    route failed its check. All 7 confirming readings agreed.
+    - With P8 on, the second reader seldom takes the first reader's route. The wrong
+      routes 11.4 refused with P8 off are now refused earlier, when the two readings
+      disagree.
+    - The task's premise, that free readings answer 2 of 11.4's 5 refused routes right,
+      was measured with P8 off.
+  - **Spider dev certify-half** (replayed, P8 on; 26 calls to the live model): 5 refused
+    questions became wrong by exact match and none became right (p = 0.0625, so the block
+    rule does not apply).
+    - Read against the data, not adjudicated. Three are car_1 questions whose gold
+      compares numbers stored as text ('100' sorts before '46'); the new answers cast them
+      to numbers. One counts shops with no employees for "each shop". One returns the full
+      name as one column.
+    - Three of the five change answer between repeats.
+  - **Not shipped.** Neither dev suite shows a gain, five more answers are graded wrong, and
+    on the stand-in it could touch one question: WhatCDHipHop_019, the only route 11.4
+    refused there.
+  - The KaggleDBQA dev runs of 12.5 and 12.6 were made with this code underneath. Replayed
+    without it, they make no live call and change no verdict, so they stand.
+
 - **2026-12-23 — PLAN 12.3: a LIKE pattern or a number that no row meets.**
   - **The gap.** The no-stored-value check covered string equality only. A pattern or a
     number that matches nothing returned a confident empty answer:

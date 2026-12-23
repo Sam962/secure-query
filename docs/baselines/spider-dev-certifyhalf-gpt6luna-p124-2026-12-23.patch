@@ -1,0 +1,124 @@
+diff --git a/src/secure_query/planner/sql_plan.py b/src/secure_query/planner/sql_plan.py
+index b1d8b0b..7d93791 100644
+--- a/src/secure_query/planner/sql_plan.py
++++ b/src/secure_query/planner/sql_plan.py
+@@ -189,6 +189,10 @@ def _filter_text(table: str, column: str, operator: str, value: str) -> str:
+     return f"{table}.{column} {operator} {value if operator == '=' else repr(value)}"
+ 
+ 
++class _RouteUnconfirmed(Exception):
++    """Both readings chose a certified answer that a reading free to write its own query did not reach."""
++
++
+ class _NoStoredValue(Exception):
+     def __init__(self, messages: list[str]) -> None:
+         super().__init__("; ".join(messages))
+@@ -248,6 +252,22 @@ def plan_sql_question(
+     second = pool.submit(reading, check_client)
+     try:
+         return reading(client, second_reading=second.result, confirm_client=check_client)
++    except _RouteUnconfirmed:
++        # The certified answer both readings chose is not this question's: plan it as a
++        # question with no certified answer, two readings and the gate as for any other.
++        uncertified = {"certified": []}
++        return plan_sql_question(
++            question,
++            catalog.model_copy(update=uncertified),
++            client,
++            max_repairs=max_repairs,
++            row_filters=row_filters,
++            prompt_catalog=prompt_catalog.model_copy(update=uncertified) if prompt_catalog else None,
++            relevant_tables=relevant_tables,
++            value_probe=value_probe,
++            check_client=check_client,
++            answer_probe=answer_probe,
++        )
+     finally:
+         # The first reading may end without asking for the second (a refusal, an error):
+         # cancel it if it has not started, otherwise let it finish unobserved.
+@@ -379,7 +399,8 @@ def _plan_one_reading(
+                 # The same query is the same answer: a capped, unordered result may come back
+                 # as a different sample of rows, which is not a disagreement.
+                 same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
+-                if same_query and certified_id and confirm_client is not None:
++                confirming = same_query and certified_id and confirm_client is not None
++                if confirming:
+                     # Both chose this certified answer, so nothing checked that it answers this
+                     # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
+                     # year's. A reading that cannot route, shown the approved query, must agree.
+@@ -414,6 +435,8 @@ def _plan_one_reading(
+                     # kernel, a detail): the answer shown is confirmed by its first columns.
+                     second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
+                 if not same_query and second_fp != own_fp:
++                    if confirming:
++                        raise _RouteUnconfirmed
+                     return PlannerResult(
+                         status="clarify",
+                         question=question,
+diff --git a/tests/test_certified.py b/tests/test_certified.py
+index 35f8494..b4fae09 100644
+--- a/tests/test_certified.py
++++ b/tests/test_certified.py
+@@ -109,12 +109,23 @@ def test_a_route_both_readings_take_is_confirmed_by_a_reading_that_cannot_route(
+     assert APPROVED in confirm and '{"certified": "<id>"}' not in confirm and "certified_answers" not in confirm
+ 
+ 
+-def test_a_route_the_confirming_reading_answers_differently_is_refused() -> None:
+-    second = Replies({"certified": "customers_by_country"},
+-                     {"sql": 'SELECT "City", COUNT(*) AS n FROM "Customer" GROUP BY "City"'})
+-    result = _gate({"certified": "customers_by_country"}, second)
+-    assert result.status == "clarify" and result.clarify_code == "unstable_answer"
+-    assert result.blocked is not None and '"City"' in result.second_blocked.sql
++@pytest.mark.parametrize(("again", "status"), [("City", "ok"), ("Country", "clarify")])
++def test_a_route_the_confirming_reading_answers_differently_is_planned_with_no_certified_answer(
++    again: str, status: str
++) -> None:
++    """PLAN 12.4: the question is planned again with no certified answer, and the gate decides as usual."""
++    def probe(query):
++        return [("Paris", 2)] if "City" in query.sql else [("USA", 13), ("Canada", 8)]
++
++    city = {"sql": 'SELECT "City", COUNT(*) AS n FROM "Customer" GROUP BY "City"'}
++    first = Replies({"certified": "customers_by_country"}, city)
++    second = Replies({"certified": "customers_by_country"}, city,
++                     {"sql": f'SELECT "{again}", COUNT(*) AS n FROM "Customer" GROUP BY "{again}"'})
++    result = plan_sql_question("Count customers in each city", CATALOG, first, value_probe=probe, check_client=second)
++    assert result.status == status and result.certified_id is None
++    assert "certified" not in first.sent[-1] and "certified" not in second.sent[-1]  # no route offered again
++    if status == "clarify":
++        assert result.clarify_code == "unstable_answer" and '"City"' in result.blocked.sql
+ 
+ 
+ def test_a_route_against_a_free_reading_needs_no_third_reading() -> None:
+@@ -125,24 +136,25 @@ def test_a_route_against_a_free_reading_needs_no_third_reading() -> None:
+ 
+ 
+ @pytest.mark.parametrize(
+-    ("confirm_sql", "status"),
++    ("confirm_sql", "routed"),
+     [
+-        ('SELECT DISTINCT "Country" FROM "Customer"', "ok"),  # the approved answer's countries
+-        ('SELECT DISTINCT "City" FROM "Customer"', "clarify"),  # other values
++        ('SELECT DISTINCT "Country" FROM "Customer"', True),  # the approved answer's countries
++        ('SELECT DISTINCT "City" FROM "Customer"', False),  # other values: planned again (12.4)
+     ],
+ )
+ def test_a_narrower_confirming_reading_is_checked_against_the_approved_answers_leading_columns(
+-    confirm_sql: str, status: str
++    confirm_sql: str, routed: bool
+ ) -> None:
+     def probe(query):
+         if "COUNT" in query.sql:  # the approved query: countries and their counts
+             return [("USA", 13), ("Canada", 8)]
+         return [("Paris",)] if "City" in query.sql else [("USA",), ("Canada",)]
+ 
+-    second = Replies({"certified": "customers_by_country"}, {"sql": confirm_sql})
++    free = {"sql": confirm_sql}
++    second = Replies({"certified": "customers_by_country"}, free, free)
+     result = plan_sql_question("Which countries do customers live in?", CATALOG,
+-                               Replies({"certified": "customers_by_country"}), value_probe=probe, check_client=second)
+-    assert result.status == status
++                               Replies({"certified": "customers_by_country"}, free), value_probe=probe, check_client=second)
++    assert result.status == "ok" and (result.certified_id == "customers_by_country") == routed
+ 
+ 
+ def test_rows_compared_as_a_set_may_hold_values_that_are_not_hashable() -> None:

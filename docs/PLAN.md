@@ -661,11 +661,13 @@ answer lost with p < 0.05.
   `planner/sql_values.py`, `planner/sql_plan.py`, tests, STATUS. Done 2026-12-23 (STATUS):
   wrong 7 → 6 on KaggleDBQA dev and 87 → 86 on Spider dev, no right answer lost; close
   stored values are shown for string equality only.
-- [ ] **12.4 A route that fails its check is planned without certified answers.** 11.4
+- [x] **12.4 A route that fails its check is planned without certified answers.** 11.4
   refuses it, but two free readings would answer 2 of its 5 refused dev questions right. In
   that case the question is planned again with no certified answers, two readings and the
   gate as usual. Measure by replay on both dev suites. Files: `planner/sql_plan.py`, tests,
-  STATUS.
+  STATUS. Done 2026-12-23 (STATUS), **not shipped**: with P8 on, no route failed its check
+  on KaggleDBQA dev, and on Spider dev 5 refused questions became wrong by exact match
+  (p = 0.0625), none right. The code is kept as a patch in `docs/baselines/`.
 - [ ] **12.5 11.3 retried with 11.4's check.** Each certified answer's SQL is shown under its
   question again, now that a route both readings take is checked. Fresh replies on both dev
   suites (a prompt change). Files: `kernel/catalog.py`, tests, STATUS.
