@@ -168,11 +168,13 @@ def test_disagreeing_readings_are_offered_and_the_pick_is_recorded(monkeypatch, 
 
     monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
     config = runtime_config()
     alice = Principal(principal_id="alice", tenant_id="chinook")
     question = "How many in Brazil?"
     off = ask(question, principal=alice, config=config, catalog=config.catalog, client=_disagreeing_client())
     assert off.clarify_code == "unstable_answer" and off.readings == []
+    assert not off.evidence["offered_readings"]
 
     monkeypatch.setenv("SECURE_QUERY_OFFER_READINGS", "1")
     out = ask(question, principal=alice, config=config, catalog=config.catalog, client=_disagreeing_client())
@@ -181,6 +183,13 @@ def test_disagreeing_readings_are_offered_and_the_pick_is_recorded(monkeypatch, 
     assert "Invoice" in out.readings[1]["sql"] and out.readings[0]["rows"] != out.readings[1]["rows"]
     pick = out.readings[1]["review"]
     assert pick["chosen_from"] == out.trace_id
+    # The refusal's trace and evidence name what it showed, by the sql_hash the gate's audit rows carry.
+    shown = [r["sql_hash"] for r in out.readings]
+    assert list(out.evidence["offered_readings"]) == shown
+    traces = {t["trace_id"]: t for t in map(json.loads, (tmp_path / "trace.jsonl").read_text().splitlines())}
+    assert traces[out.trace_id]["offered_readings"] == shown and traces[off.trace_id]["offered_readings"] == []
+    audited = {json.loads(line)["sql_hash"] for line in (tmp_path / "audit.jsonl").read_text().splitlines()}
+    assert len(set(shown)) == 2 and set(shown) <= audited
 
     ran = execute_reviewed(question, principal=alice, config=config, catalog=config.catalog, **pick)
     assert ran.status == "ok" and ran.rows == out.readings[1]["rows"] and "you chose" in ran.explanation

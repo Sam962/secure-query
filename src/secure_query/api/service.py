@@ -144,27 +144,33 @@ def readings_offered() -> bool:
     return (os.environ.get("SECURE_QUERY_OFFER_READINGS") or "").strip().lower() in ("1", "true", "yes")
 
 
+def _offer(
+    planned: PlannerResult, models: tuple[str | None, str | None]
+) -> list[tuple[CompiledQuery, str, str | None]]:
+    """The readings that disagreed and wrote a query: each one's compiled query, its SQL as the
+    model wrote it, and the model."""
+    pairs = ((planned.blocked, planned.source_sql), (planned.second_blocked, planned.second_source_sql))
+    return [(compiled, sql, model) for (compiled, sql), model in zip(pairs, models) if compiled is not None and sql]
+
+
 def _readings(
-    planned: PlannerResult,
+    offer: list[tuple[CompiledQuery, str, str | None]],
     runs: dict[str, ExecutionResult],
     principal: Principal,
     refusal_id: str,
-    models: tuple[str | None, str | None],
 ) -> list[dict[str, Any]]:
-    """The readings that disagreed, for the person to choose between: each one's query, the first
-    rows of the run the gate compared, and a review signed with the refusal's trace id, so the
-    answer a person runs is recorded as their choice."""
+    """The readings for the person to choose between: each one's query, the first rows of the run
+    the gate compared, and a review signed with the refusal's trace id, so the answer a person
+    runs is recorded as their choice. The refusal's trace and evidence name them by sql_hash."""
     offered: list[dict[str, Any]] = []
-    pairs = ((planned.blocked, planned.source_sql), (planned.second_blocked, planned.second_source_sql))
-    for (compiled, sql), model_id in zip(pairs, models):
-        if compiled is None or sql is None:  # a reading that wrote no query has nothing to run
-            continue
+    for compiled, sql, model_id in offer:
         run = runs.get(compiled.sql_hash)
         review = {"plan_hash": compiled.plan_hash, "plan": None, "sql": sql, "metric_id": None,
                   "chosen_from": refusal_id, "model_id": model_id}
         review["signature"] = sign_review(review, principal)
         offered.append({
             "sql": compiled.sql,
+            "sql_hash": compiled.sql_hash,
             "model_id": model_id,
             "columns": list(run.columns) if run else [],
             "rows": [[format_result_value(c) for c in row] for row in run.rows[:_READING_ROWS]] if run else [],
@@ -197,6 +203,7 @@ def _clarify(
     config: RuntimeConfig | None = None,
     model_id: str | None = None,
     timer: TraceTimer | None = None,
+    offered_readings: tuple[str, ...] = (),
 ) -> AskOutcome:
     suggestions = (
         suggest_questions(question, catalog, code=code) if catalog is not None else []
@@ -214,6 +221,7 @@ def _clarify(
         catalog_hash_value=cat_hash,
         duration_ms=timer.ms() if timer is not None else 0.0,
         refused=refused,
+        offered_readings=offered_readings,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -225,6 +233,7 @@ def _clarify(
         catalog_hash=cat_hash,
         model_id=model_id,
         clarify_code=code,
+        offered_readings=offered_readings,
     )
     return AskOutcome(
         status="clarify",
@@ -357,6 +366,11 @@ def ask(
 
     if planned.status != "ok" or planned.compiled is None:
         code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")
+        offer = (
+            _offer(planned, (model_id, _client_model_id(checker)))
+            if code == "unstable_answer" and readings_offered()
+            else []
+        )
         outcome = _clarify(
             question,
             planned.clarify_message or "Could not plan this question",
@@ -368,11 +382,10 @@ def ask(
             config=config,
             model_id=model_id,
             timer=timer,
+            offered_readings=tuple(c.sql_hash for c, _, _ in offer),
         )
-        if code == "unstable_answer" and readings_offered() and outcome.trace_id:
-            outcome.readings = _readings(
-                planned, gate_runs, principal, outcome.trace_id, (model_id, _client_model_id(checker))
-            )
+        if offer and outcome.trace_id:  # _clarify always writes a trace
+            outcome.readings = _readings(offer, gate_runs, principal, outcome.trace_id)
         return outcome
 
     compiled = planned.compiled  # validate_sql already applied the principal's row filters

@@ -39,13 +39,18 @@ class EvidenceBundle:
     gate_fingerprints: tuple[str, ...] = ()
     chosen_from: str | None = None
     """The refusal (trace id) whose disagreeing readings offered this query: the person chose it."""
+    offered_readings: tuple[str, ...] = ()
+    """On a refusal that showed the disagreeing readings: each one's sql_hash."""
     signature: str = ""
 
     def payload_for_sign(self) -> dict[str, Any]:
         data = asdict(self)
         data.pop("signature", None)
-        if data["chosen_from"] is None:  # signed only when set, so earlier bundles still verify
+        # Signed only when set, so earlier bundles still verify.
+        if data["chosen_from"] is None:
             data.pop("chosen_from")
+        if not data["offered_readings"]:
+            data.pop("offered_readings")
         return data
 
     def sign(self) -> EvidenceBundle:
@@ -91,6 +96,7 @@ def build_evidence(
     policy_checks: tuple[str, ...] | None = None,
     gate_fingerprints: tuple[str, ...] = (),
     chosen_from: str | None = None,
+    offered_readings: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Return a signed evidence dict ready for AskOutcome / API responses.
 
@@ -120,5 +126,6 @@ def build_evidence(
         policy_checks=checks,
         gate_fingerprints=gate_fingerprints,
         chosen_from=chosen_from,
+        offered_readings=tuple(offered_readings),
     ).sign()
     return bundle.to_dict()

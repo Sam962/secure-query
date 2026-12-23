@@ -72,6 +72,24 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 14.4: a refusal that shows the readings records which ones.**
+  - **Found reviewing 14.2.** With `SECURE_QUERY_OFFER_READINGS` on, a refusal shows two
+    queries' first rows. Its trace line and Evidence Bundle still said only that it refused,
+    so the audit trail did not show what the person had seen.
+  - **Now** both name the readings shown (`offered_readings`, their sql hashes). Each hash
+    joins to the audit row of the gate's run of that query, which names the person and the
+    row count.
+    - The bundle signs the list only when set, so earlier bundles still verify.
+    - Each reading in the response carries its `sql_hash`.
+    - Off (the default), nothing changes but an empty list in each trace line.
+  - **Tests:** the refusal's trace, its evidence and the audit rows agree
+    (`tests/test_service.py`); the list is signed and an earlier bundle verifies
+    (`tests/test_evidence.py`). Both fail on the old code; 694 passed.
+  - **Live check** through `ask()` with `gpt-6-luna` and `gpt-6.1-terra`, Spider dev on
+    DuckDB. Four disagreements offered readings (one offered a single reading). For each,
+    the trace and the bundle named them, the bundle verified, and every hash had its audit
+    row. The answered question's bundle verified with the empty list.
+
 - **2026-12-23 — PLAN 14.1: `gpt-6.1-terra` as the planner, measured. No gain.**
   - **What ran.** Fresh runs of both dev suites with the two models swapped: `gpt-6.1-terra`
     plans and `gpt-6-luna` reads second. Code at e7c60d8, unchanged.

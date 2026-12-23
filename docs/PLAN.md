@@ -756,6 +756,12 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   is Genie's level: Genie gives 90, 2, 21 and 123, and every paired difference is within
   noise. Ours gives 69, 50, 5 and 91; on real errors, 3 are only ours and 19 only Vanna's
   (p = 0.00086).
+- [x] **14.4 Review of 14.2's code** (agent, under Sam's goal "review your work"). A refusal
+  that showed the readings said only that it refused. Its trace line and Evidence Bundle did
+  not name the queries whose rows it had shown. Now both name them by sql_hash, which joins
+  to the audit rows of the gate's runs, and the bundle signs the list only when set. Each
+  reading in the response carries its sql_hash. Files: `kernel/trace.py`,
+  `kernel/evidence.py`, `api/service.py`, tests, SECURITY, STATUS. Done 2026-12-23 (STATUS).
 
 ## Parking lot (needs Sam's decision; do not start)
 

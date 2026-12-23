@@ -15,7 +15,7 @@
 | Memory exhaustion by one query | SQL path refuses recursive CTEs and value generators (`repeat`, `lpad`, `generate_series`, `range`); a timeout bounds time, not memory |
 | Caller runs their own SQL via `/ask/execute` | Reviews are HMAC-signed for the principal (`SECURE_QUERY_REVIEW_SECRET`); unsigned or foreign reviews get 403 |
 | A leaked review is replayed later | The signature carries an expiry (`SECURE_QUERY_REVIEW_TTL_SECONDS`, default 15 minutes) |
-| A person runs a reading the gate refused | Off by default (`SECURE_QUERY_OFFER_READINGS`). Each reading offered passed the validator, its first rows come from the gate's own run as the caller, and its review is signed with the refusal's trace id: the answer's trace line and Evidence Bundle name that refusal (`chosen_from`) and the model that wrote the query |
+| A person runs a reading the gate refused | Off by default (`SECURE_QUERY_OFFER_READINGS`). Each reading offered passed the validator, its first rows come from the gate's own run as the caller, and its review is signed with the refusal's trace id: the answer's trace line and Evidence Bundle name that refusal (`chosen_from`) and the model that wrote the query. The refusal's own trace line and Evidence Bundle name the readings it showed (`offered_readings`, their sql hashes), which join to the audit rows of the gate's runs |
 | Audit file edited after the fact | Trace and audit lines are hash-chained (`kernel/ledger.py`); `scripts/verify_audit.py` finds an edited or removed line |
 | One caller floods the model or warehouse | Per-person rate limit (`SECURE_QUERY_RATE_LIMIT_PER_MINUTE`, default 60 in production) |
 | Unreviewed catalog reaches production | Startup refuses a catalog without an `approval` record or with `allow_any_join` |
@@ -30,6 +30,7 @@
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
 | A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |
+| A refusal that showed the readings records which ones | `api/service.py` `_offer`; `kernel/trace.py` and `kernel/evidence.py` `offered_readings` (signed when set) | `test_service.py`, `test_evidence.py` |
 | validate before compile | `validate_and_compile()` | unit tests |
 | AST-only compile | `kernel/compile.py` sqlglot nodes | CI grep (no f-string SQL) |
 | Execute RO + timeout + limit | `engine/execute.py`; Postgres session `default_transaction_read_only`; timeouts cancel the query | `test_execute.py`, `test_postgres.py`, `test_databricks.py` |
