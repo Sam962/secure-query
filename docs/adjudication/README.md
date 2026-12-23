@@ -386,6 +386,41 @@ Paired (only one arm / only the other, exact McNemar p):
 
 ---
 
+# Stand-in, tenant-qualified tables (2026-12-22, PLAN 11.2)
+
+Runs: `../baselines/standin-gpt6luna-p11-{off,on}-2026-12-22.json`, the stand-in's 146
+questions x3 with 11.1 and 11.2: a table qualified with the catalog's own tenant id is that
+table. The runs replay 8.2's recorded replies, and the 54 (P8 off) and 2 (P8 on) prompts the
+change newly reaches were answered live. The change was measured first on KaggleDBQA dev
+questions on the warehouse (`../baselines/kaggledbqa-dev-warehouse-gpt6luna-p11-*`, graded
+by exact match, not rated); this is its one confirming run.
+
+- **Labels:** every wrong answer in both arms returns rows an earlier label covers, so no
+  packet was added. `standin-gpt6luna-p11-2026-12-22-labels-by-arm.json` gives every case's
+  verdict or label in both arms and where each label came from. **No human rated this
+  round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| Default, P8 off (9.3) | 66 | 41 | 15 (10.3%) | 6.3–16.3% | 90 |
+| Default with 11.2 | 66 | 38 | 17 (11.6%) | 7.4–17.9% | 91 |
+| P8 on (9.3) | 62 | 55 | 7 (4.8%) | 2.3–9.6% | 84 |
+| P8 on with 11.2 | 63 | 52 | 8 (5.5%) | 2.8–10.4% | 86 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Paired (only one arm / only the other, exact McNemar p):
+- 11.2 against the default: real errors 0 / 2 (p = 0.5), right 1 / 1, refused 4 / 1
+  (p = 0.38), acceptable 1 / 2 (p = 1).
+- 11.2 against P8 on: real errors 0 / 1 (p = 1), right 0 / 1, refused 3 / 0 (p = 0.25),
+  acceptable 0 / 2 (p = 0.5).
+- The two new real errors are questions that had been refused (GreaterManchesterCrime 002,
+  WorldSoccerDataBase 003); both return the rows Genie's own wrong answers return.
+- Against Genie's real errors: default 10 only ours, 16 only Genie's, 7 both (p = 0.33);
+  P8 on 5, 20 and 3 (p = 0.0041). Genie gives more acceptable answers against both arms
+  (p < 0.00001).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind

@@ -579,12 +579,19 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   stand-in replays change no answer. Files: `kernel/sql_validate.py`,
   `planner/sql_values.py`, tests, STATUS. Done 2026-12-22 (STATUS): four fixed with tests;
   no answer changes in either dev suite or on the stand-in (both arms).
-- [ ] **11.2 A table qualified with the catalog's tenant id.** First measure, on KaggleDBQA
+- [x] **11.2 A table qualified with the catalog's tenant id.** First measure, on KaggleDBQA
   dev questions on the warehouse (the stand-in schemas, no certified answers), how often the
   model qualifies a table with the tenant id and what that costs. If it costs answers there:
   accept that qualifier only, dropped before every check so that the configured schema still
   applies; test it; replay the dev run; and confirm once on the stand-in. Files:
-  `kernel/sql_validate.py`, tests, STATUS.
+  `kernel/sql_validate.py`, `scripts/kaggledbqa_warehouse_dev.py`, tests, STATUS.
+  Done 2026-12-22 (STATUS):
+  - On dev on the warehouse, 309 of 699 replies qualified a table with the tenant id: 295
+    readings recovered by a regeneration and 14 were refused.
+  - With the fix the run needs 395 replies (−43%), with right / wrong / refused 41 / 8 / 16
+    → 41 / 9 / 15 (each p = 1).
+  - The stand-in, once: 41% fewer replies, refused 41 → 38, real errors 15 → 17 (p = 0.5);
+    with P8 on, 55 → 52 and 7 → 8. Mostly an efficiency fix.
 
 ## Parking lot (needs Sam's decision; do not start)
 

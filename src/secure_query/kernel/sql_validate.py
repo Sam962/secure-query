@@ -157,6 +157,11 @@ def validate_sql(
     for table in tree.find_all(exp.Table):
         if not isinstance(table.this, exp.Identifier):
             raise SqlValidationFailed([_error("sql.table_function", "table functions are not allowed")])
+        if not table.args.get("catalog") and table.text("db").lower() == catalog.tenant_id.lower():
+            # The catalog summary the model reads names its tenant, and on Databricks the model
+            # often writes it as the schema. Only that qualifier is dropped, so the configured
+            # schema and every check below still apply; any other is refused.
+            table.set("db", None)
         if table.args.get("db") or table.args.get("catalog"):
             raise SqlValidationFailed([_error("sql.unknown_table", f"{table.sql()} is not a catalog table")])
         if table.name.lower() not in tables and table.name.lower() not in ctes:

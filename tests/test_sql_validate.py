@@ -217,6 +217,7 @@ ROW_FILTER_PROBES = [
     "SELECT COUNT(*) FROM (SELECT CustomerId FROM Customer) t",
     "WITH all_c AS (SELECT CustomerId FROM Customer) SELECT COUNT(*) FROM all_c",
     "SELECT COUNT(*) FROM (SELECT CustomerId FROM Customer UNION ALL SELECT CustomerId FROM Customer) t",
+    "SELECT COUNT(*) FROM chinook.Customer",  # qualified with the catalog's own tenant id
 ]
 
 USA_INVOICES = "SELECT COUNT(*) FROM Invoice i JOIN Customer c ON i.CustomerId = c.CustomerId WHERE c.Country = 'USA'"
@@ -227,6 +228,19 @@ INDIRECT_PROBES = [
     "SELECT COUNT(*) FROM Invoice i JOIN InvoiceLine il ON il.InvoiceId = i.InvoiceId "
     "WHERE il.InvoiceLineId IS NULL OR TRUE",
 ]
+
+
+def test_a_table_qualified_with_the_catalogs_own_tenant_is_that_table() -> None:
+    # The catalog summary the model reads starts with `tenant=<id>`, and on Databricks the model
+    # often writes it as the schema. Only that qualifier is accepted, and it is dropped, so the
+    # configured schema still applies; any other schema, or a catalog part, is refused.
+    sql = validate_sql("SELECT COUNT(*) FROM \"chinook\".\"Customer\" AS c WHERE c.Country = 'USA'", CATALOG).compiled.sql
+    assert "chinook" not in sql.lower()
+    validate_sql("SELECT c.Country FROM CHINOOK.Customer c", CATALOG)
+    for other in ("SELECT COUNT(*) FROM other.Customer", "SELECT COUNT(*) FROM main.chinook.Customer"):
+        with pytest.raises(SqlValidationFailed) as info:
+            validate_sql(other, CATALOG)
+        assert {e.code for e in info.value.errors} == {"sql.unknown_table"}
 
 
 @pytest.mark.parametrize("sql", ROW_FILTER_PROBES)

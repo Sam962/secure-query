@@ -72,6 +72,60 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 11.2: a table qualified with the catalog's tenant id is that table.**
+  The catalog summary the model reads starts with `tenant=<id>`. On Databricks the model
+  often writes that id as the schema (`kaggledbqa_Pesticide.sampledata15`). The validator
+  refused it as an unknown table, and its message never said to drop the qualifier. Found in
+  the stand-in's trace (24 questions in four schemas lost a reading to it). The stand-in is a
+  holdout, so it was measured on dev questions first.
+  - **A dev suite on the warehouse.** `scripts/kaggledbqa_warehouse_dev.py` turns the
+    stand-in schemas' certified fewshot questions (KaggleDBQA dev, 65 questions) into a suite:
+    the certified SQL, already converted and verified, is the reference, and the catalog has
+    no certified answers. One live run, 3 repeats, P8 off: 41 right / 8 wrong / 16 refused.
+    309 of the 699 replies (in 309 of 390 readings) qualify a table with the tenant id. 295
+    of those readings recovered by a regeneration (one extra model call each), and 14 were
+    refused (`unstable_answer` 9, `no_stored_value` 3, `validation_failed` 2). The DuckDB dev
+    suites never do this.
+  - **The fix.** The validator now accepts that one qualifier: the catalog's own tenant id,
+    any case, with no catalog part. It drops the qualifier before every check, so the
+    allowlist, the row filters and the configured schema apply as for a bare name. Any other
+    schema or a three-part name is still refused. Tests: the qualified name validates and
+    compiles without it; another schema and a three-part name are refused; the row-filter
+    escape probes gain `chinook.Customer`. Both fail on the old code.
+  - **Dev, the same replies replayed.** The run needs 395 replies, down from 699 (−43%; 5 new
+    prompts answered live). Right / wrong / refused 41 / 8 / 16 → 41 / 9 / 15, each paired
+    exact p = 1. No reading is refused for a qualifier now. The new wrong answer had been
+    refused: "How much federal funding did Faifaix County, VA schools receive in all forms?"
+    now sums `t_fed_rev` where the district is like '%Fairfax%' and `State_Code = 51`. No
+    row matches, so it returns NULL against the reference's 126,916.
+  - **The stand-in, once (146 ×3, both arms).** It replays 8.2's replies; 54 (P8 off) and 2
+    (P8 on) prompts the fix newly reaches went to the live model.
+    - Default: 930 replies instead of 1,579 (−41%). Right 66 → 66, refused 41 → 38, real
+      errors 15 → 17 (0 / 2, p = 0.5), acceptable answers 90 → 91 (p = 1).
+    - P8 on: 930 instead of 1,300 (−28%). Right 62 → 63, refused 55 → 52, real errors 7 → 8
+      (p = 1), acceptable 84 → 86 (p = 0.5).
+    - Every wrong answer returns rows an earlier label covers, so there are no new packets.
+      The two new real errors are two questions that had been refused (GreaterManchesterCrime
+      002, WorldSoccerDataBase 003). They return the rows Genie's own wrong answers return;
+      with P8 on, the second is refused.
+    - One right answer became a refusal (TheHistoryofBaseball 023, default arm). A second
+      reading's first draft, refused before for its qualifier and regenerated into a query
+      that agreed, now runs as written. It counts awards per player, disagrees, and the gate
+      refuses that repeat.
+    - Against Genie's 23 real errors: 17 by default (p = 0.33) and 8 with P8 on (p = 0.0041).
+      Acceptable answers 91 and 86 to Genie's 121.
+  - Checked live through `ask()` on the warehouse with `gpt-6-luna`, on two dev questions.
+    Both readings' drafts qualify their tables and now pass on the first attempt; the
+    executed SQL has no qualifier. "Provide the list of products with pesticide residues
+    detected": 19 products, right. "How many Wisconsin school districts receive federal
+    funding?": 424, the rows the recorded runs return. Exact match grades that wrong against
+    a reference that counts district names containing 'Wisconsin'.
+  - Files: `docs/baselines/kaggledbqa-dev-warehouse-gpt6luna-p11-{before,after}-2026-12-22.json`,
+    `docs/baselines/standin-gpt6luna-p11-{off,on}-2026-12-22.json`, and
+    `docs/adjudication/standin-gpt6luna-p11-2026-12-22-labels-by-arm.json`. The replies are
+    in `data/kaggledbqa/runs/` (`dbxdev-p11-cache-*`, `standin-p11-cache-*`). pytest 668
+    passed.
+
 - **2026-12-22 — PLAN 11.1: second review fixes.** A second code review (high) of Phases
   9 and 10 reported five issues. Each was reproduced on DuckDB before any change.
   - **Non-text columns catalogued as text.** The missing-value rewrite (`LOWER(TRIM(col))`

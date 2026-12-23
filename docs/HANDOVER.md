@@ -13,8 +13,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-22)
 
-- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 and 10
-  are on `trusted-core`; no pull request is open for them. Sam opens and merges.
+- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9, 10
+  and 11 are on `trusted-core`; no pull request is open for them. Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -24,7 +24,12 @@ adjudicated wrong-rate (PLAN.md, Goal).
   the question, fixed and replayed). Phase 10 (after his goal "beat Genie … review your work,
   test it, be honest") fixed four review findings in Phase 9's code (10.1), rejected two
   designs that did not beat the noise (10.2), and measured P21 on the dev suites and the
-  stand-in (10.3, 10.4). No PLAN task is open that an agent can do alone.
+  stand-in (10.3, 10.4). Phase 11 fixed four findings of a second review (11.1; no answer
+  changed in any replay). It also stopped refusing a table qualified with the catalog's own
+  tenant id, which Databricks drafts write in 79% of readings (11.2): 41–43% fewer model
+  calls on the warehouse, answers unchanged within noise. KaggleDBQA dev now also runs on the
+  warehouse (`scripts/kaggledbqa_warehouse_dev.py`), so Databricks behaviour can be tuned
+  without the stand-in. No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -43,7 +48,10 @@ adjudicated wrong-rate (PLAN.md, Goal).
     answers 90 and 84; 5 more questions answered in each arm, one of them a real error by the
     merge (the raters split). With P21's prompt (10.4, not shipped): 76 right, refused 29,
     real errors 16 (Genie 23, p = 0.21), acceptable answers 101 to Genie's 121. With P21
-    and P8 both on: 74 right, refused 40, real errors 11 (p = 0.029), acceptable 95.
+    and P8 both on: 74 right, refused 40, real errors 11 (p = 0.029), acceptable 95. With
+    Phase 11 (11.2, the shipped default): 66 right, refused 38, real errors 17 (p = 0.33),
+    acceptable 91; with P8 on, 63 right, refused 52, real errors 8 (p = 0.0041), acceptable
+    86.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap.
