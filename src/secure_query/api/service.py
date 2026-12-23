@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from secure_query.api.respond import (
@@ -23,14 +23,14 @@ from secure_query.auth import (
     audit_principal_fields,
     catalog_for_principal,
 )
-from secure_query.engine.execute import ExecuteOptions, ExecutionResult
+from secure_query.engine.execute import ExecuteOptions, ExecutionError, ExecutionResult
 from secure_query.engine.runtime import RuntimeConfig, execute_compiled_query
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
 from secure_query.kernel.evidence import SQL_PATH_CHECKS, build_evidence
 from secure_query.kernel.logical_plan import LogicalPlan
 from secure_query.kernel.signing import mac, mac_matches
-from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
+from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, SqlValidationFailed, tied_past_limit, validate_sql
 from secure_query.kernel.trace import (
     TraceTimer,
     catalog_hash,
@@ -569,8 +569,21 @@ def _finish(
         options=options or ExecuteOptions(audit_path=config.audit_path),
     )
 
+    opts = options or ExecuteOptions(audit_path=config.audit_path)
+    try:  # one more statement, only for an answer that sorts and fills its own LIMIT
+        tied = tied_past_limit(
+            compiled,
+            scoped.sql_dialect,
+            len(result.rows),
+            lambda check: execute_compiled_query(
+                check, config, question=question, principal=principal,
+                options=replace(opts, max_rows=len(result.rows) + TIE_LOOKAHEAD),
+            ).rows,
+        )
+    except ExecutionError:  # a check that cannot run says nothing; the answer stands
+        tied = 0
     answer = format_template_answer(
-        question, answer_plan, result, catalog=scoped, compiled=compiled
+        question, answer_plan, result, catalog=scoped, compiled=compiled, tied_past_limit=tied
     )
     rows = [[format_result_value(c) for c in row] for row in result.rows]
     column_units = result_column_units(
@@ -590,6 +603,7 @@ def _finish(
         result_fingerprint=fingerprint,
         duration_ms=timer.ms() if timer is not None else 0.0,
         chosen_from=chosen_from,
+        tied_past_limit=tied,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -606,6 +620,7 @@ def _finish(
         policy_checks=policy_checks,
         gate_fingerprints=gate_fingerprints,
         chosen_from=chosen_from,
+        tied_past_limit=tied,
     )
     return AskOutcome(
         status="ok",

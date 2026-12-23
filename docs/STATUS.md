@@ -72,6 +72,49 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 16.1: an answer whose LIMIT cuts through a tie says so (P25, Sam's decision).**
+  - **What changed.** Some answers sort with their own ORDER BY ... LIMIT n and return n
+    rows. Those now run one more statement: the same query with its sort values added as
+    columns and 100 more rows. When rows past the cut rank the same as the last row
+    shown, the answer says how many: "Tie at the limit: 11 more rows rank the same as the
+    last row shown and were left out" ("100 or more" at the bound). The trace and the
+    signed Evidence Bundle carry the count (`tied_past_limit`, signed only when set, so
+    earlier bundles still verify). The rows, the served SQL and graded results do not
+    change.
+  - **Not the mechanism in the question to Sam.** That said the same statement would fetch
+    an extra row. It would have put added columns and a larger LIMIT into the SQL people
+    see, and into every runner that executes it, and one extra row cannot give a count.
+    - The kernel writes the second statement from the validated query: same tables,
+      filters and row filters, and no column the query did not already use.
+    - It runs as the caller and is audited; only the count leaves it.
+    - On the warehouse it took 164–189 ms, against 162–442 ms for the answers.
+  - **Skipped:** a LIMIT the kernel imposed (the answer is already marked truncated),
+    DISTINCT and set operations (added columns would change their rows), and a tie inside a
+    subquery (dev_0955's kind).
+  - **Measured on the answers 15.1's runs served**, through the same function:
+    - Spider dev: 135 of 737 answers ran the check (18%). 35 now say so: 28 graded right,
+      7 wrong, one at the bound.
+    - The stand-in, on the warehouse: 45 of 97 ran the check, and 3 say so (rated right,
+      benchmark fault and ambiguous). None of the 5 real errors is a tie, so the
+      head-to-head counts stand.
+  - **Tests:**
+    - `tests/test_sql_validate.py`: counts on the Chinook data (1, 0, 14, the bound).
+      Nothing runs for the kernel's LIMIT, a query without a sort, DISTINCT, or fewer rows
+      than the LIMIT. Databricks' `1 NULLS LAST` tie-breakers are dropped.
+    - `tests/test_service.py`: the answer, the trace and the bundle give the count, and
+      the rows do not change.
+    - `tests/test_evidence.py`: signed when set; earlier bundles still verify.
+    - All four fail on the old code; 699 passed.
+  - **Live check** through `ask()` with both models.
+    - Spider dev on DuckDB: dev_0027 (1 more year with 3 concerts) and dev_0165 (2 more
+      models with the same horsepower) show the line. dev_0018 ran the check, found no
+      tie and shows nothing.
+    - The warehouse: GeoNuclearData_005 and _013 each show "1 more row" (two reactors of
+      1,660 MW). The check ran on Databricks with the kernel's `1 NULLS LAST` dropped, and
+      each bundle verifies.
+    - The live planner refused the four flight_2 questions this time, and
+      TheHistoryofBaseball_010's two readings disagreed.
+
 - **2026-12-23 — PLAN 15.1: the same rows, one reading with DISTINCT (P24, Sam's decision).**
   - **What changed.** Sam chose the rule on 2026-12-23. One reading's answer may show each of
     its rows once while the other's shows the same rows with some repeated (one wrote

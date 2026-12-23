@@ -781,6 +781,34 @@ Rules as in Phase 12.
   way. KaggleDBQA dev is unchanged. The stand-in gives 70 right, 49 refused, 5 real errors
   and 92 acceptable answers.
 
+## Phase 16 — Sam's decision of 2026-12-23, fourth round (agent)
+
+Sam answered P25 on 2026-12-23: note the tie. The answer's rows stay as they are, and it
+says when its own LIMIT left out rows with the same sort value as the last row shown.
+
+Rules as in Phase 12.
+
+- [x] **16.1 P25: an answer whose LIMIT cuts through a tie says so.** Some answers sort with
+  their own ORDER BY ... LIMIT n and return n rows. For those, the service runs one more
+  statement: the same query with its sort values added as columns and 100 more rows. It
+  counts the rows past the cut that have the last row's values. The answer, its trace and
+  its Evidence Bundle give the count ("11 more rows have the same sort value"; "100 or
+  more" at the bound).
+  - **Why a second statement.** The question put to Sam said the same statement would
+    fetch the extra row. That would have put added columns and a larger LIMIT into the SQL
+    people see, and into every runner that executes it. One extra row also cannot give a
+    count.
+  - **What stays.** The served SQL and graded results do not change. A LIMIT the kernel
+    imposed keeps its row-limit notice and gets no check. A tie inside a subquery is not
+    seen. DISTINCT and set operations are skipped, because added columns would change
+    their rows.
+  - **Measured on** the served answers of 15.1's runs: Spider dev and the stand-in.
+  - **Files:** `kernel/sql_validate.py` (the grader's sort-key helper moves here, so there
+    is one copy), `api/service.py`, `api/respond.py`, trace, evidence, tests, STATUS.
+  - **Done 2026-12-23 (STATUS).** On the answers 15.1's runs served, 35 of 737 on Spider dev
+    and 3 of 97 on the stand-in now say so. None of the stand-in's 5 real errors is a tie.
+    Live through `ask()` on DuckDB and on the warehouse.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -972,3 +1000,4 @@ Rules as in Phase 12.
     answer and its Evidence Bundle. No extra statement.
   - **Sam's call:** note the tie, show every tied row (answers grow, and benchmarks that keep
     one row grade them wrong), or neither.
+  - **Sam decided 2026-12-23: note the tie (16.1).**

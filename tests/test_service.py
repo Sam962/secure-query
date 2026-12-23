@@ -267,3 +267,33 @@ def test_default_model_is_checked_by_a_different_model(monkeypatch: pytest.Monke
     assert local.check_twin()._model == DEFAULT_MODEL
     monkeypatch.setenv("SECURE_QUERY_CHECK_MODEL", DEFAULT_MODEL)  # one model, read twice
     assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_MODEL
+
+
+@requires_chinook
+def test_an_answer_whose_limit_cuts_through_a_tie_says_so(monkeypatch, tmp_path) -> None:
+    """An answer that sorts and fills its own LIMIT runs one more statement, which counts the rows
+    left out that rank the same as its last row (PLAN P25). The answer, its trace and its Evidence
+    Bundle give the count; the rows shown do not change."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    config = runtime_config()
+
+    def answer(limit: int):
+        sql = f"SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT {limit}"
+        client = MockLLMClient([json.dumps({"sql": sql})])
+        client.check_twin = lambda: MockLLMClient([json.dumps({"sql": sql})])
+        return ask("Which countries have the most invoices?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+                   config=config, catalog=config.catalog, client=client)
+
+    tied, clear = answer(3), answer(2)
+    assert tied.status == "ok" and [row[0] for row in tied.rows] == ["USA", "Canada", "Brazil"]  # France ties Brazil
+    assert "Tie at the limit: 1 more row ranks the same as the last row shown and was left out." in tied.answer
+    assert tied.evidence["tied_past_limit"] == 1 and clear.evidence["tied_past_limit"] == 0
+    assert "Tie at the limit" not in clear.answer
+    traces = {t["trace_id"]: t for t in map(json.loads, (tmp_path / "trace.jsonl").read_text().splitlines())}
+    assert traces[tied.trace_id]["tied_past_limit"] == 1 and traces[clear.trace_id]["tied_past_limit"] == 0
+    audit = [json.loads(line) for line in (tmp_path / "audit.jsonl").read_text().splitlines()]
+    assert len(audit) == 4 and sum(a["sql_hash"] == tied.audit["sql_hash"] for a in audit) == 1  # answer, then check

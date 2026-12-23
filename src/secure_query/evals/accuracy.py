@@ -33,6 +33,7 @@ from typing import Any
 from secure_query.engine.execute import ExecuteOptions, ExecutionError, execute_duckdb
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.sql_validate import sort_keys
 from secure_query.kernel.trace import answer_fingerprint
 from secure_query.kernel.validate import PlanValidationFailed, validate_and_compile
 from secure_query.planner import PlannerError
@@ -462,7 +463,7 @@ def _reference_without_limit(
     if not tree.args.get("limit"):
         return None
     tree.set("limit", None)
-    order = _ranked_by(tree)
+    order = sort_keys(tree)
     if order is not None:
         keyed = tree.copy()
         if order:
@@ -475,33 +476,6 @@ def _reference_without_limit(
             cut = len(rows[0]) - len(order) if rows else 0
             return [tuple(row[:cut]) for row in rows], [tuple(row[cut:]) for row in rows]
     return _run_reference(case, tree.sql(dialect=dialect), db_path, run_sql), None
-
-
-def _ranked_by(tree: Any) -> list[Any] | None:
-    """The reference's ORDER BY expressions, written so they can be selected beside its own
-    columns. [] when it has none: then every row ties. None when selecting them would change
-    the result (DISTINCT, a star, a set operation)."""
-    from sqlglot import exp
-
-    order = tree.args.get("order")
-    if not order:
-        return []
-    if not isinstance(tree, exp.Select) or tree.args.get("distinct") or any(s.is_star for s in tree.expressions):
-        return None
-    selects = tree.expressions
-    found = []
-    for term in order.expressions:
-        key = term.this
-        if isinstance(key, exp.Literal) and key.is_int:  # ORDER BY 2
-            position = int(key.this) - 1
-            if not 0 <= position < len(selects):
-                return None
-            key = selects[position]
-        elif isinstance(key, exp.Column) and not key.table:  # ORDER BY an output name
-            name = key.name.lower()
-            key = next((s for s in selects if isinstance(s, exp.Alias) and s.alias.lower() == name), key)
-        found.append((key.this if isinstance(key, exp.Alias) else key).copy())
-    return found
 
 
 def _run_reference(

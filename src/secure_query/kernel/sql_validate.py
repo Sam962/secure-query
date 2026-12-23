@@ -22,8 +22,9 @@ filtered subquery, so no part of the query can see unfiltered rows.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import sqlglot
 from sqlglot import exp
@@ -937,6 +938,83 @@ def _break_ties(tree: exp.Query) -> None:
         ],
     )
     tree.set("order", order)
+
+
+TIE_LOOKAHEAD = 100
+"""Rows past a LIMIT the tie check reads: it counts tied rows exactly up to this many."""
+
+
+def sort_keys(tree: exp.Expression) -> list[exp.Expression] | None:
+    """A query's ORDER BY expressions, written so they can be selected beside its own columns.
+    [] when it has none: then every row ties. None when selecting them would change the result
+    (DISTINCT, a star, a set operation)."""
+    order = tree.args.get("order")
+    if not order:
+        return []
+    if not isinstance(tree, exp.Select) or tree.args.get("distinct") or any(s.is_star for s in tree.expressions):
+        return None
+    selects = tree.expressions
+    found = []
+    for term in order.expressions:
+        key = term.this
+        if isinstance(key, exp.Literal) and key.is_int:  # ORDER BY 2
+            position = int(key.this) - 1
+            if not 0 <= position < len(selects):
+                return None
+            key = selects[position]
+        elif isinstance(key, exp.Column) and not key.table:  # ORDER BY an output name
+            name = key.name.lower()
+            key = next((s for s in selects if isinstance(s, exp.Alias) and s.alias.lower() == name), key)
+        found.append((key.this if isinstance(key, exp.Alias) else key).copy())
+    return found
+
+
+def tied_past_limit(
+    compiled: CompiledQuery,
+    dialect: str,
+    shown: int,
+    run: Callable[[CompiledQuery], Sequence[Sequence[Any]]],
+) -> int:
+    """Rows past the query's own LIMIT that rank the same as the last row shown (PLAN P25).
+
+    The kernel's tie-breakers decide which tied rows a LIMIT keeps, so an answer is the same on
+    every run, but nothing says that other rows tie. When the query asked for ORDER BY ... LIMIT
+    n and the answer has n rows, `run` executes the same query with its sort values added as
+    columns and TIE_LOOKAHEAD more rows; the count is exact below that bound. Returns 0 without
+    running anything when nothing was cut, the query has no sort or LIMIT of its own, the LIMIT
+    is one the kernel imposed (the answer is marked truncated), or added columns would change its
+    rows (DISTINCT, a set operation). A tie inside a subquery is not seen.
+    """
+    if compiled.row_cap is not None or shown < 1:
+        return 0
+    tree = sqlglot.parse_one(compiled.sql, read=dialect)
+    order = tree.args.get("order")
+    if not isinstance(tree, exp.Select) or order is None or tree.args.get("offset") or _limit_value(tree) != shown:
+        return 0
+    terms, width = order.expressions, len(tree.expressions)
+    tail = terms[-width:]
+    if len(terms) > width and all(  # _break_ties ordered by every output column last
+        isinstance(t.this, exp.Literal) and t.this.is_int and int(t.this.this) == i and not t.args.get("desc")
+        for i, t in enumerate(tail, start=1)
+    ):
+        order.set("expressions", terms[:-width])
+    keys = sort_keys(tree)
+    if not keys:
+        return 0
+    tree.set("expressions", [*tree.expressions, *(exp.alias_(k, f"tie_key_{i}") for i, k in enumerate(keys))])
+    tree.set("limit", exp.Limit(expression=exp.Literal.number(shown + TIE_LOOKAHEAD)))
+    sql = tree.sql(dialect=dialect, comments=False)
+    digest = hashlib.sha256(sql.encode()).hexdigest()
+    rows = run(CompiledQuery(sql=sql, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[]))
+    if len(rows) <= shown:
+        return 0
+    last = tuple(rows[shown - 1][-len(keys):])
+    tied = 0
+    for row in rows[shown:]:
+        if tuple(row[-len(keys):]) != last:
+            break
+        tied += 1
+    return tied
 
 
 def _enforce_limit(tree: exp.Query, catalog: Catalog) -> int | None:

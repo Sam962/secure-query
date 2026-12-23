@@ -13,9 +13,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23). Phase
-  15 and the P25 proposal are on `trusted-core`; no pull request is open for them (text
-  ready in `data/pr/pr-phase-15.md`). Sam opens and merges.
+- `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23).
+  Phases 15 and 16 are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-15-16.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -75,6 +75,11 @@ adjudicated wrong-rate (PLAN.md, Goal).
   rows one of them repeats now agree, and the one with the repeats is served (P24, 15.1).
   P23 stays off until a person has tried picking. The stand-in (15.1, replayed): 70 right,
   49 refused, 5 real errors, 92 acceptable.
+
+  Phase 16 carried out Sam's fourth round (2026-12-23, P25): an answer whose own LIMIT
+  cuts through a tie says how many rows past the cut rank the same as its last row (16.1).
+  The count comes from one more statement, written by the kernel from the validated query;
+  the rows and graded results do not change.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -157,10 +162,9 @@ Open, all waiting for Sam:
    18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P25 (a LIMIT that
-   cuts through a tie, with nothing said). P22 is done (14.3,
-   Vanna), P24 is done (15.1), and P23 is built and stays off by default (14.2; Sam,
-   2026-12-23). Decided on 2026-12-23: P8 is on (12.1; a run that
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation). P22 is done (14.3,
+   Vanna), P24 is done (15.1), P25 is done (16.1), and P23 is built and stays off by
+   default (14.2; Sam, 2026-12-23). Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
    and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
    models pick different close questions. It is not shipped; the patch is kept. P1, P4,

@@ -49,6 +49,9 @@ class TraceRecord:
     offered_readings: tuple[str, ...] = ()
     """On a refusal that showed the disagreeing readings (their SQL and first rows): each one's
     sql_hash, which the audit rows of the gate's runs carry."""
+    tied_past_limit: int = 0
+    """Rows the answer's own LIMIT left out that rank the same as its last row (the answer says
+    so); counted exactly up to TIE_LOOKAHEAD."""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -101,6 +104,7 @@ def make_trace(
     trace_id: str | None = None,
     chosen_from: str | None = None,
     offered_readings: tuple[str, ...] = (),
+    tied_past_limit: int = 0,
 ) -> TraceRecord:
     q_hash, q_len = question_digest(question)
     return TraceRecord(
@@ -122,6 +126,7 @@ def make_trace(
         refused=refused,
         chosen_from=chosen_from,
         offered_readings=offered_readings,
+        tied_past_limit=tied_past_limit,
     )
 
 

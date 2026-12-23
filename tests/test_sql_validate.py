@@ -1254,3 +1254,58 @@ def test_a_cast_that_cuts_values_is_not_the_key(dialect: str, on: str) -> None:
     with pytest.raises(SqlValidationFailed):
         validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
     validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON CAST(a.id AS VARCHAR) = e.account_id", catalog)
+
+
+def test_tie_check_counts_the_rows_a_limit_left_out_that_rank_the_same() -> None:
+    """PLAN P25: the rows past an answer's own LIMIT with its last row's sort values, counted
+    exactly up to TIE_LOOKAHEAD. Nothing runs where nothing can have been cut."""
+    import duckdb
+
+    from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, tied_past_limit
+    from tests.conftest import CHINOOK_DB
+
+    if not CHINOOK_DB.exists():
+        pytest.skip("Chinook DuckDB missing; run load_chinook")
+    con = duckdb.connect(str(CHINOOK_DB), read_only=True)
+    ran: list[str] = []
+
+    def run(check):
+        ran.append(check.sql)
+        return con.execute(check.sql).fetchall()
+
+    def tied(sql: str) -> int:
+        compiled = validate_sql(sql, CATALOG).compiled
+        return tied_past_limit(compiled, CATALOG.sql_dialect, len(con.execute(compiled.sql).fetchall()), run)
+
+    by_count = "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT {}"
+    assert tied(by_count.format(3)) == 1  # Brazil is shown; France has as many invoices
+    assert tied(by_count.format(2)) == 0
+    assert tied("SELECT BillingCountry, COUNT(*) FROM Invoice GROUP BY BillingCountry ORDER BY 2 LIMIT 1") == 14
+    assert tied("SELECT Name FROM Track ORDER BY MediaTypeId LIMIT 1") == TIE_LOOKAHEAD
+    assert len(ran) == 4
+    for nothing_cut in (
+        "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC",  # the kernel's LIMIT
+        "SELECT BillingCountry FROM Invoice LIMIT 2",  # no sort of its own
+        "SELECT DISTINCT BillingCountry FROM Invoice ORDER BY BillingCountry LIMIT 2",  # added columns change the rows
+        by_count.format(100),  # fewer rows than the LIMIT
+    ):
+        assert tied(nothing_cut) == 0
+    assert len(ran) == 4
+
+
+def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
+    """The kernel's tie-breakers render as `1 NULLS LAST` on Databricks; the check drops them."""
+    from secure_query.kernel.sql_validate import tied_past_limit
+
+    catalog = CATALOG.model_copy(update={"sql_dialect": "databricks"})
+    sql = "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT 3"
+    compiled = validate_sql(sql, catalog).compiled
+    assert "1 NULLS LAST" in compiled.sql
+    checks: list[str] = []
+
+    def run(check):
+        checks.append(check.sql)
+        return [("USA", 91), ("Canada", 56), ("Brazil", 35), ("France", 35), ("Germany", 28)]
+
+    assert tied_past_limit(compiled, "databricks", 3, run) == 1
+    assert checks[0].endswith("ORDER BY COUNT(*) DESC LIMIT 103") and "AS tie_key_0" in checks[0]
