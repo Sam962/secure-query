@@ -762,3 +762,10 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   real errors 15 to 16 against Genie's 23, acceptable answers 90 to 101 against Genie's 121.
   With P8 on as well: 74 right, real errors 11 (p = 0.029 against Genie), acceptable 95.
   The patch: `docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`.
+- **P22. Another text-to-SQL system on the stand-in** (proposed 2026-12-22, after 11.4).
+  Genie is the only system measured against ours. Published Spider and BIRD numbers
+  measure answers to every question, while ours refuses when its readings disagree, so
+  they do not compare with ours. The cheapest fair comparison runs one open-source system
+  on the stand-in's 146 questions through the same harness, and rates its wrong answers
+  as ours are rated (Claude, then gpt-5.1, merged). Right, refused and real errors are
+  reported per system. Sam's call: which system, and the cost of rating its answers.
