@@ -691,10 +691,16 @@ def test_pre_aggregated_subquery_joined_on_its_key_is_allowed() -> None:
     )
 
 
-def test_derived_side_of_unknown_grain_is_refused() -> None:
-    assert "sql.fan_out_unknown_grain" in codes(
+def test_a_derived_side_with_several_rows_per_key_is_refused() -> None:
+    assert "sql.fan_out" in codes(
         "SELECT c.Country, SUM(c.SupportRepId) FROM Customer c JOIN "
-        "(SELECT DISTINCT CustomerId FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country"
+        "(SELECT DISTINCT CustomerId, BillingCity FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country"
+    )
+    # Distinct customers meet each customer once.
+    validate_sql(
+        "SELECT c.Country, SUM(c.SupportRepId) FROM Customer c JOIN "
+        "(SELECT DISTINCT CustomerId FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country",
+        CATALOG,
     )
 
 

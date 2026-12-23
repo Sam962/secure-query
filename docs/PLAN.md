@@ -970,7 +970,7 @@ checker reads every query before it runs, so some of them can be enforced.
   none gets the same prompt and the same checks as today. Check: tests on made-up cases; a replay
   of both dev suites and the stand-in with no verdict changed and no model call; a live check
   through the API on a made-up schema, up to 60 calls.
-- [ ] **19.2b Everyday business queries the checker refuses.** Found while building 19.2, on 59
+- [x] **19.2b Everyday business queries the checker refuses.** Found while building 19.2, on 59
   correct queries I wrote over a made-up bike-share schema: 24 are refused. Among them are the
   query the level rule asks for (the latest day per station, joined back), quantity times price,
   rows joined first and totalled after, and this year against last. All 10 wrong-number queries
@@ -984,6 +984,13 @@ checker reads every query before it runs, so some of them can be enforced.
   - a randomised test: on random small databases, no served query adds a row up twice;
   - Spider dev, KaggleDBQA dev and the stand-in, replayed: no right answer lost, and wrong
     answers added stay within Phase 12's bar (p >= 0.05 on each).
+
+  **Done 2026-12-23.** 58 of the 59 are served, and all 10 wrong ones refused. On the same 20,000
+  random queries the old checker serves 5,646, of which 80 count a row twice; the new one serves
+  8,439 and none do (nor in 315,000 more). The replays lose no right answer to the checker and add
+  one wrong by the key. No model call. The test that changed is
+  `test_derived_side_of_unknown_grain_is_refused`, now
+  `test_a_derived_side_with_several_rows_per_key_is_refused`.
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic

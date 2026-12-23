@@ -73,6 +73,37 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 19.2b: the checker works out which joins repeat rows. More correct queries served, and wrong totals the old one let through refused.**
+  - **Why.** Of 59 correct everyday business queries I wrote over a made-up bike-share schema, the
+    checker refused 24: quantity times price, rows joined first and totalled after, the latest day
+    of each station joined back, this year against last. It knew a few shapes that repeat no rows
+    and refused the rest. No benchmark question had shown it.
+  - **Now** it works from facts: a key fixes its row, a group key its group, an equality each side
+    by the other. A total is right when the row it adds fixes the whole joined row
+    (`kernel/grain.py`, in place of the separate join and fan-out checks). What does not follow
+    from the facts is still refused.
+  - **Old holes, closed.** The old checker served totals that count a value twice: joins inside
+    parentheses, which skipped every join check; a window total, a correlated total or `ROLLUP`
+    subtotals added up again; a customer's number kept as a group key beside their orders and then
+    summed; `EXPLODE` or `UNNEST` in the SELECT.
+  - **Check.**
+
+    | | Old checker | New |
+    |---|---|---|
+    | 59 correct business queries served | 35 | 58 |
+    | 10 wrong-number queries served | 0 | 0 |
+    | 20,000 random queries: served | 5,646 | 8,439 |
+    | … of those, a row counted twice | 80 | 0 |
+
+    315,000 more random queries: 131,875 served, no row counted twice. Breaking any one of 23 rules
+    in the new module fails a named test. Replayed with no model call: KaggleDBQA dev is unchanged,
+    the stand-in gains one right answer, and Spider dev has one more wrong by the key (it counts
+    countries where the question asks for speakers). One more Spider case changed because an
+    approved query's `LIMIT 1` cuts a tie, which DuckDB breaks differently from run to run.
+  - **Still refused though correct:** a month cut from a date joined to a stored month-start column.
+  - **Speed:** about 5 ms a query; past a size limit, what is left counts as unknown.
+  - DuckDB 2.0.0's optimizer returns wrong rows for a few of the random queries (a `LIMIT` over a
+    left join, a first row by `ROW_NUMBER`), so the random test runs with it off.
 - 2026-12-23: **Sign-in works the way Databricks Apps sends it (PLAN 19.1).** Apps forwards the
   caller's token in `X-Forwarded-Access-Token`; we read only `X-Databricks-Access-Token`, so inside
   an App every question was refused. All three endpoints now read both, and the platform's wins.

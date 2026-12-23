@@ -17,3 +17,8 @@ class ValidationError(BaseModel):
     severity: Literal["error", "warning"] = "error"
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+def sql_error(code: str, message: str) -> ValidationError:
+    """A policy failure of model-written SQL."""
+    return ValidationError(code=code, path="$.sql", message=message, stage="policy")

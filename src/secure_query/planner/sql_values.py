@@ -33,8 +33,9 @@ from sqlglot.optimizer.scope import traverse_scope
 
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.grain import join_column
 from secure_query.kernel.logical_plan import Filter
-from secure_query.kernel.sql_validate import _join_column, validate_sql
+from secure_query.kernel.sql_validate import validate_sql
 
 ValueProbe = Callable[[CompiledQuery], Sequence[tuple[Any, ...]]]
 """Runs a compiled lookup query read-only and returns its rows."""
@@ -238,9 +239,9 @@ def _join_key_side(cast: exp.Expression) -> bool:
     still fail, not drop rows.
     """
     eq = cast.parent
-    if not isinstance(eq, exp.EQ) or _join_column(cast) is cast:
+    if not isinstance(eq, exp.EQ) or join_column(cast) is cast:
         return False
-    other = _join_column(eq.expression if eq.this is cast else eq.this)
+    other = join_column(eq.expression if eq.this is cast else eq.this)
     if not isinstance(other, exp.Column) or (other.table and other.table == cast.this.table):
         return False
     node = eq

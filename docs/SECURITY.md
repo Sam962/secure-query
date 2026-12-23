@@ -28,7 +28,7 @@
 | Control | Implementation | Verified by |
 |---------|----------------|-------------|
 | LQP planner never outputs SQL | `planner.plan.parse_plan_json` + `_SQL_LEAK_RE` | `test_planner.py`, CI grep |
-| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins (derived sides do not auto-approve), fan-out incl. CTE launder, row filters, integer LIMIT | `test_sql_validate.py`, `test_adversarial.py` |
+| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins, row filters, integer LIMIT. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
 | A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |

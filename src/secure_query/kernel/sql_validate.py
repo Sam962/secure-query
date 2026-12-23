@@ -8,9 +8,10 @@ the resolved tree must satisfy an **allowlist** policy:
   - sources are catalog tables or CTEs/derived tables; no table functions
   - every projected/filtered/ordered expression resolves to an approved catalog
     column (or a pure function of those); no COLUMNS(), #n, STRUCT(*), whole-row
-  - every join is an equi-join on an approved join key between base grains
+  - every join is on an approved join key, or on one column compared with itself where one
+    side has a single row for it (a total beside its rows)
   - only known SQL functions; no session/meta helpers (CURRENT_USER, VERSION, …)
-  - aggregates over one-to-many joins (including laundered through a CTE) refuse
+  - no total counts a row twice, through any subquery or CTE (`kernel/grain.py`)
   - an outer LIMIT no larger than the catalog maximum (no LIMIT n PERCENT)
 
 The SQL that runs is regenerated from the validated tree, never the model text.
@@ -35,7 +36,9 @@ from sqlglot.optimizer.scope import traverse_scope
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery, compile_filter, exists_through
 from secure_query.kernel.errors import ValidationError
-from secure_query.kernel.joins import approved_path, grain_ok
+from secure_query.kernel.errors import sql_error as _error
+from secure_query.kernel.grain import Facts, join_errors, read_by, repeated_rows
+from secure_query.kernel.joins import approved_path
 from secure_query.kernel.logical_plan import Filter
 
 _STATEMENTS = tuple(
@@ -67,6 +70,10 @@ _FORBIDDEN_SHAPES = tuple(
         "CurrentVersion",
         "SessionParameter",
         "Lock",  # FOR UPDATE / FOR SHARE — not a read-only snapshot
+        "Explode",  # one row becomes several: a table function in the SELECT or in LATERAL VIEW
+        "Inline",
+        "Stack",
+        "Unnest",
         "TableColumn",  # Postgres whole-row `SELECT c FROM t c`
     )
     if hasattr(exp, name)
@@ -110,10 +117,6 @@ class SqlValidationFailed(Exception):
     def __init__(self, errors: list[ValidationError]) -> None:
         self.errors = errors
         super().__init__("; ".join(f"{e.code}: {e.message}" for e in errors))
-
-
-def _error(code: str, message: str) -> ValidationError:
-    return ValidationError(code=code, path="$.sql", message=message, stage="policy")
 
 
 def validate_sql(
@@ -211,14 +214,14 @@ def validate_sql(
                 )
             )
             break
-    # Unqualified column whose name is a source alias = whole-row reference.
-    source_names = {
-        a.lower()
-        for scope in traverse_scope(tree)
-        for a in scope.sources
-    }
+    # Unqualified column whose name is an alias of its own or an outer query = whole-row reference.
+    aliases = {id(s.expression): {a.lower() for a in s.sources} for s in traverse_scope(tree)}
     for column in tree.find_all(exp.Column):
-        if not column.table and column.name.lower() in source_names:
+        around, query = set(), column.find_ancestor(exp.Query)
+        while isinstance(query, exp.Query) and not column.table:
+            around |= aliases.get(id(query), set())
+            query = query.find_ancestor(exp.Query, exp.CTE)  # a CTE does not see the query it serves
+        if column.name.lower() in around:
             errors.append(
                 _error(
                     "sql.whole_row",
@@ -279,10 +282,13 @@ def validate_sql(
                 )
             else:
                 used.add((spec_table.name, spec.name))
-        errors.extend(_check_joins(scope, base, catalog))
-        errors.extend(_check_unused_joins(scope))
-        errors.extend(_check_fan_out(scope, base, catalog))
-        errors.extend(_check_aggregate_over_joined_derived(scope, base, catalog))
+        if isinstance(scope.expression, exp.Select):
+            facts = Facts(scope, catalog)
+            joins = join_errors(facts)
+            errors.extend(joins)
+            errors.extend(_check_unused_joins(facts))
+            if not any(e.code == "sql.join_cast" for e in joins):  # compared as text, nothing may repeat
+                errors.extend(repeated_rows(facts))
     if errors:
         raise SqlValidationFailed(errors)
 
@@ -356,14 +362,6 @@ def _misquoted_identifiers(tree: exp.Expression, catalog: Catalog, dialect: str)
     return sorted(
         {f'"{lit.this}"' for lit in tree.find_all(exp.Literal) if lit.is_string and lit.this.lower() in columns}
     )
-
-
-def _conjuncts(node: exp.Expression) -> list[exp.Expression]:
-    if isinstance(node, exp.And):
-        return _conjuncts(node.this) + _conjuncts(node.expression)
-    if isinstance(node, exp.Paren):
-        return _conjuncts(node.this)
-    return [node]
 
 
 def _restore_case(tree: exp.Expression, tables: dict) -> None:
@@ -483,152 +481,6 @@ def _requalify(node: exp.Expression, table: str, alias: str) -> exp.Expression:
     return node
 
 
-def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
-    """Every JOIN ON must be AND-ed equalities on an approved key between *base* grains.
-
-    A derived / CTE side does not auto-approve: `ON b.k = b.k` is a Cartesian product
-    that used to slip through when either side was non-base.
-    """
-    select = scope.expression
-    if not isinstance(select, exp.Select):
-        return []
-    tables = {t.name.lower(): t for t in catalog.tables}
-    derived = {
-        alias: _derived_grain(src, tables)
-        for alias, src in scope.sources.items()
-        if alias not in base
-    }
-    errors: list[ValidationError] = []
-    for join in select.args.get("joins") or []:
-        on = join.args.get("on")
-        if on is None:
-            if join.args.get("using"):
-                errors.append(_error("sql.join", "JOIN ... USING is not allowed; use ON a.key = b.key"))
-            elif (grain := derived.get(join.this.alias_or_name)) and grain[0] == "unique" and not grain[1][1]:
-                continue  # one row: pairing with it repeats nothing
-            else:
-                errors.append(_error("sql.cross_join", "cross joins are not allowed"))
-            continue
-        conjuncts = _conjuncts(on)
-        if any(c.find(exp.Or, exp.Not) for c in conjuncts):
-            # `ON a.k = b.k OR TRUE` contains an approved equality but joins every row.
-            errors.append(_error("sql.join", "JOIN ... ON must be equalities combined with AND (no OR / NOT)"))
-            continue
-        approved = False
-        for eq in (c for c in conjuncts if isinstance(c, exp.EQ)):
-            left, right = _join_column(eq.this), _join_column(eq.expression)
-            if not (isinstance(left, exp.Column) and isinstance(right, exp.Column)):
-                continue
-            # Same-alias equality (b.k = b.k) never connects two relations.
-            if left.table and right.table and left.table == right.table:
-                continue
-            ls, rs = _resolve_join_side(left, base, derived), _resolve_join_side(right, base, derived)
-            if ls is None or rs is None:
-                if catalog.allow_any_join:
-                    approved = True
-                    continue
-                errors.append(
-                    _error(
-                        "sql.join_unknown_grain",
-                        f"cannot verify join key {eq.sql()} against the catalog "
-                        "(derived table of unknown grain); join base tables on an approved key",
-                    )
-                )
-                continue
-            (lt, lc), (rt, rc) = ls, rs
-            if not (catalog.allow_any_join or _join_allowed(catalog, lt, lc, rt, rc)):
-                errors.append(
-                    _error(
-                        "sql.join_not_allowed",
-                        f"{lt}.{lc} = {rt}.{rc} is not an approved join key",
-                    )
-                )
-            elif not _compares_keys(catalog, tables, ((eq.this, ls), (eq.expression, rs))):
-                errors.append(
-                    _error(
-                        "sql.join_cast",
-                        f"{eq.sql()} is not the key {lt}.{lc} = {rt}.{rc}: compared that way, different "
-                        "keys can become one. Compare the key columns as stored, or write the number side as text",
-                    )
-                )
-            else:
-                approved = True
-        if not approved and not any(e.code.startswith("sql.join") for e in errors):
-            errors.append(_error("sql.join", "each JOIN needs an equality on an approved join key"))
-    return errors
-
-
-# A key stored as a number in one table and as text in the other is compared through a cast
-# (Postgres requires one; DuckDB, SQLite and Databricks read the text as a number without
-# one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k. Only targets
-# that keep every value whole: CHAR, VARCHAR(n), BIT or a small integer can cut or wrap
-# values (Postgres reads CHAR as CHAR(1); Databricks reads INT8 as TINYINT, BIT as BOOLEAN).
-_T = exp.DataType.Type
-_KEY_CASTS = (_T.INT, _T.BIGINT, _T.INT128, _T.TEXT, _T.VARCHAR, _T.NVARCHAR)
-
-
-def _join_column(node: exp.Expression) -> exp.Expression:
-    """A join side's column, seen through a cast of it to a whole integer or text type."""
-    if (
-        isinstance(node, exp.Cast)
-        and isinstance(node.this, exp.Column)
-        and node.to.is_type(*_KEY_CASTS)
-        and not node.to.expressions  # VARCHAR(1) cuts values
-    ):
-        return node.this
-    return node
-
-
-def _compares_keys(catalog: Catalog, tables: dict, sides) -> bool:
-    """The equality compares the key so that different keys stay different.
-
-    Each side is compared as its cast writes it, else as stored. An integer written as text,
-    or text as text, stays itself; an integer cast to 32-bit INT can wrap where overflow is
-    not an error. Text read as a number, by a cast or by the engine because the other side is
-    a number, merges '01', '1' and '1.0' (DuckDB rounds '1.5' to 2), so it is the key only on
-    the many side: the one side has to stay unique, or each row joins several. Rounding a
-    float or cutting a timestamp joins rows the key does not.
-    """
-    stored, compared = [], []
-    for side, (table, column) in sides:
-        spec = tables.get(table.lower())
-        dtype = next((c.dtype for c in spec.columns if c.name.lower() == column.lower()), None) if spec else None
-        if isinstance(side, exp.Cast):
-            if dtype not in ("str", "int") or (dtype == "int" and side.to.is_type(_T.INT)):
-                return False
-            compared.append("str" if side.to.is_type(*exp.DataType.TEXT_TYPES) else "int")
-        else:
-            compared.append(dtype)
-        stored.append(dtype)
-    for i, (_, at) in enumerate(sides):
-        as_number = compared[i] == "int" or (compared[i] == "str" and compared[1 - i] in ("int", "float"))
-        if stored[i] == "str" and as_number and _is_key(catalog, at):
-            return False
-    return True
-
-
-def _resolve_join_side(
-    col: exp.Column, base: dict, derived: dict
-) -> tuple[str, str] | None:
-    """(base_table, column) for a join side, or None when the grain is unknown."""
-    if col.table in base:
-        return base[col.table].name, col.name
-    grain = derived.get(col.table)
-    if grain is None:
-        return None
-    kind, info = grain
-    if kind == "table":
-        table, columns = info
-        column = columns.get(col.name.lower())
-        return (table, column) if column else None
-    # Grouped single-table subquery: group-key outputs map back to base columns.
-    base_name, mapping = info
-    if base_name is None:
-        return None
-    column = mapping.get(col.name.lower())
-    return (base_name, column) if column else None
-
-
 def _as_set(select: exp.Select) -> bool:
     """The rows of `select` are only used as a set: under IN / EXISTS, or a branch of a
     set operation that removes duplicates. Repeated rows cannot change the answer there."""
@@ -640,16 +492,17 @@ def _as_set(select: exp.Select) -> bool:
     return isinstance(parent, exp.Union) and bool(parent.args.get("distinct"))
 
 
-def _check_unused_joins(scope) -> list[ValidationError]:
+def _check_unused_joins(facts: Facts) -> list[ValidationError]:
     """A joined table none of whose columns are used repeats or drops rows silently.
 
     Allowed when the query deduplicates or aggregates (DISTINCT, GROUP BY, aggregates)
     or its rows are used as a set (`_as_set`), where the join can only act as an existence
     filter. A table whose columns another join's ON uses is a bridge on the join path,
-    not unused (a -> bridge -> c).
+    not unused (a -> bridge -> c). A subquery with one row for each of ours is a filter the
+    query wrote on purpose (each station's latest day, the top five).
     """
-    select = scope.expression
-    if not isinstance(select, exp.Select) or not select.args.get("joins"):
+    scope, select = facts.scope, facts.scope.expression
+    if not select.args.get("joins"):
         return []
     if select.args.get("distinct") or select.args.get("group") or select.find(exp.AggFunc) or _as_set(select):
         return []
@@ -663,7 +516,9 @@ def _check_unused_joins(scope) -> list[ValidationError]:
     errors = []
     for join in select.args["joins"]:
         alias = join.this.alias_or_name
-        if alias not in used:
+        others = [a for a, _ in read_by(scope) if a != alias]
+        subquery = not isinstance(scope.sources.get(alias), exp.Table) and join.side not in ("RIGHT", "FULL")
+        if alias not in used and not (subquery and facts.one_row_per(alias, others)):
             errors.append(
                 _error(
                     "sql.unused_join",
@@ -674,251 +529,6 @@ def _check_unused_joins(scope) -> list[ValidationError]:
                 )
             )
     return errors
-
-
-_FAN_OUT_SAFE = (exp.Min, exp.Max)
-
-
-def _check_fan_out(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
-    """Aggregates over rows that a one-to-many join repeats are inflated.
-
-    Mirrors kernel.joins.fan_out_errors: stepping from alias a to b is to-one
-    when the ON equality follows a join key from its many side to its one side.
-    An aggregate over alias T is exact only if every step outward from T is
-    to-one; COUNT(*) needs some alias to be that grain. COUNT(DISTINCT), MIN
-    and MAX are unaffected.
-
-    A CTE / derived side is resolved to its grain (_derived_grain): a plain
-    single-table SELECT keeps its base table's grain and join keys; a grouped or
-    single-row subquery is unique on its group keys. Anything else has unknown
-    grain and the aggregate is refused (unless the catalog allows any join).
-    """
-    select = scope.expression
-    if not isinstance(select, exp.Select) or not select.args.get("joins"):
-        return []
-    aggs = [a for a in select.find_all(exp.AggFunc) if a.find_ancestor(exp.Select) is select]
-    if not aggs:
-        return []
-    tables = {t.name.lower(): t for t in catalog.tables}
-    derived = {
-        alias: _derived_grain(src, tables)
-        for alias, src in scope.sources.items()
-        if alias not in base
-    }
-
-    def resolve(col: exp.Column) -> tuple[str, str] | str | None:
-        """(base table, column) for base or pass-through sides; "unique" when the
-        column is a unique key of a grouped derived side; None when unknown."""
-        if col.table in base:
-            return base[col.table].name, col.name
-        grain = derived.get(col.table)
-        if grain is None:
-            return None
-        kind, info = grain
-        if kind == "table":
-            table, columns = info
-            column = columns.get(col.name.lower())
-            return (table, column) if column else None
-        base_name, mapping = info
-        if not mapping:  # single-row aggregate: every join to it is to-one
-            return "unique"
-        if col.name.lower() in mapping:
-            return "unique" if base_name is None else (base_name, mapping[col.name.lower()])
-        return None
-
-    to_one: dict[str, dict[str, bool]] = {}
-    for join in select.args["joins"]:
-        on = join.args.get("on")
-        for eq in (c for c in _conjuncts(on) if isinstance(c, exp.EQ)) if on is not None else []:
-            left, right = _join_column(eq.this), _join_column(eq.expression)
-            if not (isinstance(left, exp.Column) and isinstance(right, exp.Column)):
-                continue
-            ls, rs = resolve(left), resolve(right)
-            if ls is None or rs is None or (ls == "unique" and rs == "unique"):
-                if catalog.allow_any_join:
-                    return []
-                return [
-                    _error(
-                        "sql.fan_out_unknown_grain",
-                        f"cannot tell how many rows {eq.sql()} repeats (derived table of "
-                        "unknown grain); aggregate the base tables or pre-aggregate on the join key",
-                    )
-                ]
-            if rs == "unique":
-                # Every left row meets at most one derived row; the reverse holds too
-                # when the left column is itself a key (the one side of a join key).
-                forward = True
-                to_one.setdefault(right.table, {})[left.table] = _is_key(catalog, ls)
-                to_one.setdefault(left.table, {})[right.table] = True
-                continue
-            elif ls == "unique":
-                to_one.setdefault(left.table, {})[right.table] = _is_key(catalog, rs)
-                to_one.setdefault(right.table, {})[left.table] = True
-                continue
-            else:
-                (lt, lc), (rt, rc) = ls, rs
-                forward = any(
-                    jk.left_table.lower() == lt.lower()
-                    and jk.left_column.lower() == lc.lower()
-                    and jk.right_table.lower() == rt.lower()
-                    and jk.right_column.lower() == rc.lower()
-                    for jk in catalog.join_keys
-                )
-            sibling = not forward and _siblings(catalog, lt, lc, rt, rc)
-            to_one.setdefault(left.table, {})[right.table] = forward
-            to_one.setdefault(right.table, {})[left.table] = not forward and not sibling
-
-    errors: list[ValidationError] = []
-    for agg in aggs:
-        if isinstance(agg, _FAN_OUT_SAFE) or agg.find(exp.Distinct):
-            continue
-        conditions = {id(c) for cond in agg.find_all(exp.If) for c in cond.this.find_all(exp.Column)}
-        aliases = {c.table for c in agg.find_all(exp.Column) if id(c) not in conditions}
-        ok = (
-            all(grain_ok(to_one, a) for a in aliases)
-            if aliases
-            else any(grain_ok(to_one, a) for a in to_one)
-        )
-        if not ok:
-            errors.append(
-                _error(
-                    "sql.fan_out",
-                    f"{agg.sql()} would be inflated: a one-to-many join repeats its rows. "
-                    "Aggregate the many-side table, pre-aggregate in a subquery, or use "
-                    "COUNT(DISTINCT ...) / MIN / MAX",
-                )
-            )
-    return errors
-
-
-def _is_key(catalog: Catalog, side: tuple[str, str] | str) -> bool:
-    """A base column is unique when it is the one side of an approved join key."""
-    if not isinstance(side, tuple):
-        return False
-    table, column = side
-    return any(
-        jk.right_table.lower() == table.lower() and jk.right_column.lower() == column.lower()
-        for jk in catalog.join_keys
-    )
-
-
-def _derived_grain(source, tables: dict) -> tuple[str, object] | None:
-    """Grain of a CTE / derived source, or None when it cannot be told.
-
-    ("table", (base table, {output column: base column})) for a plain
-    single-table SELECT; ("unique", (base table or None, {output: base col}))
-    for a grouped / single-row aggregate subquery, whether or not it joins tables:
-    it is unique on its group keys, and its own aggregates are checked in its own
-    scope. The base table is the one every group-key column comes from (None when
-    they come from several). None when a non-aggregating join makes grain unknown
-    (those CTEs must not be aggregated or joined as if approved).
-    """
-    select = getattr(source, "expression", None)
-    if not isinstance(select, exp.Select):
-        return None
-    joined = bool(select.args.get("joins"))
-    from_ = select.args.get("from_") or select.args.get("from")
-    table = from_.this if from_ is not None else None
-    aliases = {
-        src.alias_or_name: tables[src.name.lower()].name
-        for src in [table, *(j.this for j in select.args.get("joins") or [])]
-        if isinstance(src, exp.Table) and src.name.lower() in tables
-    }
-    base_name = (
-        tables[table.name.lower()].name
-        if not joined and isinstance(table, exp.Table) and table.name.lower() in tables
-        else None
-    )
-    if select.args.get("group"):
-        keys = {e.sql().lower() for e in select.args["group"].expressions}
-        mapping: dict[str, str] = {}
-        key_tables = set()
-        for p in select.expressions:
-            inner = p.this if isinstance(p, exp.Alias) else p
-            if isinstance(inner, exp.Column) and inner.sql().lower() in keys:
-                mapping[p.alias_or_name.lower()] = inner.name
-                key_tables.add(aliases.get(inner.table) if inner.table else (base_name or None))
-            elif (p.this if isinstance(p, exp.Alias) else p).sql().lower() in keys:
-                mapping[p.alias_or_name.lower()] = p.alias_or_name
-                key_tables.add(None)
-        if not mapping:
-            return None  # many rows, none of its keys shown: nothing to be unique on
-        if joined:
-            base_name = key_tables.pop() if len(key_tables) == 1 else None
-        return "unique", (base_name, mapping)
-    if select.find(exp.AggFunc) and not any(
-        a.find_ancestor(exp.Window) for a in select.find_all(exp.AggFunc) if a.find_ancestor(exp.Select) is select
-    ):
-        return "unique", (base_name, {})
-    if joined or select.args.get("distinct"):
-        return None
-    if base_name is None:
-        return None
-    columns = {}
-    for p in select.expressions:
-        inner = p.this if isinstance(p, exp.Alias) else p
-        if isinstance(inner, exp.Column):
-            columns[p.alias_or_name.lower()] = inner.name
-    return "table", (base_name, columns)
-
-
-def _check_aggregate_over_joined_derived(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
-    """Refuse aggregates over a CTE/subquery that itself joined tables (fan-out launder).
-
-    `WITH j AS (SELECT i.Total AS t, … FROM Invoice i JOIN InvoiceLine …) SELECT SUM(t) FROM j`
-    has no outer join, so the per-join fan-out check never runs — yet SUM(t) is inflated.
-    """
-    select = scope.expression
-    if not isinstance(select, exp.Select):
-        return []
-    aggs = [
-        a
-        for a in select.find_all(exp.AggFunc)
-        if a.find_ancestor(exp.Select) is select and not isinstance(a, _FAN_OUT_SAFE) and not a.find(exp.Distinct)
-    ]
-    if not aggs:
-        return []
-    tables = {t.name.lower(): t for t in catalog.tables}
-    for alias, src in scope.sources.items():
-        if alias in base:
-            continue
-        # Joined derived bodies have unknown grain (_derived_grain → None).
-        if _derived_grain(src, tables) is not None:
-            continue
-        body = getattr(src, "expression", None)
-        if not isinstance(body, exp.Select) or not body.args.get("joins"):
-            continue
-        return [
-            _error(
-                "sql.fan_out",
-                f"aggregate over {alias} would be inflated: that subquery joins tables. "
-                "Pre-aggregate inside the subquery, or aggregate the base tables directly",
-            )
-        ]
-    return []
-
-
-def _join_allowed(catalog: Catalog, lt: str, lc: str, rt: str, rc: str) -> bool:
-    key = {(lt.lower(), lc.lower()), (rt.lower(), rc.lower())}
-    return _siblings(catalog, lt, lc, rt, rc) or any(
-        {(jk.left_table.lower(), jk.left_column.lower()), (jk.right_table.lower(), jk.right_column.lower())}
-        == key
-        for jk in catalog.join_keys
-    )
-
-
-def _siblings(catalog: Catalog, lt: str, lc: str, rt: str, rc: str) -> bool:
-    """Both columns point at the same approved key (a.parent_id = b.parent_id): a join
-    of two many sides through their shared parent, many-to-many in both directions."""
-
-    def parents(table: str, column: str) -> set[tuple[str, str]]:
-        return {
-            (jk.right_table.lower(), jk.right_column.lower())
-            for jk in catalog.join_keys
-            if jk.left_table.lower() == table.lower() and jk.left_column.lower() == column.lower()
-        }
-
-    return (lt.lower(), lc.lower()) != (rt.lower(), rc.lower()) and bool(parents(lt, lc) & parents(rt, rc))
 
 
 def _limit_value(query: exp.Expression) -> int | None:
