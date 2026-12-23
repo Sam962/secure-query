@@ -72,6 +72,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.5: pull request text for Phases 9 and 10; Phase 10 done.** No pull
+  request is open for Phase 9 (the last merged is #19, Phase 8), so one text covers both. It
+  is ready for Sam to open (HANDOVER: Sam opens and merges). P8 and P21 stay off; the text
+  gives the evidence for each.
+
 - **2026-12-22 — PLAN 10.4: confirming run on the stand-in, with P21 as a third arm.**
   - 10.1's code replays 9.3's recorded replies for both arms (P8 off and on) without a miss,
     and changes no verdict, SQL text or outcome in any of the 146 questions: 10.1's fixes do

@@ -544,7 +544,8 @@ a person's ratings, merging.
   against 66 / 41, real errors 16 (at most 18) against 15 and Genie's 23, acceptable 101
   against 90 and Genie's 121. Waiting for OpenAI credits: the second rater for the 5 new
   answers, and P21 with P8 on.
-- [ ] **10.5 Pull request text** for Phase 10.
+- [x] **10.5 Pull request text** for Phase 10. Done 2026-12-22 (STATUS): one text for Phases
+  9 and 10, since no pull request is open for Phase 9.
 
 ## Parking lot (needs Sam's decision; do not start)
 
