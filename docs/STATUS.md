@@ -73,6 +73,47 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 18.4: a computed column has a heading a person can read.**
+  - **Before.** A model often writes `SELECT COUNT(*)` without naming the column, and the answer
+    came back under the parser's stand-in, `_col_0`: 23 of our 99 answers on the stand-in, 8 of
+    50 on KaggleDBQA dev and 204 of 739 on Spider dev. No eval saw it, because they compare
+    values and not headings.
+  - **Now** the kernel names it after what it computes: `count`, `avg_age`, `sum_fire_size`. A
+    ratio or a CASE is headed `result`, because naming it after one of its parts would mislead.
+    A name the query or the catalog already uses is never taken, so no reference in the query
+    can change meaning (`_name_outputs` in `kernel/sql_validate.py`).
+  - **Check.** Replayed with no model call: no verdict and no row changes on Spider dev,
+    KaggleDBQA dev and the stand-in (1,014 questions), and no `_col_` heading is left. Asked over
+    HTTP with the live models. 8 new test cases; both guards fail if the name may collide. 790
+    passed.
+
+- **2026-12-23 — PLAN 18.1 and 18.2: a third reader for the questions two readings disagree on. Measured, not shipped.**
+  - **The idea.** Genie's lead in right answers is mostly our refusals, and most of those are two
+    readings that disagree where one is right. `gpt-6.2-sol` read those questions, blind to the
+    other two queries; an answer it shared with either reading was served.
+  - **Result.** Three tries, worst try counts, the first two readings replayed:
+
+    | | Off (shipped) | On | Paired p (right, wrong) |
+    |---|---|---|---|
+    | Spider dev (803) | 662 right, 77 wrong, 64 refused | 680, 102, 21 | 0.00004, 0.00000006 |
+    | KaggleDBQA dev (65) | 43, 7, 15 | 49, 10, 6 | 0.031, 0.25 |
+
+  - **It fails the rule set before the runs, on two of three bars:** Spider dev gains more wrong
+    answers than Phase 12's bar allows, and 25 of the 52 newly served answers match the key
+    (48%; 80% needed). So no stand-in run was made and the code is not in the product.
+  - **What the other 27 are.** Rated as the head-to-heads are: 7 real errors, 20 acceptable. So
+    45 of the 52 (87%) would serve a person and 7 (13%) would mislead. Our answers on the
+    stand-in are at 7 of 99, Genie's at 21 of 144 (15%). The third reader buys answers at close
+    to Genie's error rate.
+  - **Questions with no answer (18.2).** 250 made from Spider dev: 150 with a column the answer
+    needs taken out of the catalog, 100 asked of another database. The shipped default answers
+    12, with the third reader 15, and 22 if it may also overrule a first reading that declined
+    (p = 0.002, which fails). All 100 asked of another database are refused by the default. Of
+    its 12 answers, 6 are right by another route and 6 use another column in place of the
+    missing one, as Claude reads them (not rated).
+  - **Files:** `docs/baselines/third-reader-gpt62sol-p181-2026-12-23.{json,patch}`. The patch has
+    the code and 3 tests, off unless `SECURE_QUERY_TIE_MODEL` is set.
+
 - **2026-12-23 — PLAN 17.3: the second reader at temperature 0 (P26, Sam's decision). Shipped by its rule; no gain shown.**
   - **What changed.** When the gate's second reader is another model (`gpt-6.1-terra` by
     default), it reads at temperature 0 instead of 0.7. A model that reads twice itself keeps

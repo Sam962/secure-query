@@ -77,6 +77,7 @@ SELECT COUNT(*) FROM Artist ar ANTI JOIN Album al ON al.ArtistId = ar.ArtistId
 SELECT COUNT(*) FROM Artist ar LEFT JOIN Album al ON al.ArtistId = ar.ArtistId WHERE al.AlbumId IS NULL
 SELECT COUNT(*) FROM Track t JOIN Genre g ON g.GenreId = t.GenreId AND g.Name NOT ILIKE '%rock%'
 WITH t AS (SELECT BillingCountry c, SUM(Total) s FROM Invoice GROUP BY 1) SELECT c FROM t WHERE NOT s > 40
+SELECT COUNT(*) FROM (SELECT BillingCountry AS count FROM Invoice) s GROUP BY count ORDER BY count DESC LIMIT 3
 """
 STATEMENTS = [
     f"SELECT COUNT(*) FROM {table} WHERE {condition.strip()}"

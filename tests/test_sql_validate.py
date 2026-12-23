@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from sqlglot import exp
+from sqlglot import exp, parse_one
 
 from secure_query.demo.chinook import sample_catalog
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
@@ -1328,3 +1328,20 @@ def test_fetch_first_is_the_limit_it_means() -> None:
         "SELECT COUNT(*) FROM Track WHERE GenreId IN (SELECT GenreId FROM Genre ORDER BY Name FETCH FIRST 3 ROWS ONLY)", CATALOG
     ).compiled.sql
 
+
+@pytest.mark.parametrize(
+    ("sql", "headings"),
+    [
+        ("SELECT COUNT(*) FROM Invoice", ["count"]),
+        ("SELECT BillingCountry, SUM(Total) FROM Invoice GROUP BY BillingCountry", ["billingcountry", "sum_total"]),
+        ("SELECT ROUND(AVG(Total), 2), COUNT(*), COUNT(*) FROM Invoice", ["avg_total", "count", "count_2"]),
+        ("SELECT SUM(Total) / COUNT(*) FROM Invoice", ["result"]),  # an average, so not "sum_total"
+        ("SELECT COUNT(*) FROM Invoice UNION ALL SELECT COUNT(*) FROM Customer", ["count"]),
+        ("SELECT COUNT(*) AS invoices, COUNT(*) FROM Invoice", ["invoices", "count"]),
+        # `count` is a column of the inner query, and ORDER BY means that column
+        ("SELECT COUNT(*) FROM (SELECT BillingCountry AS count FROM Invoice) s GROUP BY count ORDER BY count", ["count_2"]),
+    ],
+)
+def test_a_computed_column_gets_a_heading_a_person_can_read(sql: str, headings: list[str]) -> None:
+    """The parser's stand-in was `_col_0`, on a quarter of the answers (PLAN 18.4)."""
+    assert parse_one(validate_sql(sql, CATALOG).compiled.sql, read="duckdb").named_selects == headings

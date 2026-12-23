@@ -924,6 +924,15 @@ right one" (P23), but a third reader was never tried.
     that say what is missing do not count.
   - **The rule, set before the questions are written.** Ours is better on this only if the
     paired exact test gives p < 0.05. Reported whatever it shows.
+- [x] **18.4 A computed column gets a heading a person can read.** "How many customers are
+  there?" comes back under `_col_0`, the parser's stand-in name. That is 23 of our 99 answers on
+  the stand-in and 204 of 739 on Spider dev. No eval saw it: they compare values, not headings.
+  Name such a column as the planner names the measures it adds (`count`, `avg_age`), in the
+  kernel, so approved queries get it too. The name must be one nothing in the query or its tables uses, so
+  no reference can change meaning. Check: no rows change in `tests/test_meaning.py` or in a
+  replay of both dev suites and the stand-in, and no answer is left with a `_col_` heading.
+  **Done 2026-12-23:** no verdict and no row changes on the 1,014 questions, and the 235 such
+  headings are gone, with no model call. A ratio or a CASE is headed `result`.
 
 ## Parking lot (needs Sam's decision; do not start)
 

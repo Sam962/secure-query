@@ -178,6 +178,7 @@ def validate_sql(
                 [_error("sql.forbidden", "VERSION AS OF / TABLESAMPLE are not allowed")]
             )
 
+    _name_outputs(tree, catalog)
     try:
         tree = qualify(
             tree, schema=schema, dialect=dialect, validate_qualify_columns=True, identify=True
@@ -444,6 +445,35 @@ def _inject_row_filters(
         )
     if errors:
         raise SqlValidationFailed(errors)
+
+
+def _name_outputs(tree: exp.Query, catalog: Catalog) -> None:
+    """Give each computed column the query left unnamed a heading a person can read.
+
+    The parser's stand-in would be `_col_0`. The name says what the column computes (`count`,
+    `avg_age`) and is one nothing in the query or the catalog uses, so no reference in the
+    query can change meaning.
+    """
+    first = tree
+    while isinstance(first, (exp.SetOperation, exp.Subquery)):
+        first = first.this  # a UNION takes its headings from its first SELECT
+    taken = {i.name.lower() for i in tree.find_all(exp.Identifier)}
+    taken |= {c.name.lower() for t in catalog.tables for c in t.columns}
+    for item in list(first.expressions):
+        if item.output_name:  # a plain column, a star, or named by the query
+            continue
+        computed = item
+        while isinstance(computed, (exp.Round, exp.Cast, exp.Paren)):
+            computed = computed.this
+        base = "result"  # a ratio or a CASE: no one word says what it is
+        if isinstance(computed, exp.Func) and not isinstance(computed, (exp.Case, exp.If, exp.Anonymous)):
+            columns = {c.name.lower() for c in computed.find_all(exp.Column)}
+            base = "_".join([computed.key, *(columns if len(columns) == 1 else ())])
+        name, n = base, 2
+        while name in taken:
+            name, n = f"{base}_{n}", n + 1
+        taken.add(name)
+        item.replace(exp.alias_(item.copy(), name, quoted=True))
 
 
 def _requalify(node: exp.Expression, table: str, alias: str) -> exp.Expression:
