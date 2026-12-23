@@ -938,6 +938,70 @@ right one" (P23), but a third reader was never tried.
   **Done 2026-12-23:** no verdict and no row changes on the 1,014 questions, and the 235 such
   headings are gone, with no model call. A ratio or a CASE is headed `result`.
 
+## Phase 19 — The owner's business rules, and a business test against Genie (agent; Sam's decision of 2026-12-23, seventh round)
+
+Sam chose "Business test vs Genie": "I add enforced rules to our checker, load 25 public retail
+tables (2.5 GB) into your Databricks, create a Genie space, and ask both products the same 100
+business questions, 3 times each. About 650 calls to our models, up to 150 rating calls, and
+roughly 2 hours, mostly waiting. I'd also fix sign-in for Databricks Apps, which is broken today."
+
+Every head-to-head so far used public databases whose owners left column descriptions but no
+rules. A real customer has rules: what counts as a sale, how a rate is computed, where the data
+ends. Genie reads such rules as text and as SQL expressions; nothing makes it follow them. Our
+checker reads every query before it runs, so some of them can be enforced.
+
+- [ ] **19.1 Sign-in inside Databricks Apps.** Apps forwards the caller's token in
+  `X-Forwarded-Access-Token`; we read only `X-Databricks-Access-Token`, so inside an App every
+  question is refused. Read both on `/ask`, `/ask/review` and `/ask/execute`. The one the
+  platform sets wins. Without a token it still refuses, and never falls back to the app's own
+  identity. Checked through the API; trying it in a real App needs one created in Sam's
+  workspace, which he has not been asked for.
+- [ ] **19.2 Rules the model can't break.** Three kinds, declared in the catalog JSON:
+  1. **Levels.** A column that holds a level on a day (stock on hand, an account balance) is
+     never added up across days.
+  2. **The end of the data.** The owner says which day the data ends, and a query that reads the
+     clock is refused: "last month" counts back from that day.
+  3. **One formula per metric.** The owner writes the formula and the names people use for it.
+     The model writes `METRIC(id)` and the kernel puts the owner's formula in, so it is never the
+     model's version. A question that names the metric is answered through it or refused.
+
+  A broken rule goes back to the model once, like any other rejection. A catalog that declares
+  none gets the same prompt and the same checks as today. Check: tests on made-up cases; a replay
+  of both dev suites and the stand-in with no verdict changed and no model call; a live check
+  through the API on a made-up schema, up to 60 calls.
+- [ ] **19.3 The business test.** Set before the questions are opened.
+  - **The benchmark:** the retail questions Cube published with its paper on semantic layers
+    (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
+    layer. Its repository has no license, so its questions, SQL and rules document stay in the
+    git-ignored `data/`; only case ids and scores are recorded.
+  - **What I had read before this was written:** the paper, the top of the repository's README
+    and the rules document. Not the questions, the reference SQL or the published runs. They stay
+    unopened until the product code, our catalog and the Genie space are final; the code is
+    committed and the other two are recorded here by their SHA-256. After that nothing changes in
+    any of the three. A bug in the test's own scripts may be fixed, and is listed.
+  - **What each product gets:** the same tables, joins, column descriptions and value lists, and
+    the whole rules document as text. Each also gets the rules in the form it supports: ours as
+    19.2's declarations, Genie the metric formulas as SQL-expression measures with the same names.
+    Neither gets example questions.
+  - **Left out before either product is asked:** q33, as in the paper; a question whose reference,
+    translated to Databricks SQL, does not return the published reference result on our tables; and
+    one whose answer is over the 5,000 rows Genie's API returns or whose LIMIT cuts through a tie.
+  - **The runs:** three tries each, the worst counts. Ours is the shipped default with 19.2,
+    through `ask()` on the warehouse. A question back counts as a refusal, for both.
+  - **Grading:** a try is right by the key when its values match the reference (extra columns
+    allowed). Every other answer is rated by Claude and by gpt-5.1, both without being told which
+    product it is from, with the rules document in front of them, by the rubric of the earlier
+    head-to-heads. A question is *misleading* if either rater calls any of its tries a real error;
+    *acceptable* if every try matches the key or is called acceptable by both; else *not answered*.
+  - **The rule.** It passes only if both hold, by the paired exact test:
+    1. Genie is not clearly ahead on right answers (p >= 0.05), counted by the key and counted as
+       acceptable;
+    2. our misleading answers are clearly fewer (p < 0.05).
+
+    Reported whatever it shows. "Not clearly ahead" on about 99 questions is not "as good": the
+    difference is given with its interval.
+  - **Budget:** about 650 calls to our two models, 300 questions to Genie, up to 150 rating calls.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
