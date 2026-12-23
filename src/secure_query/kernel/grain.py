@@ -637,9 +637,10 @@ def repeated_rows(facts: Facts) -> list[ValidationError]:
 
 
 def join_errors(facts: Facts) -> list[ValidationError]:
-    """Every JOIN ON is AND-ed equalities on an approved key, or on one column compared with
-    itself where one side has a single row for it (a station's total beside its rows, this
-    year's beside last year's). Two columns no key relates are never compared.
+    """Every JOIN ON is AND-ed equalities on an approved key, on one stored column compared with
+    itself (two lines of one order), or on one worked-out value compared with itself where one
+    side has a single row for it (this year's total beside last year's). Two columns no key
+    relates are never compared.
     """
     errors: list[ValidationError] = []
     select, before = facts.scope.expression, [alias for alias, _ in read_by(facts.scope)[:1]]
@@ -777,6 +778,8 @@ def _compares_keys(facts: Facts, eq: exp.EQ, left: tuple[str, str], right: tuple
 
 def join_allowed(catalog: Catalog, lt: str, lc: str, rt: str, rc: str) -> bool:
     key = {(lt.lower(), lc.lower()), (rt.lower(), rc.lower())}
+    if len(key) == 1:
+        return True  # one column of a table with itself: two lines of one order, two people with one manager
     return _siblings(catalog, lt, lc, rt, rc) or any(
         {(jk.left_table.lower(), jk.left_column.lower()), (jk.right_table.lower(), jk.right_column.lower())}
         == key

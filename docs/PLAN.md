@@ -1007,6 +1007,11 @@ checker reads every query before it runs, so some of them can be enforced.
   that one; a whole number, such as an order number, still has to match to its last digit.
   **Done 2026-12-23.** On the real amounts, one total added up in two orders looked like two
   answers in 28 of 30 tries, and in none now. No verdict changed on 1,014 replayed questions.
+- [x] **19.2d A table joined to itself on one column.** Found by the owner's check of 19.3's catalog:
+  products bought together, two employees with one manager and customers of one city were refused,
+  because a column compared with itself is no approved join. It is now approved. Every total over
+  such pairs is still refused; counting distinct orders works. **Done 2026-12-23.** 84,000 random
+  queries, no row counted twice; no verdict changed on 1,014 replayed questions, no model call.
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
@@ -1047,17 +1052,17 @@ checker reads every query before it runs, so some of them can be enforced.
       same descriptions, the whole document. Ours declares 8 formulas, the stock levels and the
       last day of the data. Genie gets the 8 formulas as SQL snippets, value matching on all 106
       text columns it accepts and format help on every column. The earlier spaces had value
-      matching only on the columns we list. The space is not created yet.
+      matching only on the columns we list. The space is created and stores exactly what was sent.
     - The document has two claims the data contradicts. Both products get it unchanged; the
       descriptions do not repeat them.
     - `data/business/accept.py`: 63 correct queries of my own for the document's patterns. The checker
-      serves 61; 60 return the rows they should and one is cut at our 10,000-row cap. Refused: a
-      turnover join (the catalog cannot say a sales row is unique by day, store and product), and
-      products bought together (a table joined to itself on the order number).
-    - **Left, in order:** let a table join itself on the same column, with a test and a replay
-      (`data/replay/` holds the recordings), or leave it; create the space; ask both a few questions of
-      my own to see that the set-up works; record the two SHA-256 and commit; then open the
-      questions and run.
+      serves 62 with the rows they should return (one is cut at our 10,000-row cap, one breaks a
+      tie the other way). Refused: a turnover join, because the catalog cannot say a sales row
+      is unique by day, store and product.
+    - Six questions of my own: Genie answers all six. Ours could not be tried, because the OpenAI
+      account had run out of credits.
+    - **Left, in order:** the six questions on ours; record the two SHA-256 and commit; then open
+      the questions and run.
 
 ## Parking lot (needs Sam's decision; do not start)
 

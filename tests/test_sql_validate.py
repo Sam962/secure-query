@@ -610,6 +610,28 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
 
+def test_a_table_joins_itself_on_one_column() -> None:
+    """Products bought together, customers of one city, employees with one manager."""
+    pairs = "FROM InvoiceLine a JOIN InvoiceLine b ON a.InvoiceId = b.InvoiceId AND a.TrackId < b.TrackId"
+    validate_sql(f"SELECT a.TrackId, b.TrackId AS other, COUNT(DISTINCT a.InvoiceId) AS n {pairs} GROUP BY 1, 2", CATALOG)
+    validate_sql(
+        "SELECT a.LastName, b.LastName AS other FROM Customer a "
+        "JOIN Customer b ON a.City = b.City AND a.CustomerId < b.CustomerId",
+        CATALOG,
+    )
+    validate_sql(
+        "SELECT DISTINCT a.InvoiceId FROM InvoiceLine a JOIN InvoiceLine b ON a.InvoiceId = b.InvoiceId "
+        "WHERE a.TrackId = 1 AND b.TrackId = 2",
+        CATALOG,
+    )
+    # Every line meets every other line of its invoice: nothing may be added up or counted over the pairs.
+    assert codes(f"SELECT SUM(a.UnitPrice) AS s {pairs}") == {"sql.fan_out"}
+    assert codes(f"SELECT COUNT(*) AS n {pairs}") == {"sql.fan_out"}
+    assert "sql.join_not_allowed" in codes(
+        "SELECT a.LastName FROM Customer a JOIN Customer b ON a.City = b.Country"
+    )
+
+
 def test_the_gate_takes_a_float_total_added_in_another_order_as_the_same() -> None:
     """A warehouse returned 2718202629.8114 and 2718202629.8076 for one total, a run apart."""
     import json
