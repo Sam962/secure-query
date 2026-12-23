@@ -72,6 +72,38 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.3: P21 measured on the dev suites, not shipped.** The variant
+  changes only the planner prompt: when the catalog lacks something the question needs (a
+  rate with no denominator, a quality no column records), answer the closest question it
+  does answer and state it in a `reading` field; refuse only when nothing listed relates
+  to the question. The code still reads only `sql`, so the reading is not shown. Fresh runs
+  (a prompt change alters every request), each paired with a fresh run of the same code
+  without it; right / wrong / refused, then cases right or wrong in only one arm:
+  - KaggleDBQA dev: 43 / 18 / 24 to 50 / 23 / 12. Right 2 / 9 (p = 0.065), wrong 3 / 8
+    (p = 0.23). Measured again on top of 10.2's prompt rule: 44 / 18 / 23 to 52 / 24 / 9,
+    right 2 / 10 (p = 0.039), wrong 2 / 8 (p = 0.11). 135 of 542 replies stated a reading.
+  - Spider dev (with 10.2's rule in both arms): 326 / 54 / 20 to 328 / 55 / 17, right 8 /
+    10 (p = 0.82), wrong 2 / 3 (p = 1). Spider's questions seldom ask for what the data
+    lacks.
+  - With P8 on (gpt-6.1-terra as the second reader, 10.2's rule in both arms), KaggleDBQA
+    dev 41 / 12 / 32 to 43 / 16 / 26: right 6 / 8 (p = 0.79), wrong 0 / 4 (p = 0.125). P8's
+    own effect in the same runs, 44 / 18 / 23 to 41 / 12 / 32 (wrong 6 / 0, p = 0.031),
+    repeats 9.1: fewer wrong answers, more refusals.
+  - The 8 new wrong answers (P21 alone, read against the data, not adjudicated) are mostly
+    not close readings. Three answer "the most crimes at a location" for a street, a
+    neighborhood (the table has a neighborhood code) or one street's rate (that one returns
+    the street's name). "The top 20 instrumental albums since 2000" drops 'instrumental';
+    "the top 20 pop albums" looks for 'pop' in album names, not the tag that stores it;
+    "what type of album is the most popular" answers 'album'. One adds a "Manchester" filter
+    to a table that is all Greater Manchester; one counts another table's rows for "entries
+    of each food".
+  - Six of the 9 new right answers take the reading the references take: the most recorded
+    burglaries for a burglary rate, the most tests for the "most used" pesticides, the
+    method used most often for the "most effective". The other three were refused before
+    for other reasons (a decline over "in Manchester", two pairs of readings that
+    disagreed).
+  Recorded in P21; 10.4 runs it on the stand-in, where the gap to Genie is measured.
+
 - **2026-12-22 — PLAN 10.2: a word the planner says the data lacks, stored as a value:
   measured, rejected.** Two designs; neither meets the bar (refusals fall, wrong answers do
   not rise), so the code is unchanged. Both patches are kept outside the repository.

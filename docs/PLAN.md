@@ -529,9 +529,14 @@ a person's ratings, merging.
   its place: the lookup gains 1 right answer and 4 wrong on KaggleDBQA dev (everyday words
   are stored values: 'in' is a state code, 'the' a tag); the rule is within the noise of a
   rerun and leaves the question it was for refused. Neither ships.
-- [ ] **10.3 P21 measured, not shipped.** A variant of the planner prompt that answers the
+- [x] **10.3 P21 measured, not shipped.** A variant of the planner prompt that answers the
   nearest question the data does answer and states it, measured paired on both dev suites.
-  The result goes to P21. Files: STATUS, PLAN (P21).
+  The result goes to P21. Files: STATUS, PLAN (P21). Done 2026-12-22 (STATUS): on
+  KaggleDBQA dev it halves the refusals, and right and wrong answers both rise (7 more right,
+  5 more wrong against a fresh run of the same code); Spider dev unchanged; with P8 on, 2
+  more right and 4 more wrong. Most new wrong answers drop or misplace a filter rather than
+  read the question closely. Run on the stand-in as 10.4's third arm, where the gap to
+  Genie is measured.
 - [ ] **10.4 Confirming run on the stand-in** with 10.1 and 10.2, both arms, against Genie;
   P21's variant as a third arm if 10.3 favours it. New wrong answers rated as in 8.2. Files:
   STATUS, HANDOVER, `docs/adjudication/`, `docs/baselines/`.
@@ -655,5 +660,11 @@ a person's ratings, merging.
   nearby query"). An analyst would answer the nearest question the data does answer (the
   most recorded crimes) and say so; KaggleDBQA's references and Genie do the first without
   the second. The variant would answer with a stated reading shown beside the answer, and
-  the two-readings gate would still have to agree on it. Left: Sam's call on the product
-  behaviour; 10.3 measures it on the dev suites.
+  the two-readings gate would still have to agree on it. Measured 2026-12-22 as a prompt
+  change (10.3, STATUS): on KaggleDBQA dev it halves the refusals, but wrong answers rise
+  with right ones. The closest question it answers often drops a filter ("the top 20
+  instrumental albums" without 'instrumental') or puts it in the wrong column ('pop' looked
+  for in album names). Not written: showing the stated reading beside the answer (the
+  measured variant changes the prompt only), and a narrower rule (stand in only for the
+  measure the data lacks, keep every filter or refuse). Left: Sam's call on the product
+  behaviour, with 10.4's stand-in numbers.
