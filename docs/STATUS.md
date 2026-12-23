@@ -88,8 +88,9 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
   - **Tests.** A confirmed route; a confirming reading with another answer is refused; no
     third reading when the other reading wrote its own query; a narrower confirming reading,
     agreeing and not; rows with values that cannot be hashed compared as a set. On the old
-    code, all but the agreeing narrower one fail: nothing checked a route, so it passed
-    there. Without the leading-columns rule, the agreeing narrower one fails.
+    code four of these six fail. The no-third-reading case and the agreeing narrower one
+    pass there too: the old code made no third reading and passed every route. Without the
+    leading-columns rule, the agreeing narrower one fails.
   - **Dev, replaying the recorded runs** (only the new call goes to the model):
     - KaggleDBQA dev on the warehouse: 44 / 14 / 7 → 44 / 9 / 12 (right / wrong /
       refused). The 5 routes to another question's answer are refused (5 / 0, p = 0.0625);
