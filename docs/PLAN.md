@@ -495,6 +495,45 @@ a person's ratings, merging.
 - [x] **9.4 Pull request text** for Phase 9 (Phase 8 reached `main` by pull request #19).
   Done 2026-12-22 (STATUS).
 
+## Phase 10 — After Sam's goal "beat Genie … review your work, test it, be honest" (agent, 2026-12-22)
+
+A review of Phase 9's code first, then the largest gap to Genie that is not Sam's decision.
+On the stand-in Genie gives 121 acceptable answers to our 90 (default) and 84 (P8 on), and
+refusals are most of the gap. On KaggleDBQA fewshot (dev) 21 of the 27 refusals are the
+planner's own. Most decline a word the data does not define ("crime rate" with no
+population, the "most used" pesticides, the "most effective" method), as the prompt asks
+("cannot_answer instead of a nearby query"); answering those is a product decision (P21).
+A few decline what the data holds: "no column identifying genre" while `tags.tag` stores
+'pop' 4,104 times and 'instrumental' 5,622 times. Still Sam's: P8, P21, P5, P6, a domain,
+a person's ratings, merging.
+
+- [x] **10.1 Review fixes.** A code review (high) of Phase 9 found five issues; four
+  reproduce. (1) Text read as an integer on a join key's one side merges keys ('01' and
+  '1'; DuckDB rounds '1.5' to 2), so a SUM over the join could count rows twice. (2) On
+  Postgres `CAST(… AS VARCHAR(1))`, `CHAR` (CHAR(1) there) or `BIT` counted as the key, and
+  on Databricks `INT8` (TINYINT). (3) A filter in a JOIN's ON became TRY_CAST, so text that
+  is not a number dropped rows instead of failing. (5) Value grounding rewrote the marker
+  strings ('n/a' into a stored 'N/A'). (4) does not reproduce: the join check refuses such a
+  cast before the fan-out check sees it. Done when each confirmed finding has a test that
+  fails before the fix and passes after, and the dev replays change no verdict the fixes do
+  not explain. Files: `kernel/sql_validate.py`, `planner/sql_values.py`,
+  `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS): four fixed with tests, dev
+  replays unchanged case for case.
+- [ ] **10.2 A word the planner says the data lacks, stored as a value.** When the planner
+  declines, one bounded lookup per table checks whether a word or phrase of the question is a
+  stored value of a listed text column. If one is, the model is told which column stores that
+  word (no stored value is sent, as for literals) and asked once more. Done when tested,
+  checked live through `ask()`, and measured paired on both dev suites: refusals fall and
+  wrong answers do not rise. Files: `planner/sql_values.py`, `planner/sql_plan.py`, tests,
+  STATUS.
+- [ ] **10.3 P21 measured, not shipped.** A variant of the planner prompt that answers the
+  nearest question the data does answer and states it, measured paired on both dev suites.
+  The result goes to P21. Files: STATUS, PLAN (P21).
+- [ ] **10.4 Confirming run on the stand-in** with 10.1 and 10.2, both arms, against Genie;
+  P21's variant as a third arm if 10.3 favours it. New wrong answers rated as in 8.2. Files:
+  STATUS, HANDOVER, `docs/adjudication/`, `docs/baselines/`.
+- [ ] **10.5 Pull request text** for Phase 10.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -606,3 +645,12 @@ a person's ratings, merging.
   count(*) DESC LIMIT 1`), any real rows passed. Found in 5.8, where the two runs checked
   first changed no right answer; re-grading every recorded run found right answers that were
   not ties in Spider test, KaggleDBQA and both systems in both head-to-heads.
+- **P21. The closest reading, stated, instead of a refusal** (proposed 2026-12-22, Phase 10).
+  Most planner refusals on KaggleDBQA decline a word the data does not define: "which
+  neighborhood has the highest crime rate" with no population, "which pesticides are most
+  used" in a table of test results. The prompt asks for that ("cannot_answer instead of a
+  nearby query"). An analyst would answer the nearest question the data does answer (the
+  most recorded crimes) and say so; KaggleDBQA's references and Genie do the first without
+  the second. The variant would answer with a stated reading shown beside the answer, and
+  the two-readings gate would still have to agree on it. Left: Sam's call on the product
+  behaviour; 10.3 measures it on the dev suites.

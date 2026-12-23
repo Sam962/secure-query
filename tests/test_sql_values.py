@@ -42,6 +42,18 @@ def test_two_stored_spellings_are_ambiguous() -> None:
     assert ground_literals(sql, CATALOG, probe_returning("Rock", "ROCK")) == sql
 
 
+def test_a_literal_stored_as_written_in_one_column_is_not_rewritten_in_another() -> None:
+    def by_column(compiled):
+        return [("rock",)] if '"Composer"' in compiled.sql else [("Rock",)]
+
+    sql = (
+        "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId "
+        "WHERE g.Name = 'rock' AND t.Composer = 'rock'"
+    )
+    # Grounding replaces the literal everywhere: 'Rock' would break the Composer filter.
+    assert ground_literals(sql, CATALOG, by_column) == sql
+
+
 def test_partial_matches_are_not_substituted() -> None:
     sql = "SELECT Name FROM Genre WHERE Name = 'Metal'"
     assert ground_literals(sql, CATALOG, probe_returning("Heavy Metal")) == sql
@@ -322,3 +334,36 @@ def test_a_text_key_cast_to_a_number_joins_nothing_when_it_is_not_one() -> None:
     assert "TRY_CAST" in rewritten
     # The row whose key is '' joins nothing, as a missing key would.
     assert con.execute(validate_sql(rewritten, catalog).compiled.sql).fetchall() == [("north", 2), ("south", 2)]
+
+
+def test_a_filter_in_a_join_on_still_fails_on_text_that_is_not_a_number() -> None:
+    from secure_query.planner.sql_values import missing_as_null
+
+    catalog, _ = _marker_db()
+    sql = (
+        "SELECT s.name, r.hour FROM reading r JOIN station s "
+        "ON r.station_ref = CAST(s.station_id AS VARCHAR) AND CAST(r.level AS DOUBLE) = 12"
+    )
+    rewritten = missing_as_null(sql, catalog)
+    # The key comparison is untouched (its cast reads a number), the filter reads markers only.
+    assert "TRY_CAST" not in rewritten and "LOWER(TRIM(r.level))" in rewritten
+
+
+def test_grounding_leaves_the_missing_value_markers_alone() -> None:
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    catalog, con = _marker_db()
+    con.execute("INSERT INTO reading VALUES ('2', ' N/A ', 'N/A', 6), ('1', '9', 'N/A', 7)")
+    sql = "SELECT AVG(CAST(r.level AS DOUBLE)) AS a FROM reading r WHERE r.count_text = 'n/a'"
+    result = plan_sql_question(
+        "Average level where the count is n/a?",
+        catalog,
+        MockLLMClient([json.dumps({"sql": sql})]),
+        value_probe=lambda compiled: con.execute(compiled.sql).fetchall(),
+    )
+    # 'n/a' is grounded to the stored 'N/A' in the filter, and the marker list keeps 'n/a'.
+    assert result.status == "ok" and "= 'N/A'" in result.compiled.sql and "WHEN 'n/a'" in result.compiled.sql
+    assert con.execute(result.compiled.sql).fetchall() == [(9.0,)]

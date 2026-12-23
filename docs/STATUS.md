@@ -72,6 +72,29 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.1: review fixes for Phase 9.** A code review of Phase 9 (high
+  effort) reported five issues. Each was reproduced first; four were real, and each now has a
+  test that fails on the old code and passes on the new:
+  - A text key on a join's one side read as an integer counted as that key, though it merges
+    keys ('01' and '1'; DuckDB rounds '1.5' to 2), so a many-side row could join two and a
+    SUM count it twice. It is now the key only on the many side; on the one side the model
+    is told to write the number side as text (`sql.join_cast`).
+  - On Postgres `CAST(… AS VARCHAR(1))`, `CHAR` (CHAR(1) there) and `BIT` counted as the key,
+    as did Databricks `INT8` (TINYINT). Only whole integers and unbounded text do now.
+  - A filter in a JOIN's ON (`CAST(level AS DOUBLE) = 12`) became TRY_CAST, so text that is
+    not a number dropped rows instead of failing. Only a key comparison does now.
+  - Value grounding rewrote the missing-value markers ('n/a' into a stored 'N/A'), so a
+    marker failed the cast again. The markers are now added after grounding.
+  - Not reproduced: the fan-out check trusting a rounding cast; the join check refuses it
+    first.
+  Found while fixing the last one, and fixed: grounding replaces a literal everywhere it
+  occurs, so 'rock' compared with two columns, stored as written in one, was rewritten in
+  both. Dev replays (every reply recorded, no model call): Spider dev 326 / 56 / 18 and
+  KaggleDBQA 44 / 14 / 27, the same SQL and outcomes case for case. Live through `ask()`
+  with `gpt-6-luna`: the `employee_hire_evaluation` bonus question still answers ("Louis
+  Deacon"; the model cast the many side's text key to INT, which stays allowed). pytest 659
+  passed.
+
 - **2026-12-22 — PLAN 9.4: pull request text for Phase 9; Phase 9 done.** Phase 8 reached
   `main` by pull request #19 (first written here as no pull request yet, with one text for
   both phases). The text for 9.1–9.3 is ready for Sam to open (HANDOVER: Sam opens and

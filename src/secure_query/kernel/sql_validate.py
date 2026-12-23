@@ -494,46 +494,65 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
                 )
                 continue
             (lt, lc), (rt, rc) = ls, rs
-            if not all(_cast_keeps_keys(tables, side, *at) for side, at in ((eq.this, ls), (eq.expression, rs))):
-                continue  # CAST(price AS INT) or a date cast can merge keys: not that key
-            if catalog.allow_any_join or _join_allowed(catalog, lt, lc, rt, rc):
-                approved = True
-            else:
+            if not (catalog.allow_any_join or _join_allowed(catalog, lt, lc, rt, rc)):
                 errors.append(
                     _error(
                         "sql.join_not_allowed",
                         f"{lt}.{lc} = {rt}.{rc} is not an approved join key",
                     )
                 )
+            elif not all(
+                _cast_keeps_keys(catalog, tables, side, *at) for side, at in ((eq.this, ls), (eq.expression, rs))
+            ):
+                errors.append(
+                    _error(
+                        "sql.join_cast",
+                        f"{eq.sql()} is not the key {lt}.{lc} = {rt}.{rc}: that cast can merge different "
+                        "keys. Compare the key columns as stored, or write the number side as text",
+                    )
+                )
+            else:
+                approved = True
         if not approved and not any(e.code.startswith("sql.join") for e in errors):
             errors.append(_error("sql.join", "each JOIN needs an equality on an approved join key"))
     return errors
 
 
 # A key stored as a number in one table and as text in the other is compared through a cast
-# (DuckDB requires one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k.
-_KEY_CASTS = (*exp.DataType.INTEGER_TYPES, *exp.DataType.TEXT_TYPES)
+# (DuckDB requires one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k. Only targets
+# that keep every value whole: CHAR, VARCHAR(n), BIT or a small integer can cut or wrap
+# values (Postgres reads CHAR as CHAR(1); Databricks reads INT8 as TINYINT, BIT as BOOLEAN).
+_T = exp.DataType.Type
+_KEY_CASTS = (_T.INT, _T.BIGINT, _T.INT128, _T.TEXT, _T.VARCHAR, _T.NVARCHAR)
 
 
 def _join_column(node: exp.Expression) -> exp.Expression:
-    """A join side's column, seen through a cast of it to an integer or text type."""
-    if isinstance(node, exp.Cast) and isinstance(node.this, exp.Column) and node.to.is_type(*_KEY_CASTS):
+    """A join side's column, seen through a cast of it to a whole integer or text type."""
+    if (
+        isinstance(node, exp.Cast)
+        and isinstance(node.this, exp.Column)
+        and node.to.is_type(*_KEY_CASTS)
+        and not node.to.expressions  # VARCHAR(1) cuts values
+    ):
         return node.this
     return node
 
 
-def _cast_keeps_keys(tables: dict, side: exp.Expression, table: str, column: str) -> bool:
-    """A cast join side is the key only when the column is an integer or text column.
+def _cast_keeps_keys(catalog: Catalog, tables: dict, side: exp.Expression, table: str, column: str) -> bool:
+    """A cast join side is the key only when the cast keeps different keys different.
 
-    Writing an integer or text as an integer or text keeps different keys different, or
-    merges only what the database's own comparison of the two types would ('01' and '1'
-    as numbers). Rounding a float or cutting a timestamp would join rows the key does not.
+    An integer written as text, or text as text, stays itself. Text read as an integer
+    merges '01', '1' and '1.0' (DuckDB rounds '1.5' to 2), so it is the key only on the
+    many side: the one side has to stay unique, or each row joins several. Rounding a
+    float or cutting a timestamp joins rows the key does not.
     """
     if not isinstance(side, exp.Cast):
         return True
     spec = tables.get(table.lower())
     dtype = next((c.dtype for c in spec.columns if c.name.lower() == column.lower()), None) if spec else None
-    return dtype in ("int", "str")
+    if dtype == "str":
+        return side.to.is_type(*exp.DataType.TEXT_TYPES) or not _is_key(catalog, (table, column))
+    return dtype == "int"
 
 
 def _resolve_join_side(

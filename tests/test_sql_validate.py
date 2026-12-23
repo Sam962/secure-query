@@ -1059,6 +1059,51 @@ def test_a_cast_that_changes_the_key_is_not_that_key(on: str) -> None:
     catalog = _typed_keys_catalog()
     with pytest.raises(SqlValidationFailed) as info:
         validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
-    assert {e.code for e in info.value.errors} & {"sql.join", "sql.join_not_allowed"}
+    assert {e.code for e in info.value.errors} & {"sql.join", "sql.join_not_allowed", "sql.join_cast"}
     # The same key compared as stored is fine.
     validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON a.code = e.account_code", catalog)
+
+
+def _text_parent_catalog():
+    """The one side's key is text, the many side's a number."""
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
+
+    return Catalog(
+        tenant_id="text_parent",
+        tables=[
+            TableSpec(name="account", columns=[ColumnSpec(name="id", dtype="str"), ColumnSpec(name="name", dtype="str")]),
+            TableSpec(
+                name="event",
+                columns=[ColumnSpec(name="account_id", dtype="int"), ColumnSpec(name="amount", dtype="float")],
+            ),
+        ],
+        join_keys=[JoinKey(left_table="event", left_column="account_id", right_table="account", right_column="id")],
+    )
+
+
+def test_text_read_as_an_integer_is_the_key_only_on_the_many_side() -> None:
+    catalog = _text_parent_catalog()
+    # Read as integers, the one side's '01' and '1' (or '1.5' and '2') become one key: each event
+    # would join both accounts and the sum would count it twice.
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql("SELECT SUM(e.amount) FROM event e JOIN account a ON e.account_id = CAST(a.id AS INTEGER)", catalog)
+    assert {e.code for e in info.value.errors} == {"sql.join_cast"}
+    assert "write the number side as text" in info.value.errors[0].message
+    # The number written as text keeps every key apart.
+    validate_sql("SELECT SUM(e.amount) FROM event e JOIN account a ON CAST(e.account_id AS VARCHAR) = a.id", catalog)
+
+
+@pytest.mark.parametrize(
+    ("dialect", "on"),
+    [
+        ("postgres", "CAST(a.id AS VARCHAR(1)) = e.account_id"),  # cuts 1234 to '1'
+        ("postgres", "CAST(a.id AS CHAR) = e.account_id"),  # CHAR is CHAR(1) in Postgres
+        ("postgres", "a.id = CAST(e.account_id AS BIT)"),
+        ("databricks", "a.id = e.account_id::int8"),  # TINYINT in Databricks
+    ],
+)
+def test_a_cast_that_cuts_values_is_not_the_key(dialect: str, on: str) -> None:
+    catalog = _typed_keys_catalog().model_copy(update={"sql_dialect": dialect})
+    with pytest.raises(SqlValidationFailed):
+        validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
+    validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON CAST(a.id AS VARCHAR) = e.account_id", catalog)

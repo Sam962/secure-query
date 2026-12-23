@@ -49,12 +49,11 @@ def ground_literals(
     """`sql` with mis-spelled string literals replaced by the one stored value they name."""
     replacements: dict[str, str | None] = {}
     for table, column, value, folded in _string_literals(sql, catalog)[:_MAX_LITERALS]:
-        stored = _lookup(table, column, value, catalog, probe, row_filters)
-        if folded or stored is None or value in stored:
-            continue
-        same = {s for s in stored if _norm(s) == _norm(value)}
-        target = same.pop() if len(same) == 1 else None
-        # The same literal grounded two ways (two columns) is ambiguous: leave it.
+        stored = None if folded else _lookup(table, column, value, catalog, probe, row_filters)
+        same = {s for s in stored or () if _norm(s) == _norm(value)}
+        target = same.pop() if stored is not None and value not in stored and len(same) == 1 else None
+        # A literal is replaced wherever it occurs, so every column it is compared with has to
+        # ground it the same way; stored as written in one of them, it stays.
         replacements[value] = target if replacements.get(value, target) == target else None
     replacements = {k: v for k, v in replacements.items() if v is not None}
     if not replacements:
@@ -172,10 +171,18 @@ def _dtype(col: exp.Column, tables: dict[str, str], catalog: Catalog) -> str | N
 
 
 def _join_key_side(cast: exp.Expression) -> bool:
-    """`cast` is one side of an equality AND-ed into a JOIN's ON."""
-    if not isinstance(cast.parent, exp.EQ):
+    """`cast` is compared with a column in an equality AND-ed into a JOIN's ON: a join key.
+
+    A filter in the ON (`CAST(level AS DOUBLE) = 12`) is not one: its text that is not a
+    number should still fail, not drop rows.
+    """
+    eq = cast.parent
+    if not isinstance(eq, exp.EQ):
         return False
-    node = cast.parent
+    other = eq.expression if eq.this is cast else eq.this
+    if not isinstance(other.this if isinstance(other, exp.Cast) else other, exp.Column):
+        return False
+    node = eq
     while isinstance(node.parent, (exp.And, exp.Paren)):
         node = node.parent
     return node.arg_key == "on" and isinstance(node.parent, exp.Join)

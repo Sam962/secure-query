@@ -285,10 +285,12 @@ def _plan_one_reading(
                 sql = str(data["sql"])
                 validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
                 width = _model_width(sql, catalog.sql_dialect)
-                for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last, missing_as_null):
+                for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last):
                     sql = rewrite(sql, catalog)
                 if value_probe is not None:
                     sql = ground_literals(sql, catalog, value_probe, row_filters=row_filters)
+                # After grounding, which rewrites every equal literal and would turn 'n/a' into a stored 'N/A'.
+                sql = missing_as_null(sql, catalog)
             validated = validate_sql(sql, catalog, row_filters=row_filters)
             missing = (
                 unmatched_literals(sql, catalog, value_probe, row_filters=row_filters)
