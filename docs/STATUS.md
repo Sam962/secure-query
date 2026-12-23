@@ -72,6 +72,34 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 14.1: `gpt-6.1-terra` as the planner, measured. No gain.**
+  - **What ran.** Fresh runs of both dev suites with the two models swapped: `gpt-6.1-terra`
+    plans and `gpt-6-luna` reads second. Code at e7c60d8, unchanged.
+    - Against 13.2's replays, both differences were within noise, so each suite also got a
+      fresh run of the default the same day.
+    - The OpenAI credits ran out during the first Spider dev attempt. It was resumed on its
+      cache, so no reply was paid for twice and no failed call was kept.
+  - **Results:**
+
+    | | Spider dev certify-half (803) | KaggleDBQA dev on the warehouse (65) |
+    |---|---|---|
+    | Default, replayed (13.2) | 655 right, 77 wrong, 71 refused | 41 right, 7 wrong, 17 refused |
+    | Default, fresh | 655, 79, 69 | 45, 8, 12 |
+    | `gpt-6.1-terra` planning, fresh | 650, 83, 70 | 45, 8, 12 |
+
+    - **Terra against the fresh default, paired:** Spider dev right 7 only terra's and 12
+      only the default's (p = 0.36), wrong 7 and 3 (p = 0.34). KaggleDBQA dev right 1 and 1,
+      wrong 1 and 1 (p = 1).
+    - **The fresh default against its replay:** Spider dev right 6 and 6 (p = 1). KaggleDBQA
+      dev gained 4 right answers (p = 0.125), the same 4 terra gained against the replay. So
+      that gain came from fresh replies, not from the planner.
+    - Terra routes fewer questions to their certified answer (127 of 156 against 142), and
+      writes SQL for the rest. The covered questions stay right: 143 in every arm.
+  - **The default planner stays `gpt-6-luna`.** Switching is Sam's decision.
+  - **Files:**
+    - `docs/baselines/spider-dev-certifyhalf-{gpt61terra-planner,gpt6luna}-p141-2026-12-23.json`;
+    - `docs/baselines/kaggledbqa-dev-warehouse-loo-{gpt61terra-planner,gpt6luna}-p141-2026-12-23.json`.
+
 - **2026-12-23 — PLAN 14.3: Vanna on the stand-in, with the same model (P22).**
   - **What ran.** Vanna 2.0.2, the latest release, in its own environment (not a product
     dependency): the stand-in's 146 questions x3 on the warehouse.

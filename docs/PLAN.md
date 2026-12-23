@@ -730,11 +730,14 @@ Sam answered three questions on 2026-12-23, after Phase 13:
 
 Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other model.
 
-- [ ] **14.1 `gpt-6.1-terra` as the planner, measured.** Fresh runs of Spider dev
+- [x] **14.1 `gpt-6.1-terra` as the planner, measured.** Fresh runs of Spider dev
   certify-half and KaggleDBQA dev on the warehouse, with `gpt-6-luna` as the second reader.
   Compared paired with the shipped arms (13.2's replays) and, if a difference is within
   model noise, with a fresh run of the default. Nothing changes in the code. Files:
-  baselines, STATUS.
+  baselines, STATUS. Done 2026-12-23 (STATUS): no gain. Against a fresh run of the
+  default, Spider dev gives 650 right and 83 wrong against 655 and 79 (p = 0.36 and 0.34).
+  KaggleDBQA dev gives 45 right, 8 wrong and 12 refused in both runs. The default planner
+  stays `gpt-6-luna`.
 - [x] **14.2 P23 built, off by default.** When the two readings disagree and the setting
   is on, the refusal carries both readings: each one's SQL, first rows and signed review.
   The person runs the one they pick through `/ask/execute`, which re-validates and audits

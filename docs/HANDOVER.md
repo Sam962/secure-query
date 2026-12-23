@@ -13,9 +13,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 13
+- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 14
   are on `trusted-core`; no pull request is open for them (text ready in
-  `data/pr/pr-phases-9-13.md`). Sam opens and merges.
+  `data/pr/pr-phases-9-14.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -60,6 +60,15 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
   Spider dev right 648 → 655, wrong 77 unchanged, KaggleDBQA dev unchanged. On the stand-in
   (13.3, replayed): 69 right, 50 refused, 5 real errors, acceptable 91.
+
+  Phase 14 carried out Sam's second round of decisions (2026-12-23):
+  - 14.1: `gpt-6.1-terra` as the planner gained nothing on either dev suite against a fresh
+    run of the default, so the planner stays `gpt-6-luna`.
+  - 14.2: when the two readings disagree, both can be shown for the person to choose (P23,
+    off by default: `SECURE_QUERY_OFFER_READINGS`). The right answer is among those shown
+    in 23 of the stand-in's 28 disagreements.
+  - 14.3: open-source Vanna, with what each Genie space got and our first reading's model,
+    matches Genie within noise on the stand-in: 88 right, 21 real errors.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -225,7 +234,9 @@ Layering: `api → engine/planner → kernel`. The kernel never imports the plan
 
 The default is OpenAI `gpt-6-luna` with reasoning off (`DEFAULT_MODEL` in `planner/llm.py`).
 Since 12.1 the gate's second reading on OpenAI's own API comes from `gpt-6.1-terra`
-(`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it.
+(`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it. The two the other way
+round (`gpt-6.1-terra` planning, PLAN 14.1) gained nothing on either dev suite against a
+fresh run of the default, so the planner stays `gpt-6-luna` unless Sam decides otherwise.
 When the two readings disagree, `SECURE_QUERY_OFFER_READINGS=1` (off by default, PLAN 14.2)
 shows both for the person to choose. The answer they run names the refusal it was chosen
 from in its trace and Evidence Bundle.
