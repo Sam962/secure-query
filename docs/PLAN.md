@@ -808,7 +808,10 @@ answer lost with p < 0.05.
   first changed no right answer; re-grading every recorded run found right answers that were
   not ties in Spider test, KaggleDBQA and both systems in both head-to-heads.
 - **P21. The closest reading, stated, instead of a refusal** (proposed 2026-12-22, Phase 10;
-  Sam left it to judgment on 2026-12-23, so 12.6 builds and measures it).
+  Sam left it to judgment on 2026-12-23; built and measured in 12.6, **not shipped**: with
+  every filter kept and the reading shown, KaggleDBQA dev went 41 / 7 / 17 → 43 / 5 / 17,
+  and refusals did not fall because the two models pick different close questions; the
+  patch is `docs/baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-p126-2026-12-23.patch`).
   Most planner refusals on KaggleDBQA decline a word the data does not define: "which
   neighborhood has the highest crime rate" with no population, "which pesticides are most
   used" in a table of test results. The prompt asks for that ("cannot_answer instead of a
@@ -833,3 +836,13 @@ answer lost with p < 0.05.
   on the stand-in's 146 questions through the same harness, and rates its wrong answers
   as ours are rated (Claude, then gpt-5.1, merged). Right, refused and real errors are
   reported per system. Sam's call: which system, and the cost of rating its answers.
+- **P23. When the two readings disagree, show both and let the person choose** (proposed
+  2026-12-23, after 12.7).
+  - **The evidence.** Disagreement is the largest cause of refusals: 30 of the 52 in 12.7.
+    In 25 of the 30, one reading is right by exact match: the second reader's in 13, the
+    first's in 10 (3 of them where the second wrote no query), and both in 2. No fixed rule
+    picks the right one. Preferring the second reader would answer 15 right and 11 wrong.
+  - **The idea.** The refusal shows each reading's SQL and first rows, and the person picks
+    one. Nothing is answered without a person seeing that the data allows two readings.
+  - **Sam's call:** the product behaviour (a choice is not a refusal), how the choice is
+    audited, and how a pick counts in the wrong-rate.
