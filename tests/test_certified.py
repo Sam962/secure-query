@@ -33,6 +33,14 @@ def test_prompt_lists_certified_answers_only_when_there_are_some() -> None:
     assert "certified" not in build_sql_prompt("q", sample_catalog())
 
 
+def test_prompt_shows_each_certified_answers_sql_on_one_line() -> None:
+    multiline = sample_catalog().model_copy(update={"certified": [CertifiedQuery(
+        id="by_country", question="Customers per country?",
+        sql='SELECT "Country", COUNT(*)\n  FROM "Customer"\n GROUP BY "Country"')]})
+    prompt = build_sql_prompt("q", multiline)
+    assert '  - by_country: Customers per country?\n    sql: SELECT "Country", COUNT(*) FROM "Customer" GROUP BY "Country"\n' in prompt
+
+
 def test_a_routed_question_runs_the_approved_sql() -> None:
     result = plan_sql_question("Count customers in each country", CATALOG, Replies({"certified": "customers_by_country"}))
     assert result.status == "ok" and result.certified_id == "customers_by_country"

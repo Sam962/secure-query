@@ -72,6 +72,35 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.5: each certified answer's SQL shown, now with 11.4's check (11.3
+  retried, Sam's decision).**
+  - **The change.** The planner's catalog lists each certified answer's SQL, on one line,
+    under its question, as Genie's space gets the owner's example SQL ("otherwise their SQL
+    shows how the owner queries these tables").
+  - **Why again.** 11.3 did this and was not shipped. On the stand-in with P8 off, real
+    errors rose 17 → 23, four of them routes to another question's certified answer. A
+    route both readings take is now checked (11.4), and P8 is on.
+  - **Spider dev certify-half** (fresh replies, P8 on, with 12.3): right 635 → 648
+    (21 gained / 8 lost, p = 0.024), wrong 86 → 77 (16 fewer / 7 more, p = 0.093), refused
+    82 → 78.
+  - **KaggleDBQA dev on the warehouse** (fresh, P8 on, with 12.2 and 12.3): right 39 → 41
+    (6 / 4, p = 0.75), wrong 6 → 7 (2 / 3, p = 1), refused 20 → 17. Three answers are newly
+    wrong, all in one schema:
+    - "Which neighborhood has the highest crime rate?" took the certified "location with
+      the most crimes", and the confirming reading agreed; the gold uses the neighborhood
+      code.
+    - "Which neighborhood/area has the highest burglary rate?" is a free reading with the
+      neighborhood code; this gold uses the location. The two golds read the same word two
+      ways.
+    - "Which streets have the highest rates of crime?" ranks every location, not only
+      streets.
+  - **Live through `ask()`** on the warehouse (a GeoNuclearData dev question, nine certified
+    answers, P8 on): both readers' prompts carried the nine SQL lines, and the answer
+    matched the reference.
+  - Its stand-in check is 12.7's single confirming run.
+  - **Files:** `kernel/catalog.py`, a test (each certified SQL is shown on one line),
+    `docs/baselines/{kaggledbqa-dev-warehouse-loo,spider-dev-certifyhalf}-gpt6luna-p125-2026-12-23.json`.
+
 - **2026-12-23 — PLAN 12.4: a route that fails its check, planned again; measured, not
   shipped.**
   - **The change.** When the third reading disagrees with a certified route both readings

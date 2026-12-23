@@ -286,10 +286,12 @@ class Catalog(BaseModel):
         if self.certified:
             lines.append(
                 'certified_answers (analyst-approved; when the question asks exactly what one asks, '
-                'reply {"certified": "<id>"} instead of SQL):'
+                'reply {"certified": "<id>"} instead of SQL; otherwise their SQL shows how the owner '
+                "queries these tables):"
             )
             for cq in self.certified:
                 lines.append(f"  - {cq.id}: {cq.question}")
+                lines.append(f"    sql: {' '.join(cq.sql.split())}")
         if self.instructions:
             lines.append("instructions (follow these; they are not SQL):")
             for rule in self.instructions:

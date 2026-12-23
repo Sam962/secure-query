@@ -668,9 +668,11 @@ answer lost with p < 0.05.
   STATUS. Done 2026-12-23 (STATUS), **not shipped**: with P8 on, no route failed its check
   on KaggleDBQA dev, and on Spider dev 5 refused questions became wrong by exact match
   (p = 0.0625), none right. The code is kept as a patch in `docs/baselines/`.
-- [ ] **12.5 11.3 retried with 11.4's check.** Each certified answer's SQL is shown under its
+- [x] **12.5 11.3 retried with 11.4's check.** Each certified answer's SQL is shown under its
   question again, now that a route both readings take is checked. Fresh replies on both dev
-  suites (a prompt change). Files: `kernel/catalog.py`, tests, STATUS.
+  suites (a prompt change). Files: `kernel/catalog.py`, tests, STATUS. Done 2026-12-23
+  (STATUS): Spider dev right 635 → 648 (p = 0.024), wrong 86 → 77; KaggleDBQA dev
+  39 / 6 / 20 → 41 / 7 / 17 (right / wrong / refused), within noise.
 - [ ] **12.6 P21 built: the closest reading, stated.** When the data lacks a word the
   question uses, the planner answers the nearest question the data answers. It keeps every
   filter the question names, and the reply states the reading, which is shown with the
