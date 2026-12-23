@@ -956,3 +956,19 @@ Rules as in Phase 12.
   - **Sam's call:** which one is served. The benchmarks grade the duplicates right ("List all
     singer names in concerts in 2014" lists a singer twice), but a person usually wants each
     name once. The adjudicated wrong-rate may differ from the graded one.
+- **P25. A LIMIT that cuts through a tie** (proposed 2026-12-23, found in 15.1's replay).
+  - **Evidence.** The kernel breaks a tie at a LIMIT by the output columns (`ORDER BY ...,
+    1, 2`), so an answer is repeatable, but nothing tells the person that other rows have
+    the same value. Of the answers that carry their own LIMIT:
+    - Spider dev (15.1's replay): 35 of 135 cut through a tie, graded right in 28 and wrong
+      in 7. "The airport with the most flights" names one of 12 airports tied at 100.
+    - The stand-in: 3 of 45, graded right in 1 and wrong in 2. Seven salaries tie at
+      33,000,000.
+    - A tie inside a subquery is not broken at all. dev_0955's certified query takes the
+      least common breed with LIMIT 1, two breeds tie, and the same SQL gave the other answer
+      in 6 of 40 runs.
+  - **The idea.** Fetch one row more than the LIMIT. When it ties with the last row shown on
+    the values the answer is sorted by, say so ("11 more rows have the same value") in the
+    answer and its Evidence Bundle. No extra statement.
+  - **Sam's call:** note the tie, show every tied row (answers grow, and benchmarks that keep
+    one row grade them wrong), or neither.
