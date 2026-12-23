@@ -157,7 +157,8 @@ Open, all waiting for Sam:
    18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation). P22 is done (14.3,
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P25 (a LIMIT that
+   cuts through a tie, with nothing said). P22 is done (14.3,
    Vanna), P24 is done (15.1), and P23 is built and stays off by default (14.2; Sam,
    2026-12-23). Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
