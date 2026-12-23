@@ -72,6 +72,52 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 11.3: the certified SQL shown to the planner; measured, not shipped.**
+  Genie's space gets the stand-in's certified pairs as example SQL. The planner saw only
+  their questions. The variant shows each certified answer's SQL on one line under its
+  question (`docs/baselines/standin-gpt6luna-p113-2026-12-22.prompt.patch`, with a test).
+  - **KaggleDBQA dev on the warehouse.** `scripts/kaggledbqa_warehouse_dev.py
+    --leave-one-out` gives each of the 65 dev questions the schema's other certified answers.
+    65 ×3, P8 off. Right / wrong / refused:
+    - no certified answers (11.2's run): 41 / 9 / 15;
+    - the questions listed (today): 44 / 14 / 7;
+    - SQL shown: 46 / 11 / 8;
+    - SQL shown with a stricter routing rule ("only when that SQL answers this question
+      exactly, showing, measuring and filtering what it asks"): 42 / 10 / 13.
+    The listed questions refuse less than no certified answers (9 / 1, p = 0.022). Five of
+    their wrong answers route to another question's certified answer: "Which state has the
+    most wildfires?" to the year's, "Where was the last…" to "When was the last…". Shown,
+    the SQL drops the clearest of these. No pair differs significantly.
+  - **Spider dev, `--certify-half on`** (156 certified, 803 test questions, ×3, values and
+    joins). Right / wrong / refused:
+    - listed: 659 / 103 / 41;
+    - shown: 673 / 99 / 31 (right 14 / 28, p = 0.044; wrong 15 / 11, p = 0.56);
+    - stricter rule: 673 / 101 / 29.
+    The gain is on the 647 questions with no certified wording: right 511 → 524, wrong 98
+    → 93. The three runs overlapped and hit OpenAI's rate limit (HTTP 429). Each was rerun
+    from its own recorded replies, so only the lost calls went live and no question errored.
+  - **Live through `ask()` on the warehouse** (catalog without the question's own answer).
+    "Which state has the most wildfires?" writes its own `GROUP BY STATE` (CA, 189,550, as
+    the reference); listed-only had routed it to the year's answer. "Top 5 analyzing labs"
+    gives CA1, NY1, WA1, FL1, MI1, as the reference; listed-only had refused it.
+  - **The stand-in, once (146 ×3, both arms, fresh replies).** 11 answers no earlier label
+    covers were rated: Claude first after checking the data, then gpt-5.1; merged 9 real
+    errors and 2 benchmark faults.
+    - Default: right 66 → 74, refused 38 → 26 (16 / 4, p = 0.012), real errors 17 → 23
+      (1 / 7, p = 0.070), acceptable 91 → 97 (p = 0.33).
+    - P8 on: 63 → 64, 52 → 53, 8 → 8, 86 → 85 (each p = 1).
+    Four of the 7 new real errors had been answered acceptably and now route to the certified
+    answer of another question, e.g. "Which country is Chinon-A3 in?" and "…Kursk-1…" to
+    "Which country is Kaiga-4 built in?". Routed cases went from 12 to 18, routed wrong ones
+    from 1 to 6. Both readings take the same route, so the gate passes it; P8's second reader
+    does not take it. The dev suites have no question that matches a certified question's
+    wording but names a different value. So the dev gain did not carry over, and the default
+    would make as many real errors as Genie (23). Details:
+    `docs/adjudication/README.md`.
+  - **Not shipped:** the code is unchanged. What it shows: a route both readings take is
+    not checked by the gate. A dev check needs questions that match a certified question's
+    wording but name another value.
+
 - **2026-12-22 — PLAN 11.2: a table qualified with the catalog's tenant id is that table.**
   The catalog summary the model reads starts with `tenant=<id>`. On Databricks the model
   often writes that id as the schema (`kaggledbqa_Pesticide.sampledata15`). The validator

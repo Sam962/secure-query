@@ -29,7 +29,11 @@ adjudicated wrong-rate (PLAN.md, Goal).
   tenant id, which Databricks drafts write in 79% of readings (11.2): 41–43% fewer model
   calls on the warehouse, answers unchanged within noise. KaggleDBQA dev now also runs on the
   warehouse (`scripts/kaggledbqa_warehouse_dev.py`), so Databricks behaviour can be tuned
-  without the stand-in. No PLAN task is open that an agent can do alone.
+  without the stand-in. 11.3 showed the planner each certified answer's SQL, as Genie's space
+  gets it as example SQL. It won on dev (Spider dev right 659 → 673, p = 0.044) and lost on
+  the stand-in: real errors 17 → 23, as many as Genie's. Questions that name another value
+  took a certified question's answer ("Which country is Chinon-A3 in?" got Kaiga-4's). It is
+  not shipped. No PLAN task is open that an agent can do alone.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -51,7 +55,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
     and P8 both on: 74 right, refused 40, real errors 11 (p = 0.029), acceptable 95. With
     Phase 11 (11.2, the shipped default): 66 right, refused 38, real errors 17 (p = 0.33),
     acceptable 91; with P8 on, 63 right, refused 52, real errors 8 (p = 0.0041), acceptable
-    86.
+    86. With the certified SQL shown (11.3, not shipped): 74 right, refused 26, real errors
+    23 (p = 1 against Genie), acceptable 97; with P8 on, 64, 53, 8 (p = 0.0059) and 85.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap.

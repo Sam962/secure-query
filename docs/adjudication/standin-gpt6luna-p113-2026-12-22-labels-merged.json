@@ -1,0 +1,57 @@
+{
+ "s019": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s020": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s021": {
+  "label": "real_error",
+  "claude": "ambiguous",
+  "gpt51": "real_error"
+ },
+ "s022": {
+  "label": "benchmark_fault",
+  "claude": "benchmark_fault",
+  "gpt51": "benchmark_fault"
+ },
+ "s023": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s024": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ },
+ "s025": {
+  "label": "real_error",
+  "claude": "ambiguous",
+  "gpt51": "real_error"
+ },
+ "s026": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "benchmark_fault"
+ },
+ "s027": {
+  "label": "benchmark_fault",
+  "claude": "benchmark_fault",
+  "gpt51": "benchmark_fault"
+ },
+ "s028": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "benchmark_fault"
+ },
+ "s029": {
+  "label": "real_error",
+  "claude": "real_error",
+  "gpt51": "real_error"
+ }
+}

@@ -592,6 +592,21 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
     → 41 / 9 / 15 (each p = 1).
   - The stand-in, once: 41% fewer replies, refused 41 → 38, real errors 15 → 17 (p = 0.5);
     with P8 on, 55 → 52 and 7 → 8. Mostly an efficiency fix.
+- [x] **11.3 The certified SQL shown to the planner.** Genie's space gets the stand-in's
+  certified pairs as example SQL; the planner sees only their questions. Show each certified
+  answer's SQL under its question. Measure it on dev first: KaggleDBQA dev questions on the
+  warehouse, each with the schema's other certified answers, and Spider dev with
+  `--certify-half on`. Ship only if the stand-in, once, confirms it. Files:
+  `kernel/catalog.py`, `scripts/kaggledbqa_warehouse_dev.py`, tests, STATUS.
+  Done 2026-12-22 (STATUS), **not shipped**:
+  - Dev favoured it. Spider dev: right 659 → 673 (p = 0.044), wrong 103 → 99. KaggleDBQA dev
+    on the warehouse: 44 / 14 / 7 → 46 / 11 / 8.
+  - On the stand-in, the default's real errors went 17 → 23 (p = 0.070), as many as Genie's,
+    with 8 more right and 12 fewer refused. With P8 on nothing changed.
+  - Four new errors route to another question's certified answer. "Which country is
+    Chinon-A3 in?" gets Kaiga-4's, and both readings agree on that route.
+  - The dev suites lack such questions: same wording as a certified question, another value.
+    The patch is in `docs/baselines/`.
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -618,6 +633,12 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   **Built 2026-11-22** (STATUS): routing by the planner itself, measured on Spider dev
   paraphrase pairs (wrong 16 -> 4 on covered questions, no wrong routing). Left: the
   before/after on the real domain in phase 3, with the owner's own certified questions.
+  **Note (11.3, 2026-12-22):** the gate does not check a route both readings take. On the
+  stand-in, with the certified SQL shown, "Which country is Chinon-A3 in?" took the answer
+  certified for Kaiga-4. Today's prompt routed 1 stand-in question wrongly. On KaggleDBQA dev
+  with the other questions certified, it routed 5 wrongly. P8's second reader does not take
+  such routes. Untested: refusing a route when the question lacks a value its certified
+  question names.
 - **P5. Sensitivity levels and masking.** PII is high or not, per column. Roles, masking and
   checks on returned rows need the customer's data classification.
 - **P6. Conversation.** Follow-up questions and a feedback loop from users into the dev suite.

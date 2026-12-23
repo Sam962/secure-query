@@ -421,6 +421,63 @@ Paired (only one arm / only the other, exact McNemar p):
 
 ---
 
+# Stand-in, certified SQL shown (2026-12-22, PLAN 11.3)
+
+Runs: `../baselines/standin-gpt6luna-p113-{off,on}-2026-12-22.json`, the stand-in's 146
+questions x3 with each certified answer's SQL shown under its question in the planner prompt
+(`../baselines/standin-gpt6luna-p113-2026-12-22.prompt.patch`), as Genie's space gets the
+same pairs as example SQL. **Not shipped.** Fresh model replies (a prompt change alters every
+request); the P8 arm replays the P8-off arm's first readings, so only the second reader
+differs. Measured first on dev: Spider dev `--certify-half` and KaggleDBQA dev questions on
+the warehouse with the schema's other certified answers
+(`../baselines/spider-dev-certifyhalf-gpt6luna-p113-*`,
+`../baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-p113-*`, graded by exact match, not
+rated); this is its one confirming run.
+
+- **Labels:** 11 answers return rows no earlier label covers
+  (`standin-gpt6luna-p113-2026-12-22-packets.json`, key `*-packets.key.json`, ids s019–s029).
+  Claude (`claude-opus-5-5`) rated them first, after checking the data on the warehouse
+  (`*-labels-claude.json`), then gpt-5.1 at medium reasoning (`*-labels-gpt51.json`),
+  merged as before (`*-labels-merged.json`): 9 real errors, 2 benchmark faults. They agree
+  on 7. The other four:
+  - s021, one of five releases tied for least popular: Claude ambiguous, gpt-5.1 real error.
+  - s025, the top ten release types where one is asked for: Claude ambiguous, gpt-5.1 real
+    error.
+  - s026, every year's threshold NULL, because `needed` holds text like '151.0' and
+    TRY_CAST(... AS INT) makes it NULL: Claude real error, gpt-5.1 benchmark fault.
+  - s028, every food's sample count, unordered, for the food tested most: Claude real error,
+    gpt-5.1 benchmark fault.
+  All four merge to real error.
+- `*-labels-by-arm.json` gives every case's verdict or label in both arms. **No human rated
+  this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| Default with 11.2 | 66 | 38 | 17 (11.6%) | 7.4–17.9% | 91 |
+| Certified SQL shown | 74 | 26 | 23 (15.8%) | 10.7–22.5% | 97 |
+| P8 on with 11.2 | 63 | 52 | 8 (5.5%) | 2.8–10.4% | 86 |
+| Certified SQL shown, P8 on | 64 | 53 | 8 (5.5%) | 2.8–10.4% | 85 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Paired (only one arm / only the other, exact McNemar p):
+- Against the default: real errors 1 / 7 (p = 0.070), right 7 / 15 (p = 0.13), refused
+  16 / 4 (p = 0.012), acceptable 10 / 16 (p = 0.33).
+- Against P8 on: real errors 5 / 5, right 7 / 8, refused 13 / 14, acceptable 11 / 10 (each
+  p = 1).
+- The 7 new real errors: 4 questions answered right before (one a benchmark fault) that now
+  route to the certified answer of another question (GeoNuclearData 009 and 021 to "Which
+  country is Kaiga-4 built in?"; Pesticide 000 to the foods with a residue detected;
+  Pesticide 032 to the entries per food). Then StudentMathScore 000, which copies the
+  owner's own district-name filter for Wisconsin (Genie's answer to the same question has
+  the same fault), Pesticide 009 (Genie's is wrong too), and a refusal that became the
+  all-NULL thresholds (TheHistoryofBaseball 005). Showing the SQL raised the routed cases
+  from 12 to 18 and the routed wrong ones from 1 to 6. Both readings take the same route, so
+  the gate passes it; with P8 on, the second reader does not take it.
+- Against Genie's real errors: shown 14 only ours, 14 only Genie's, 9 both (p = 1); with P8
+  on 6, 21 and 2 (p = 0.0059).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind

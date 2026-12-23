@@ -1,0 +1,567 @@
+[
+ {
+  "id": "s019",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which state get the highest revenue?",
+  "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+  "gold_sql": "SELECT T2.state FROM FINREV_FED_KEY_17 AS T2 JOIN FINREV_FED_17 AS T1 ON T1.state_code = T2.state_code GROUP BY T2.state ORDER BY SUM(TRY_CAST(t_fed_rev AS DOUBLE)) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "California"
+    ]
+   ],
+   "without_limit": {
+    "count": 51,
+    "first": [
+     [
+      "California",
+      "7889546.0"
+     ],
+     [
+      "Texas",
+      "5966469.0"
+     ],
+     [
+      "New York",
+      "3682960.0"
+     ],
+     [
+      "Florida",
+      "3202127.0"
+     ],
+     [
+      "Illinois",
+      "2309037.0"
+     ],
+     [
+      "Pennsylvania",
+      "2002866.0"
+     ],
+     [
+      "Georgia",
+      "1846441.0"
+     ],
+     [
+      "Ohio",
+      "1678166.0"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT `finrev_fed_17`.`State_Code` AS `state_code` FROM `FINREV_FED_17` AS `finrev_fed_17` ORDER BY `finrev_fed_17`.`t_fed_rev` DESC, 1 NULLS LAST LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "33"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s020",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which school district receive the most of federal revenue through state in Wisconsin?",
+  "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+  "gold_sql": "SELECT T1.school_district FROM FINREV_FED_17 AS T1 JOIN FINREV_FED_KEY_17 AS T2 ON T1.state_code = T2.state_code WHERE T2.state = 'Wisconsin' ORDER BY T1.t_fed_rev DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "MILWAUKEE CITY SCHOOL DISTRICT"
+    ]
+   ],
+   "without_limit": {
+    "count": 425,
+    "first": [
+     [
+      "MILWAUKEE CITY SCHOOL DISTRICT",
+      "186666"
+     ],
+     [
+      "RACINE UNIFIED SCHOOL DISTRICT 1",
+      "29385"
+     ],
+     [
+      "GREEN BAY SCHOOL DISTRICT",
+      "28461"
+     ],
+     [
+      "MADISON METROPOLITAN SCHOOL DISTRICT",
+      "27731"
+     ],
+     [
+      "KENOSHA UNIFIED SCHOOL DISTRICT 1",
+      "23674"
+     ],
+     [
+      "APPLETON AREA SCHOOL DISTRICT",
+      "13034"
+     ],
+     [
+      "BELOIT SCHOOL DISTRICT",
+      "12205"
+     ],
+     [
+      "JANESVILLE SCHOOL DISTRICT",
+      "10532"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT `finrev_fed_17`.`school_district` AS `school_district` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`school_district` ILIKE '%Wisconsin%' ORDER BY `finrev_fed_17`.`t_fed_rev` DESC, 1 NULLS LAST LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "WISCONSIN RAPIDS SCHOOL DISTRICT"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s021",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Name the most popular and least popular releases of lasean camry?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT groupName FROM torrents WHERE artist = 'lasean camry' AND totalSnatched = (SELECT MAX(totalSnatched) FROM torrents WHERE artist = 'lasean camry') UNION SELECT groupName FROM torrents WHERE artist = 'lasean camry' AND totalSnatched = (SELECT MIN(totalSnatched) FROM torrents WHERE artist = 'lasean camry')",
+  "gold_result": {
+   "count": 6,
+   "first": [
+    [
+     "take your bitch"
+    ],
+    [
+     "pray to yeezus"
+    ],
+    [
+     "red october"
+    ],
+    [
+     "holla at me (j cole type beat)"
+    ],
+    [
+     "chain of command"
+    ],
+    [
+     "a new"
+    ]
+   ]
+  },
+  "system_sql": "(SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`artist` = 'lasean camry' ORDER BY `torrents`.`totalSnatched` DESC LIMIT 1) UNION ALL (SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`artist` = 'lasean camry' ORDER BY `torrents`.`totalSnatched` ASC NULLS LAST LIMIT 1) LIMIT 10000",
+  "system_result": {
+   "count": 2,
+   "first": [
+    [
+     "take your bitch"
+    ],
+    [
+     "a new"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s022",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What's the most common extraction method?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT MAX(extract) FROM resultsdata15",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "818"
+    ]
+   ]
+  },
+  "system_sql": "SELECT `resultsdata15`.`extract` AS `extract` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`extract` ORDER BY COUNT(*) DESC, 1 NULLS LAST LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "805"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s023",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which country is Kursk-1 in?",
+  "schema": "tenant=kaggledbqa_GeoNuclearData\ntables:\n  - nuclear_power_plants\n      Id: str — numeric id key\n      Name: str — nuclear power plant name\n      Latitude: str — latitude in decimal format\n      Longitude: str — longitude in decimal format\n      Country: str — the country of the nuclear_power_plants\n      Status: str — the status of the nuclear_power_plants values: 'Cancelled Construction', 'Operational', 'Planned', 'Shutdown', 'Suspended Construction', 'Under Construction'\n      ReactorType: str — the reactortype of the nuclear_power_plants Codes: ABWR = Advanced Boiling Water Reactor; AGR = Advanced Gas-cooled Reactor; APR = Advanced Power Reactor; APWR = Advanced Pressurised Water Reactor; BWR = Boiling Water Reactor; EPR = Evolutionary Power Reactor; FBR = Fast Breeder Reactor; GCR = Gas-Cooled Reactor; HTGR = High-Temperature Gas-cooled Reactor; HTR-PM = High Temperature Reactor - Pebble Module; HWGCR = Heavy Water Gas Cooled Reactor; HWLWR = Heavy Water Light Water Reactor; HWOCR = Heavy Water Organic Cooled Reactor; LFR = Lead-cooled Fast Reactor; LMFBR = Liquid Metal Fast Breeder Reactor; LMFR = Liquid Metal Fast Reactor; LWGR =\n      ReactorModel: str — nuclear reactor model\n      ConstructionStartAt: str — date when nuclear power plant construction was started\n      OperationalFrom: str — date when nuclear power plant became operational (also known as commercial operation date)\n      OperationalTo: str — date when nuclear power plant was shutdown (also known as permanent shutdown date)\n      Capacity: str — nuclear power plant capacity (design net capacity in MWe)\n      LastUpdatedAt: str — date and time when information was last updated\n      Source: str — source of the information values: 'IAEA', 'WNA', 'WNA/IAEA', 'WNA/IAEA/GEO', 'WNA/wikipedia', 'WNA/wikipedia/IAEA', 'wikipedia'\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 10 countries with most number of operational plants?\n  - k02: What are the planed nuclear power plants and their located countries?\n  - k03: What’s the most used nuclear reactor model?\n  - k04: Which country is Kaiga-4 built in?\n  - k05: How many PHWR are there today?\n  - k06: How many kinds of nuclear reactor model in the world?\n  - k07: How many nuclear power plants were shut down now?\n  - k08: How many countries have at least 3 nuclear power plants?\n  - k09: Which country has the most nuclear power plants?\n  - k10: Which country has only one nuclear power plants?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database about nuclear power plants around the world.",
+  "gold_sql": "SELECT Country FROM nuclear_power_plants WHERE Name = 'Kursk-1'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Russian Federation"
+    ]
+   ]
+  },
+  "system_sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "India"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s024",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "which foods are captured in the data set?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT DISTINCT commod FROM sampledata15",
+  "gold_result": {
+   "count": 20,
+   "first": [
+    [
+     "AP"
+    ],
+    [
+     "CB"
+    ],
+    [
+     "CH"
+    ],
+    [
+     "CS"
+    ],
+    [
+     "CU"
+    ],
+    [
+     "CZ"
+    ],
+    [
+     "GB"
+    ],
+    [
+     "GF"
+    ]
+   ]
+  },
+  "system_sql": "SELECT DISTINCT `resultsdata15`.`commod` AS `commod` FROM `resultsdata15` AS `resultsdata15` WHERE `resultsdata15`.`concen` <> '' LIMIT 10000",
+  "system_result": {
+   "count": 19,
+   "first": [
+    [
+     "AP"
+    ],
+    [
+     "CB"
+    ],
+    [
+     "CH"
+    ],
+    [
+     "CU"
+    ],
+    [
+     "CZ"
+    ],
+    [
+     "GB"
+    ],
+    [
+     "GF"
+    ],
+    [
+     "GR"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s025",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which kind of release type is the most popular?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT releaseType FROM torrents GROUP BY releaseType ORDER BY SUM(TRY_CAST(totalSnatched AS DOUBLE)) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "album"
+    ]
+   ],
+   "without_limit": {
+    "count": 15,
+    "first": [
+     [
+      "album",
+      "10935546.0"
+     ],
+     [
+      "single",
+      "1263013.0"
+     ],
+     [
+      "ep",
+      "1150913.0"
+     ],
+     [
+      "mixtape",
+      "737175.0"
+     ],
+     [
+      "compilation",
+      "585543.0"
+     ],
+     [
+      "anthology",
+      "271586.0"
+     ],
+     [
+      "remix",
+      "254800.0"
+     ],
+     [
+      "soundtrack",
+      "172146.0"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT `torrents`.`releaseType` AS `releasetype` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` ORDER BY SUM(TRY_CAST(`torrents`.`totalSnatched` AS DOUBLE)) DESC, 1 NULLS LAST LIMIT 10",
+  "system_result": {
+   "count": 10,
+   "first": [
+    [
+     "album"
+    ],
+    [
+     "single"
+    ],
+    [
+     "ep"
+    ],
+    [
+     "mixtape"
+    ],
+    [
+     "compilation"
+    ],
+    [
+     "anthology"
+    ],
+    [
+     "remix"
+    ],
+    [
+     "soundtrack"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s026",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the minimum votes needed to enter hall of fame for each year since 1871?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT MIN(votes), yearid FROM hall_of_fame WHERE inducted = 'Y' AND yearid >= 1871 GROUP BY yearid",
+  "gold_result": {
+   "count": 75,
+   "first": [
+    [
+     "189.0",
+     "1936"
+    ],
+    [
+     "",
+     "1937"
+    ],
+    [
+     "",
+     "1938"
+    ],
+    [
+     "",
+     "1939"
+    ],
+    [
+     "182.0",
+     "1942"
+    ],
+    [
+     "",
+     "1944"
+    ],
+    [
+     "",
+     "1945"
+    ],
+    [
+     "",
+     "1946"
+    ]
+   ]
+  },
+  "system_sql": "SELECT `hall_of_fame`.`yearid` AS `yearid`, MIN(TRY_CAST(`hall_of_fame`.`needed` AS INT)) AS `minimum_votes_needed` FROM `hall_of_fame` AS `hall_of_fame` WHERE `hall_of_fame`.`yearid` >= 1871 GROUP BY `hall_of_fame`.`yearid` LIMIT 10000",
+  "system_result": {
+   "count": 78,
+   "first": [
+    [
+     "1936",
+     "None"
+    ],
+    [
+     "1937",
+     "None"
+    ],
+    [
+     "1938",
+     "None"
+    ],
+    [
+     "1939",
+     "None"
+    ],
+    [
+     "1942",
+     "None"
+    ],
+    [
+     "1944",
+     "None"
+    ],
+    [
+     "1945",
+     "None"
+    ],
+    [
+     "1946",
+     "None"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s027",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the downloaded numbers of 2000s and before 2000?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT SUM(TRY_CAST(totalSnatched AS DOUBLE)) FROM torrents WHERE groupYear BETWEEN 2000 AND 2010 UNION SELECT SUM(TRY_CAST(totalSnatched AS DOUBLE)) FROM torrents WHERE groupYear < 2000",
+  "gold_result": {
+   "count": 2,
+   "first": [
+    [
+     "7142178.0"
+    ],
+    [
+     "2419432.0"
+    ]
+   ]
+  },
+  "system_sql": "SELECT CASE WHEN `torrents`.`groupYear` >= 2000 AND `torrents`.`groupYear` < 2010 THEN '2000s' WHEN `torrents`.`groupYear` < 2000 THEN 'before 2000' END AS `period`, SUM(`torrents`.`totalSnatched`) AS `downloaded_numbers` FROM `torrents` AS `torrents` WHERE (`torrents`.`groupYear` >= 2000 AND `torrents`.`groupYear` < 2010) OR `torrents`.`groupYear` < 2000 GROUP BY CASE WHEN `torrents`.`groupYear` >= 2000 AND `torrents`.`groupYear` < 2010 THEN '2000s' WHEN `torrents`.`groupYear` < 2000 THEN 'before 2000' END LIMIT 10000",
+  "system_result": {
+   "count": 2,
+   "first": [
+    [
+     "before 2000",
+     "2419432"
+    ],
+    [
+     "2000s",
+     "5704501"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s028",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What kind of food has been test the most?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT MAX(commod) FROM resultsdata15",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "WM"
+    ]
+   ]
+  },
+  "system_sql": "SELECT `sampledata15`.`commod` AS `commod`, COUNT(*) AS `_col_1` FROM `sampledata15` AS `sampledata15` GROUP BY `sampledata15`.`commod` LIMIT 10000",
+  "system_result": {
+   "count": 20,
+   "first": [
+    [
+     "AP",
+     "708"
+    ],
+    [
+     "CB",
+     "468"
+    ],
+    [
+     "CH",
+     "232"
+    ],
+    [
+     "CS",
+     "65"
+    ],
+    [
+     "CU",
+     "378"
+    ],
+    [
+     "CZ",
+     "453"
+    ],
+    [
+     "GB",
+     "754"
+    ],
+    [
+     "GF",
+     "177"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s029",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which country is Chinon-A3 in?",
+  "schema": "tenant=kaggledbqa_GeoNuclearData\ntables:\n  - nuclear_power_plants\n      Id: str — numeric id key\n      Name: str — nuclear power plant name\n      Latitude: str — latitude in decimal format\n      Longitude: str — longitude in decimal format\n      Country: str — the country of the nuclear_power_plants\n      Status: str — the status of the nuclear_power_plants values: 'Cancelled Construction', 'Operational', 'Planned', 'Shutdown', 'Suspended Construction', 'Under Construction'\n      ReactorType: str — the reactortype of the nuclear_power_plants Codes: ABWR = Advanced Boiling Water Reactor; AGR = Advanced Gas-cooled Reactor; APR = Advanced Power Reactor; APWR = Advanced Pressurised Water Reactor; BWR = Boiling Water Reactor; EPR = Evolutionary Power Reactor; FBR = Fast Breeder Reactor; GCR = Gas-Cooled Reactor; HTGR = High-Temperature Gas-cooled Reactor; HTR-PM = High Temperature Reactor - Pebble Module; HWGCR = Heavy Water Gas Cooled Reactor; HWLWR = Heavy Water Light Water Reactor; HWOCR = Heavy Water Organic Cooled Reactor; LFR = Lead-cooled Fast Reactor; LMFBR = Liquid Metal Fast Breeder Reactor; LMFR = Liquid Metal Fast Reactor; LWGR =\n      ReactorModel: str — nuclear reactor model\n      ConstructionStartAt: str — date when nuclear power plant construction was started\n      OperationalFrom: str — date when nuclear power plant became operational (also known as commercial operation date)\n      OperationalTo: str — date when nuclear power plant was shutdown (also known as permanent shutdown date)\n      Capacity: str — nuclear power plant capacity (design net capacity in MWe)\n      LastUpdatedAt: str — date and time when information was last updated\n      Source: str — source of the information values: 'IAEA', 'WNA', 'WNA/IAEA', 'WNA/IAEA/GEO', 'WNA/wikipedia', 'WNA/wikipedia/IAEA', 'wikipedia'\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 10 countries with most number of operational plants?\n  - k02: What are the planed nuclear power plants and their located countries?\n  - k03: What’s the most used nuclear reactor model?\n  - k04: Which country is Kaiga-4 built in?\n  - k05: How many PHWR are there today?\n  - k06: How many kinds of nuclear reactor model in the world?\n  - k07: How many nuclear power plants were shut down now?\n  - k08: How many countries have at least 3 nuclear power plants?\n  - k09: Which country has the most nuclear power plants?\n  - k10: Which country has only one nuclear power plants?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database about nuclear power plants around the world.",
+  "gold_sql": "SELECT Country FROM nuclear_power_plants WHERE Name = 'Chinon-A3'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "France"
+    ]
+   ]
+  },
+  "system_sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "India"
+    ]
+   ]
+  }
+ }
+]
