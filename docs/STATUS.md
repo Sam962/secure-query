@@ -72,6 +72,48 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.3: a LIKE pattern or a number that no row meets.**
+  - **The gap.** The no-stored-value check covered string equality only. A pattern or a
+    number that matches nothing returned a confident empty answer:
+    `ILIKE '%Fairfax County%'` against 'FAIRFAX CO SCHS', or `yr_data = 2017` where 17 is
+    stored.
+  - **The check.** `col LIKE/ILIKE 'pattern'` on a text column, or `col = number` on a
+    numeric one, is looked up with the person's row filters (`LIMIT 1`). If no row meets
+    it, the reply gets the literal's repair round ("value: no row has T.c ILIKE '…'. Check
+    the column, the spelling and how values are coded."). If the corrected reply still has
+    one, the question is refused (`no_stored_value`): "No row has T.c ILIKE '…', so I won't
+    answer with a guess."
+    - Only conjuncts of a WHERE are checked. Under OR, NOT, CASE or a set operation, a
+      filter that matches nothing need not empty the answer.
+    - Close stored values are shown for string equality only. A lookup of values holding
+      the pattern's words finds nothing when the pattern itself matched nothing.
+  - **Cost.** One lookup per such filter and question, shared by both readings.
+  - **KaggleDBQA dev on the warehouse** (replayed, P8 on, with 12.2): wrong 7 → 6, refused
+    19 → 20, right 39 unchanged; 6 repair calls went to the live model.
+    - "No Child Left Behind funding in 2017" (`yr_data` stores 17) was wrong in all 3
+      repeats. Now 2 are right after the repair, and the third is refused: it moved the
+      year to another column.
+    - The question that misspells Fairfax was refused by the gate and now is refused by the
+      check.
+  - **Spider dev certify-half** (replayed, P8 on): wrong 87 → 86 (`'%Korea %'` is
+    refused), nothing else changed; 6 repair calls went to the live model.
+  - **Not measured.** Spider dev skips the 75 questions whose gold answer is empty, so a
+    right empty answer that the check refuses cannot show there. A count of zero over such
+    a filter would show; none changed.
+  - **Test.** Four new tests (eleven cases): the filters reported, the ones that empty
+    nothing (OR, NOT, an IN-subquery under OR, NOT EXISTS, CASE, UNION), the repair then
+    refusal, and the corrected number. Seven cases fail on the old code.
+  - **Live through `ask()`** on the warehouse (StudentMathScore, P8 on):
+    - The Fairfax question was refused after the repair round: "No row has
+      FINREV_FED_17.school_district ILIKE '%Faifaix County%', so I won't answer with a
+      guess."
+    - The 2017 question was answered (14111898) after the repair dropped the year filter.
+      Both readings agreed; the table holds 2017 only.
+  - **Files:** `planner/sql_values.py` (`unmatched_filters`), `planner/sql_plan.py`, tests,
+    `docs/baselines/{kaggledbqa-dev-warehouse-loo,spider-dev-certifyhalf}-gpt6luna-p123-2026-12-23.json`
+    and Spider's P8-on baseline `spider-dev-certifyhalf-gpt6luna-p8on-2026-12-23.json`
+    (right 635, wrong 87, refused 81; 655 / 102 / 46 with P8 off).
+
 - **2026-12-23 — PLAN 12.2: the stand-in's joins (Sam approved them as its owner).**
   - **The change.** The stand-in build (`scripts/kaggledbqa_warehouse.py`) skipped the
     catalog draft's join discovery; it now runs it as the product's draft does. Across the

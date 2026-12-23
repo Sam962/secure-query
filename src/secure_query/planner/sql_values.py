@@ -11,7 +11,8 @@ the literal is not stored and exactly one stored value equals it ignoring case,
 spacing and punctuation, the literal is replaced. Stored values are never sent
 to the model; any other outcome leaves the SQL as written.
 
-`unmatched_literals` reports literals no stored value equals. On Spider dev and
+`unmatched_literals` reports literals no stored value equals, and `unmatched_filters` LIKE
+patterns and numbers no row meets. On Spider dev and
 test (about 860 answers) every such answer was a real error, so the planner
 spends its repair round on them and refuses if one is left. The model is told
 only which other column of the table stores its own literal (`stored_elsewhere`);
@@ -78,6 +79,62 @@ def unmatched_literals(
         if (stored := _lookup(table, column, value, catalog, probe, row_filters)) is not None
         and value not in ({s.strip().lower() for s in stored} if folded else stored)
     ]
+
+
+def unmatched_filters(
+    sql: str, catalog: Catalog, probe: ValueProbe, *, row_filters: Sequence[Filter] = ()
+) -> list[tuple[str, str, str, str]]:
+    """(table, column, operator, value) for a LIKE pattern or a number that no row meets.
+
+    A pattern on a text column that matches nothing ('%Fairfax County%' where 'FAIRFAX CO
+    SCHS' is stored), or a number no row of a numeric column holds (2017 where years are
+    stored as 17), filters to a confidently empty answer, as an unstored literal does. Only
+    a WHERE condition joined by AND counts: under OR or NOT, or in a CASE, a value nothing
+    has empties nothing. One bounded lookup each, through validate_sql.
+    """
+    found: list[tuple[str, str, str, str]] = []
+    qualified = sqlglot.parse_one(validate_sql(sql, catalog).compiled.sql, read=catalog.sql_dialect)
+    for scope in traverse_scope(qualified):
+        tables = {alias: source.name for alias, source in scope.sources.items() if isinstance(source, exp.Table)}
+        for node in scope.expression.find_all(exp.Like, exp.ILike, exp.EQ):
+            if not _conjunct_of_where(node):
+                continue
+            col, lit = node.this, node.expression
+            if isinstance(node, exp.EQ) and isinstance(lit, exp.Column):
+                col, lit = lit, col
+            if not (isinstance(col, exp.Column) and isinstance(lit, exp.Literal)) or col.table not in tables:
+                continue
+            spec = catalog.get_column(tables[col.table], col.name)
+            text = isinstance(node, (exp.Like, exp.ILike))
+            if spec is None or (spec.dtype == "str") != text or lit.is_string != text or not lit.this.strip():
+                continue
+            key = (tables[col.table], spec.name, "=" if not text else node.key.upper(), lit.this)
+            if key not in found:
+                found.append(key)
+    return [f for f in found[:_MAX_LITERALS] if _no_row_meets(*f, catalog, probe, row_filters)]
+
+
+def _conjunct_of_where(node: exp.Expression) -> bool:
+    """Does no row meeting `node` empty the answer? A WHERE condition joined by AND only, in a
+    query that is not under NOT, OR or CASE, nor one side of a UNION, INTERSECT or EXCEPT."""
+    parent = node.parent
+    while isinstance(parent, (exp.And, exp.Paren)):
+        parent = parent.parent
+    return isinstance(parent, exp.Where) and parent.find_ancestor(exp.Not, exp.Or, exp.Case, exp.SetOperation) is None
+
+
+def _no_row_meets(
+    table: str, column: str, operator: str, value: str, catalog: Catalog, probe: ValueProbe, row_filters: Sequence[Filter]
+) -> bool:
+    col = exp.column(column, table=table, quoted=True)
+    lit = exp.Literal.number(value) if operator == "=" else exp.Literal.string(value)
+    test = {"=": exp.EQ, "LIKE": exp.Like, "ILIKE": exp.ILike}[operator](this=col.copy(), expression=lit)
+    query = exp.select(col).from_(exp.table_(table, quoted=True)).where(test).limit(1)
+    try:
+        compiled = validate_sql(query.sql(dialect=catalog.sql_dialect), catalog, row_filters=row_filters).compiled
+        return not probe(compiled)
+    except Exception:  # noqa: BLE001 — a failed lookup leaves the filter as written
+        return False
 
 
 def stored_elsewhere(

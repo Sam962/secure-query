@@ -404,3 +404,67 @@ def test_grounding_leaves_the_missing_value_markers_alone() -> None:
     # 'n/a' is grounded to the stored 'N/A' in the filter, and the marker list keeps 'n/a'.
     assert result.status == "ok" and "= 'N/A'" in result.compiled.sql and "WHEN 'n/a'" in result.compiled.sql
     assert con.execute(result.compiled.sql).fetchall() == [(9.0,)]
+
+
+def _rows_unless(*absent: str):
+    """A probe whose lookups find a row unless the query holds one of `absent`."""
+
+    def probe(compiled):
+        return [] if any(a in compiled.sql for a in absent) else [("x",)]
+
+    return probe
+
+
+def test_a_pattern_or_a_number_no_row_meets_is_reported() -> None:
+    from secure_query.planner.sql_values import unmatched_filters
+
+    sql = "SELECT Name FROM Track WHERE Composer LIKE '%Fairfax County%' AND Milliseconds = 2017 AND Name LIKE '%a%'"
+    probe = _rows_unless("'%Fairfax County%'", "= 2017")
+    assert unmatched_filters(sql, CATALOG, probe) == [
+        ("Track", "Composer", "LIKE", "%Fairfax County%"),
+        ("Track", "Milliseconds", "=", "2017"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        "Composer LIKE '%Nobody%' OR Name LIKE '%a%'",  # the other side may hold rows
+        "NOT Composer LIKE '%Nobody%'",
+        "TrackId IN (SELECT TrackId FROM Track WHERE Milliseconds = 7) OR GenreId = 1",
+        "NOT EXISTS (SELECT 1 FROM Track AS t WHERE t.Milliseconds = 7)",
+    ],
+)
+def test_a_value_nothing_has_that_empties_nothing_is_not_reported(where: str) -> None:
+    from secure_query.planner.sql_values import unmatched_filters
+
+    probe = _rows_unless("'%Nobody%'", "= 7")
+    assert unmatched_filters(f"SELECT Name FROM Track WHERE {where}", CATALOG, probe) == []
+    in_case = "SELECT SUM(CASE WHEN Milliseconds = 7 THEN 1 ELSE 0 END) AS n FROM Track"
+    assert unmatched_filters(in_case, CATALOG, probe) == []
+    union = "SELECT Name FROM Track WHERE Milliseconds = 7 UNION SELECT Name FROM Track WHERE GenreId = 1"
+    assert unmatched_filters(union, CATALOG, probe) == []
+
+
+def test_a_pattern_no_row_matches_spends_the_repair_round_then_refuses() -> None:
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    sql = "SELECT COUNT(*) AS n FROM Track WHERE Composer LIKE '%Fairfax County%'"
+    client = RecordingClient(sql, sql)
+    result = plan_sql_question("How many tracks did Fairfax County write?", CATALOG, client,
+                               value_probe=_rows_unless("'%Fairfax County%'"))
+    assert result.status == "clarify" and result.clarify_code == "no_stored_value" and result.attempts == 2
+    assert "no row has Track.Composer ILIKE '%Fairfax County%'" in client.sent[-1]
+    assert "No row has Track.Composer ILIKE '%Fairfax County%'" in result.clarify_message
+
+
+def test_a_number_no_row_holds_is_corrected_after_the_repair_round() -> None:
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    client = RecordingClient(
+        "SELECT COUNT(*) AS n FROM Track WHERE Milliseconds = 2017",
+        "SELECT COUNT(*) AS n FROM Track WHERE Milliseconds = 17",
+    )
+    result = plan_sql_question("How many tracks last 17 ms?", CATALOG, client, value_probe=_rows_unless("= 2017"))
+    assert "no row has Track.Milliseconds = 2017" in client.sent[-1]
+    assert result.status == "ok" and "= 17" in result.compiled.sql

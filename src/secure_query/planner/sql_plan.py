@@ -32,6 +32,7 @@ from secure_query.planner.sql_values import (
     show_ranking_measure,
     similar_stored,
     stored_elsewhere,
+    unmatched_filters,
     unmatched_literals,
 )
 
@@ -184,6 +185,10 @@ def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]
     return f"No stored {table}.{column} equals {value!r}, so I won't answer with a guess.{close}"
 
 
+def _filter_text(table: str, column: str, operator: str, value: str) -> str:
+    return f"{table}.{column} {operator} {value if operator == '=' else repr(value)}"
+
+
 class _NoStoredValue(Exception):
     def __init__(self, messages: list[str]) -> None:
         super().__init__("; ".join(messages))
@@ -314,27 +319,28 @@ def _plan_one_reading(
                 # After grounding, which rewrites every equal literal and would turn 'n/a' into a stored 'N/A'.
                 sql = missing_as_null(sql, catalog)
             validated = validate_sql(sql, catalog, row_filters=row_filters)
-            missing = (
-                unmatched_literals(sql, catalog, value_probe, row_filters=row_filters)
-                if value_probe is not None and not certified_id
-                else []
-            )
-            if missing and (value_checked or attempt > max_repairs):
+            checked = value_probe is not None and not certified_id
+            missing = unmatched_literals(sql, catalog, value_probe, row_filters=row_filters) if checked else []
+            unmet = unmatched_filters(sql, catalog, value_probe, row_filters=row_filters) if checked else []
+            if (missing or unmet) and (value_checked or attempt > max_repairs):
                 return PlannerResult(
                     status="clarify",
                     question=question,
                     attempts=attempt,
                     errors=errors,
                     clarify_message=" ".join(
-                        _no_stored_value(*m, similar_stored(*m, catalog, value_probe, row_filters=row_filters))
-                        for m in missing
+                        [
+                            _no_stored_value(*m, similar_stored(*m, catalog, value_probe, row_filters=row_filters))
+                            for m in missing
+                        ]
+                        + [f"No row has {_filter_text(*f)}, so I won't answer with a guess." for f in unmet]
                     ),
                     raw_responses=raw_responses,
                     refused=True,
                     clarify_code="no_stored_value",
                     blocked=validated.compiled,
                 )
-            if missing:
+            if missing or unmet:
                 value_checked = True
                 raise _NoStoredValue(
                     [
@@ -345,6 +351,10 @@ def _plan_one_reading(
                         )
                         + " Check the column, the spelling and how values are coded."
                         for m in missing
+                    ]
+                    + [
+                        f"value: no row has {_filter_text(*f)}. Check the column, the spelling and how values are coded."
+                        for f in unmet
                     ]
                 )
             own_fp: str | None = None

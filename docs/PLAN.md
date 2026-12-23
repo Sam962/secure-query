@@ -653,12 +653,14 @@ answer lost with p < 0.05.
   runs the discovery as the product's draft does. Measure KaggleDBQA dev (leave-one-out,
   P8 on) before and after. Files: `scripts/kaggledbqa_warehouse.py`, the two catalogs,
   STATUS. Done 2026-12-23 (STATUS): right 38 → 39, wrong 5 → 7 (p = 0.5), refused 22 → 19.
-- [ ] **12.3 A LIKE pattern or a number that no row has.** The no-stored-value check covers
+- [x] **12.3 A LIKE pattern or a number that no row has.** The no-stored-value check covers
   string equality only. `ILIKE '%Fairfax County%'` against 'FAIRFAX CO SCHS', or
   `yr_data = 2017` where 17 is stored, returns a confidently empty answer: 3 dev answers,
   all wrong. Such a filter gets the literal's repair, and if still unmatched, the refusal
   with close stored values. Measure by replay on both dev suites. Files:
-  `planner/sql_values.py`, `planner/sql_plan.py`, tests, STATUS.
+  `planner/sql_values.py`, `planner/sql_plan.py`, tests, STATUS. Done 2026-12-23 (STATUS):
+  wrong 7 → 6 on KaggleDBQA dev and 87 → 86 on Spider dev, no right answer lost; close
+  stored values are shown for string equality only.
 - [ ] **12.4 A route that fails its check is planned without certified answers.** 11.4
   refuses it, but two free readings would answer 2 of its 5 refused dev questions right. In
   that case the question is planned again with no certified answers, two readings and the
