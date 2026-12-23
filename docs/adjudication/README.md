@@ -508,6 +508,49 @@ confirming run.
 
 ---
 
+# Stand-in, Phase 12's confirming run (2026-12-23, PLAN 12.7)
+
+- **Our run:** `../baselines/standin-gpt6luna-p127-2026-12-23.json`, the stand-in's 146
+  questions x3, with every change Phase 12 shipped:
+  - P8 on, the default since 12.1;
+  - 12.2's three joins;
+  - 12.3's check;
+  - 12.5's certified SQL shown.
+
+  Replies are fresh, since 12.5 changes every prompt with certified answers.
+- **Genie** was re-run on the two schemas that got joins
+  (`../baselines/genie-standin-joins-2026-12-23.json`, 34 questions x3). The other six keep
+  its 2026-11-22 answers.
+- **Labels.** Every wrong answer of ours returns rows an earlier label covers. Genie's re-run
+  has one new answer, s030 (`standin-gpt6luna-p127-2026-12-23-packets.json`): Claude
+  ambiguous, gpt-5.1 (medium) benchmark fault, merged ambiguous.
+  `standin-gpt6luna-p127-2026-12-23-labels-by-arm.json` gives every case's verdict or label
+  for both systems. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| P8 on with 11.4 (2026-12-22) | 63 | 53 | 7 (4.8%) | 2.3–9.6% | 86 |
+| After Phase 12 (P8 on, the default) | 67 | 52 | 5 (3.4%) | 1.5–7.8% | 89 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+| Genie, the two schemas re-run with the joins | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+
+- **Against 11.4 with P8 on, paired:** every difference is within noise. Right 7 lost / 11
+  gained (p = 0.48), refused 14 / 13 (p = 1), real errors 4 / 2 (p = 0.69), acceptable
+  11 / 14 (p = 0.69).
+  - Fixed: four real errors. Salford's most common crime and the samples of unknown
+    origin are refused; the top 10 commodities is right; the award with the highest salary
+    is a defensible reading.
+  - New: two real errors that 11.4 refused. "The minimum votes needed to enter the hall of
+    fame each year since 1871", and "Do other leagues have referee records outside Scotland
+    and England?"
+- **Against Genie with the joins:** real errors 3 only ours, 19 only Genie's, 2 both
+  (p = 0.00086). Acceptable answers 8 only ours, 42 only Genie's (p = 0.0000012). Against
+  Genie's 2026-11-22 answers: 4, 22 and 1 (p = 0.00053).
+- **The joins** helped both systems on StudentMathScore. Genie's real errors there went
+  7 → 5; ours went from 4 right and 9 refused to 8 and 5.
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind
@@ -525,6 +568,9 @@ collection, keyed by page id.
 | Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
 | Stand-in, P8 run, 2026-12-22 (8.2 and 9.3: newly rated answers) | s001–s013 | 13 |
 | Stand-in, P21 run, 2026-12-22 (10.4: newly rated answers) | s014–s018 | 5 |
+
+Not on the page yet: s019–s029 (11.3) and s030 (12.7). They are rated by models in this
+folder and can be added as a seventh set.
 
 `review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
 and SQL hash); keep it and the source keys from the person rating. To use the ratings, an

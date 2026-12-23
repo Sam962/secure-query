@@ -1,6 +1,6 @@
 # Handover — start here
 
-**Updated:** 2026-12-22. Read this file, then [PLAN.md](PLAN.md) (the task list), then
+**Updated:** 2026-12-23. Read this file, then [PLAN.md](PLAN.md) (the task list), then
 [STATUS.md](STATUS.md) (what is measured).
 
 ## What this project is
@@ -11,10 +11,11 @@ that runs. Model SQL never runs as written. Every answer or refusal writes a tra
 and returns a signed Evidence Bundle. The goal is to beat Databricks Genie on
 adjudicated wrong-rate (PLAN.md, Goal).
 
-## Where things stand (2026-12-22)
+## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9, 10
-  and 11 are on `trusted-core`; no pull request is open for them. Sam opens and merges.
+- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 12
+  are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-9-12.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -39,13 +40,29 @@ adjudicated wrong-rate (PLAN.md, Goal).
   answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. On 2026-12-23
   Sam decided the parking-lot questions put to him (PLAN Phase 12): P8 is on by default
   (12.1), the stand-in gets the three joins the draft proposes, 11.3 is retried with 11.4's
-  check, and P21 is built and measured. Phase 12 is the open work, in order. Since 12.2 the
-  stand-in's StudentMathScore and TheHistoryofBaseball catalogs and Genie spaces have the
-  three joins, so their older head-to-head numbers predate the joins.
+  check, and P21 is built and measured. Phase 12 is done:
+  - shipped: P8 on (12.1), the stand-in's three joins in both systems (12.2), a check for a
+    LIKE pattern or a number no row meets (12.3), and the certified SQL shown (12.5; Spider
+    dev right 635 → 648, p = 0.024);
+  - not shipped, kept as patches in `docs/baselines/`: re-planning a route that fails its
+    check (12.4) and P21 (12.6), which did not pass its rule.
+
+  The confirming run (12.7): 67 right, 52 refused, 5 real errors, against Genie's 90, 2 and
+  21 with the joins (p = 0.00086). Since 12.2 the StudentMathScore and TheHistoryofBaseball
+  catalogs and Genie spaces have the joins, so older numbers on those two schemas predate
+  them.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
-  few to use. Every open packet is on one private rating page, the
-  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; how to read the ratings back: `docs/adjudication/README.md`):
+  few to use. The packets up to 10.4 (s018) are on one private rating page, the
+  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; how to read the ratings back: `docs/adjudication/README.md`).
+  11.3's and 12.7's (s019–s030) are not on it yet:
+  - **The stand-in after Phase 12 (12.7, 2026-12-23, the shipped default, P8 on):** 67
+    right, 52 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%), acceptable answers 89.
+    Genie, re-run with the joins on the two schemas that got them, gives 90, 2, 21 and 123.
+    Paired real errors are 3 only ours and 19 only Genie's (p = 0.00086). Per answer given
+    it is 5.3% against 14.6%. Genie still gives more acceptable answers (42 only Genie's,
+    8 only ours, p = 0.0000012). Against 11.4 with P8 on (63 / 53 / 7 / 86), every change
+    is within noise.
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
   - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22; the
@@ -101,13 +118,16 @@ Open, all waiting for Sam:
 2. A human adjudication pass. The wrong answers behind today's numbers are on the rating
    page (8.3): both head-to-heads, the 19 of the 6.1 re-grade, every wrong answer of the
    7.3 Spider test run (including those that reuse labels from 2026-11-12 and 11-13) and the
-   18 of 8.2, 9.3 and 10.4. Not on it: the 60 right answers (`*-right60-packets.json`,
+   18 of 8.2, 9.3 and 10.4. Not on it: the 12 of 11.3 and 12.7 (s019–s030, model-rated in
+   `docs/adjudication/`), and the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P22 (another
    text-to-SQL system on the stand-in). Decided on 2026-12-23: P8 is on (12.1; a run that
-   needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`), and P21 is
-   built and measured (12.6), to ship only by its rule. P1, P4, P9, P19 and P20 are done.
+   needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
+   and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
+   models pick different close questions. It is not shipped; the patch is kept. P1, P4,
+   P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
    published branches still hold that detail; rewriting them is Sam's decision.
@@ -186,10 +206,12 @@ Layering: `api → engine/planner → kernel`. The kernel never imports the plan
 ## Model
 
 The default is OpenAI `gpt-6-luna` with reasoning off (`DEFAULT_MODEL` in `planner/llm.py`).
+Since 12.1 the gate's second reading on OpenAI's own API comes from `gpt-6.1-terra`
+(`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it.
 `gpt-4.1-mini`, the model behind the older numbers, is removed by OpenAI on 2027-01-14.
 Any model on an OpenAI-compatible endpoint runs; the client drops a parameter the model
 rejects. Measure a model before trusting it: [EVAL.md](EVAL.md), "Qualifying a new model".
-Live evals need `OPENAI_API_KEY` in `.env` (the key expired on 2026-12-22) and cost a few
+Live evals need `OPENAI_API_KEY` in `.env` (replaced on 2026-12-22) and cost a few
 dollars per Spider run.
 
 ## Production settings

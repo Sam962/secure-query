@@ -681,10 +681,12 @@ answer lost with p < 0.05.
   STATUS. Done 2026-12-23 (STATUS), **not shipped**: right 41 → 43, wrong 7 → 5, refused
   17 → 17 (the model refused less, the two readings disagreed more). The code is kept as a
   patch in `docs/baselines/`.
-- [ ] **12.7 One confirming run on the stand-in.** All 146 questions x3 with every change
+- [x] **12.7 One confirming run on the stand-in.** All 146 questions x3 with every change
   that shipped (P8 on), and Genie re-run on StudentMathScore and TheHistoryofBaseball with
   the joins. New answers rated by Claude, then gpt-5.1, merged; compared with Genie. Files:
-  baselines, adjudication, STATUS, HANDOVER.
+  baselines, adjudication, STATUS, HANDOVER. Done 2026-12-23 (STATUS): 67 right, 52 refused,
+  real errors 5 (from 7 with 11.4, p = 0.69), acceptable 89; Genie with the joins 90, 2, 21
+  and 123 (real errors p = 0.00086; acceptable answers favour Genie, p = 0.0000012).
 
 ## Parking lot (needs Sam's decision; do not start)
 

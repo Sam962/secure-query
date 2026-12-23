@@ -72,6 +72,38 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.7: Phase 12's confirming run on the stand-in.**
+  - **What ran.** The 146 questions x3 on the warehouse, with every change that shipped: P8
+    on (12.1), the joins (12.2), the pattern and number check (12.3), and the certified SQL
+    shown (12.5). Replies are fresh: 12.5 changes every prompt with certified answers.
+    Genie was re-run on the two schemas that got joins (34 questions x3); the other six
+    keep its 2026-11-22 answers.
+  - **Ratings.** Every wrong answer of ours returns rows an earlier label covers. Genie's
+    re-run has one new answer, rated by Claude (ambiguous), then gpt-5.1 (benchmark fault),
+    and merged as ambiguous.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Acceptable |
+    |---|---|---|---|---|
+    | P8 on with 11.4 | 63 | 53 | 7 (4.8%) | 86 |
+    | After Phase 12 | 67 | 52 | 5 (3.4%, 95% CI 1.5–7.8%) | 89 |
+    | Genie, with the joins | 90 | 2 | 21 (14.4%, 9.6–21.0%) | 123 |
+
+  - **Against 11.4 with P8 on**, paired, every difference is within noise: right 7 / 11
+    (p = 0.48), real errors 4 / 2 (p = 0.69), acceptable 11 / 14 (p = 0.69). Four real
+    errors are fixed. Two new ones were refused in 11.4, and earlier ratings had already
+    labelled their rows real errors.
+  - **Against Genie with the joins:**
+    - Real errors: 3 only ours, 19 only Genie's, 2 both (p = 0.00086). Per answer given,
+      5 of 94 (5.3%) against 21 of 144 (14.6%).
+    - Genie still gives more acceptable answers: 42 only Genie's, 8 only ours
+      (p = 0.0000012). It answers 144 of 146; we answer 94.
+  - **The joins** helped both systems. On StudentMathScore, Genie's real errors went 7 → 5,
+    and ours went from 4 right and 9 refused to 8 and 5.
+  - **Files:** `docs/baselines/standin-gpt6luna-p127-2026-12-23.json`,
+    `docs/baselines/genie-standin-joins-2026-12-23.json`,
+    `docs/adjudication/standin-gpt6luna-p127-2026-12-23-*` (README section).
+
 - **2026-12-23 — PLAN 12.6: P21, the closest reading, stated; measured, not shipped (Sam left
   it to judgment).**
   - **The change.** When the data lacks a measure or a definition the question needs (a rate
