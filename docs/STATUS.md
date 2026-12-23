@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-22 · Tasks: [PLAN.md](PLAN.md)
+**Updated:** 2026-12-23 · Tasks: [PLAN.md](PLAN.md)
 
 ## What works (verified in code and tests)
 
@@ -42,7 +42,7 @@
 **Default model: `gpt-6-luna`, reasoning off** (since 2026-11-11). Spider test 400, gate on,
 3 repeats, re-run with today's code on 2026-12-22 (PLAN 7.3, arm A): **77.8% right;
 adjudicated real wrong 3.0% (12/400, 95% CI 1.7–5.2%)**; refused 12.3%. With `gpt-6.1-terra`
-as the second reader (PLAN P8, off by default; same first readings): **75.0% right; real
+as the second reader (PLAN P8, the default since 12.1; same first readings): **75.0% right; real
 wrong 0.75% (3/400, 95% CI 0.3–2.2%)**; refused 17.3%. The drop is significant (exact McNemar
 p = 0.004) and B's upper bound is one real error short of the 2% goal. Earlier runs of the
 default, re-graded on 2026-12-22: 2026-11-12, 76.5% right and 13 real errors (3.25%);
