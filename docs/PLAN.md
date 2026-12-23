@@ -519,13 +519,16 @@ a person's ratings, merging.
   not explain. Files: `kernel/sql_validate.py`, `planner/sql_values.py`,
   `planner/sql_plan.py`, tests, STATUS. Done 2026-12-22 (STATUS): four fixed with tests, dev
   replays unchanged case for case.
-- [ ] **10.2 A word the planner says the data lacks, stored as a value.** When the planner
+- [x] **10.2 A word the planner says the data lacks, stored as a value.** When the planner
   declines, one bounded lookup per table checks whether a word or phrase of the question is a
   stored value of a listed text column. If one is, the model is told which column stores that
   word (no stored value is sent, as for literals) and asked once more. Done when tested,
   checked live through `ask()`, and measured paired on both dev suites: refusals fall and
   wrong answers do not rise. Files: `planner/sql_values.py`, `planner/sql_plan.py`, tests,
-  STATUS.
+  STATUS. Measured 2026-12-22 and rejected (STATUS), with a one-line prompt rule tried in
+  its place: the lookup gains 1 right answer and 4 wrong on KaggleDBQA dev (everyday words
+  are stored values: 'in' is a state code, 'the' a tag); the rule is within the noise of a
+  rerun and leaves the question it was for refused. Neither ships.
 - [ ] **10.3 P21 measured, not shipped.** A variant of the planner prompt that answers the
   nearest question the data does answer and states it, measured paired on both dev suites.
   The result goes to P21. Files: STATUS, PLAN (P21).

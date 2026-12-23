@@ -72,6 +72,28 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.2: a word the planner says the data lacks, stored as a value:
+  measured, rejected.** Two designs; neither meets the bar (refusals fall, wrong answers do
+  not rise), so the code is unchanged. Both patches are kept outside the repository.
+  - The planned design: when the planner declines, one bounded lookup per table for words of
+    the question stored as a whole value of a text column, then one more try with the column
+    named. Replayed on KaggleDBQA dev (recorded replies, so only the change differs) it made
+    44 / 14 / 27 (right / wrong / refused) into 45 / 18 / 22: one more right answer
+    (`USWildFires_001`) and four more wrong ones. Everyday words are stored values ('in' is a
+    state code, 'to' a commodity code, 'the' a tag, 'type' an artist), and one hit per
+    column kept 'the' where 'pop' was stored: `WhatCDHipHop_003` filtered on "what", "are"
+    and "the"; `Pesticide_012` and `_013` listed every sample's state with no sample id.
+    Spider dev unchanged.
+  - In its place, one prompt rule: a word of the question may be a value stored in a text
+    column; every value written is checked against the data. A prompt change alters every
+    request, so it was measured fresh, beside a fresh rerun of the unchanged code. That rerun
+    alone moved 8 KaggleDBQA dev cases from the recorded run (44 / 14 / 27 to 43 / 18 / 24).
+    With the rule: 44 / 18 / 23 against that rerun (only-one-side right 3 / 4, wrong 2 / 2,
+    p = 1), and Spider dev 326 / 54 / 20 against the recorded 326 / 56 / 18 (p = 1 /
+    0.625). The question it was for, "What are the top 20 pop albums?", was still refused,
+    and "the top 20 instrumental albums since 2000" was answered once by searching album
+    names for "instrumental" instead of the tag.
+
 - **2026-12-22 — PLAN 10.1: review fixes for Phase 9.** A code review of Phase 9 (high
   effort) reported five issues. Each was reproduced first; four were real, and each now has a
   test that fails on the old code and passes on the new:
