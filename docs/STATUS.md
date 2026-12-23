@@ -72,6 +72,36 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.2: the stand-in's joins (Sam approved them as its owner).**
+  - **The change.** The stand-in build (`scripts/kaggledbqa_warehouse.py`) skipped the
+    catalog draft's join discovery; it now runs it as the product's draft does. Across the
+    eight schemas the draft proposes three joins, and both systems now have them:
+    - StudentMathScore had none, and now has two: `FINREV_FED_17.state_code` →
+      `FINREV_FED_KEY_17.State_Code` and `FINREV_FED_KEY_17.State` →
+      `NDECoreExcel_Math_Grade8.state`.
+    - TheHistoryofBaseball goes from 4 to 5: `player_award.player_id` → `player.player_id`.
+  - **Where.** The two catalogs (`data/h2h/kaggledbqa/`, git-ignored; copies of the old
+    ones in `data/h2h/kaggledbqa-before-12.2/`). Genie's two spaces got the same join specs,
+    and nothing else in them changed.
+  - **KaggleDBQA dev on the warehouse**, leave-one-out, x3, P8 on: right 38 → 39, wrong
+    5 → 7, refused 22 → 19 (wrong added 2, p = 0.5; right gained 2, lost 1, p = 1). Only
+    the two schemas' 15 questions changed prompt; the rest replayed.
+    - The baseline, 38/5/22, is also the first dev run with P8 on.
+    - Both new wrong answers use a join that did not exist, and the gold looks weaker than
+      the answer. "How many Wisconsin school districts receive federal funding?": the gold
+      counts districts with "Wisconsin" in their name (3), ours counts Wisconsin's districts
+      with federal revenue (424). "The average NAEP math score in federally-funded states":
+      ours keeps the filter (281.9), the gold averages every state (282.1). Graded by exact
+      match, not rated; both were refused before.
+    - The answers gained: "Which federally-funded state performs worst on the NAEP math
+      exam?" (StudentMathScore) takes the new join. A baseball question's answer did not
+      change; its second reading now agrees, so it is no longer refused.
+    - The right answer lost (StudentMathScore k01, "when was the average score data last
+      collected?") is noise from the prompt change: `gpt-6-luna` twice replied that no year
+      column exists, though `year` is listed.
+  - **Files:** `docs/baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-{p8on,p122}-2026-12-23.json`.
+    The stand-in itself is re-run once, at the end of Phase 12 (12.7).
+
 - **2026-12-23 — PLAN 12.1: P8 on by default (Sam's decision).**
   - **The change.** On OpenAI's own API, `gpt-6-luna`'s second reading now comes from
     `gpt-6.1-terra`. Another model or endpoint keeps reading with its own model, which may

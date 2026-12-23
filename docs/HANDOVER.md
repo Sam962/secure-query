@@ -39,7 +39,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
   answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. On 2026-12-23
   Sam decided the parking-lot questions put to him (PLAN Phase 12): P8 is on by default
   (12.1), the stand-in gets the three joins the draft proposes, 11.3 is retried with 11.4's
-  check, and P21 is built and measured. Phase 12 is the open work, in order.
+  check, and P21 is built and measured. Phase 12 is the open work, in order. Since 12.2 the
+  stand-in's StudentMathScore and TheHistoryofBaseball catalogs and Genie spaces have the
+  three joins, so their older head-to-head numbers predate the joins.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the

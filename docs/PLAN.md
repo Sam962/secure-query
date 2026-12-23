@@ -647,12 +647,12 @@ answer lost with p < 0.05.
   one model). Measured in P8 and 11.4; nothing new to run. Files: `planner/llm.py`, tests,
   README, HANDOVER, STATUS. Done 2026-12-23 (STATUS): tested, and checked live through
   `ask()`.
-- [ ] **12.2 The stand-in's joins.** The stand-in build skipped the draft's join discovery,
+- [x] **12.2 The stand-in's joins.** The stand-in build skipped the draft's join discovery,
   so StudentMathScore has no join and three of its dev questions fail for lack of one. The
   three proposed joins go into the two catalogs and Genie's two spaces, and the build script
   runs the discovery as the product's draft does. Measure KaggleDBQA dev (leave-one-out,
   P8 on) before and after. Files: `scripts/kaggledbqa_warehouse.py`, the two catalogs,
-  STATUS.
+  STATUS. Done 2026-12-23 (STATUS): right 38 → 39, wrong 5 → 7 (p = 0.5), refused 22 → 19.
 - [ ] **12.3 A LIKE pattern or a number that no row has.** The no-stored-value check covers
   string equality only. `ILIKE '%Fairfax County%'` against 'FAIRFAX CO SCHS', or
   `yr_data = 2017` where 17 is stored, returns a confidently empty answer: 3 dev answers,
