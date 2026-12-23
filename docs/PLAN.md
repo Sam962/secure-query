@@ -970,6 +970,20 @@ checker reads every query before it runs, so some of them can be enforced.
   none gets the same prompt and the same checks as today. Check: tests on made-up cases; a replay
   of both dev suites and the stand-in with no verdict changed and no model call; a live check
   through the API on a made-up schema, up to 60 calls.
+- [ ] **19.2b Everyday business queries the checker refuses.** Found while building 19.2, on 59
+  correct queries I wrote over a made-up bike-share schema: 24 are refused. Among them are the
+  query the level rule asks for (the latest day per station, joined back), quantity times price,
+  rows joined first and totalled after, and this year against last. All 10 wrong-number queries
+  written beside them are refused, as they should be. One cause: the checker knows a few shapes
+  that repeat no rows and refuses the rest. Replace those with one way to work it out: a key
+  fixes its row, a group key its group, an equality each side by the other; a sum is right when
+  the row it adds fixes the whole joined row. Done before 19.2, whose level rule asks the same
+  question of the day. Set before the change:
+  - every wrong-number query stays refused, and the existing tests pass (one of them expects a
+    correct query to be refused; it changes, and is named here when done);
+  - a randomised test: on random small databases, no served query adds a row up twice;
+  - Spider dev, KaggleDBQA dev and the stand-in, replayed: no right answer lost, and wrong
+    answers added stay within Phase 12's bar (p >= 0.05 on each).
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
