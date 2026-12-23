@@ -72,6 +72,34 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 12.6: P21, the closest reading, stated; measured, not shipped (Sam left
+  it to judgment).**
+  - **The change.** When the data lacks a measure or a definition the question needs (a rate
+    with no denominator, a quality no column records), the reply may answer the closest
+    question the data does answer and name it in `reading`.
+    - New since 10.3: keep every filter the question names, and refuse if one cannot be
+      expressed. 10.3's new wrong answers had dropped filters.
+    - The reading goes with the answer ("The data answers a close question, not the one
+      asked: …") and into eval records.
+    - The code and its tests are in
+      `docs/baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-p126-2026-12-23.patch`.
+  - **KaggleDBQA dev on the warehouse** (fresh replies, P8 on, with 12.2, 12.3 and 12.5):
+    right 41 → 43 (5 / 3, p = 0.73), wrong 7 → 5 (0 more / 2 fewer, p = 0.5), refused
+    17 → 17.
+    - The model refused less (4 → 1), but the two readings disagreed more (13 → 15). When the
+      data lacks part of a question, the two models pick different close questions.
+    - 67 of 399 readings stated a reading; 6 answers carry one. Three are right, and three
+      are wrong by exact match that were wrong without P21 too. These now say what they
+      answer: "Which neighborhood has the highest crime rate?" → "Which neighborhood has
+      the most recorded crimes?"; "What type of musical album is the most popular?" →
+      "Which release type has the most total downloads?"
+  - **Not shipped.** Its rule asks that refusals fall on KaggleDBQA dev, and they did not.
+    Spider dev was not run: the rule had already failed, and in 10.3 Spider's questions
+    seldom asked for what the data lacks.
+  - **What it shows.** Stating the reading makes a defensible answer to a loose question
+    honest. With two different models reading, though, it does not turn refusals into
+    answers.
+
 - **2026-12-23 — PLAN 12.5: each certified answer's SQL shown, now with 11.4's check (11.3
   retried, Sam's decision).**
   - **The change.** The planner's catalog lists each certified answer's SQL, on one line,

@@ -673,12 +673,14 @@ answer lost with p < 0.05.
   suites (a prompt change). Files: `kernel/catalog.py`, tests, STATUS. Done 2026-12-23
   (STATUS): Spider dev right 635 → 648 (p = 0.024), wrong 86 → 77; KaggleDBQA dev
   39 / 6 / 20 → 41 / 7 / 17 (right / wrong / refused), within noise.
-- [ ] **12.6 P21 built: the closest reading, stated.** When the data lacks a word the
+- [x] **12.6 P21 built: the closest reading, stated.** When the data lacks a word the
   question uses, the planner answers the nearest question the data answers. It keeps every
   filter the question names, and the reply states the reading, which is shown with the
   answer. Both readings still have to agree. Ships only if refusals fall and wrong answers
   do not rise on KaggleDBQA dev. Files: planner prompt and reply, `api/service.py`, tests,
-  STATUS.
+  STATUS. Done 2026-12-23 (STATUS), **not shipped**: right 41 → 43, wrong 7 → 5, refused
+  17 → 17 (the model refused less, the two readings disagreed more). The code is kept as a
+  patch in `docs/baselines/`.
 - [ ] **12.7 One confirming run on the stand-in.** All 146 questions x3 with every change
   that shipped (P8 on), and Genie re-run on StudentMathScore and TheHistoryofBaseball with
   the joins. New answers rated by Claude, then gpt-5.1, merged; compared with Genie. Files:
