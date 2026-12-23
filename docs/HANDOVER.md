@@ -1,6 +1,6 @@
 # Handover — start here
 
-**Updated:** 2026-12-22. Read this file, then [PLAN.md](PLAN.md) (the task list), then
+**Updated:** 2026-12-23. Read this file, then [PLAN.md](PLAN.md) (the task list), then
 [STATUS.md](STATUS.md) (what is measured).
 
 ## What this project is
@@ -11,20 +11,85 @@ that runs. Model SQL never runs as written. Every answer or refusal writes a tra
 and returns a signed Evidence Bundle. The goal is to beat Databricks Genie on
 adjudicated wrong-rate (PLAN.md, Goal).
 
-## Where things stand (2026-12-22)
+## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 7 (Phase 7 by pull request #18, merged 2026-12-22). Phase 8 is on
-  `trusted-core`; no pull request is open. Sam opens and merges.
+- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 14
+  are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-9-14.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
   and 7 (as far as it goes without Sam, after his "go ahead take it as far as it can go")
-  are done (2026-12-22), and so is 8 (after his second "go ahead take it as far as it can
-  go"). No PLAN task is open that an agent can do alone.
+  are done (2026-12-22), and so are 8 (after his second "go ahead take it as far as it can
+  go") and 9 (after his "go ahead do your best": two causes of refusals that were not about
+  the question, fixed and replayed). Phase 10 (after his goal "beat Genie … review your work,
+  test it, be honest") fixed four review findings in Phase 9's code (10.1), rejected two
+  designs that did not beat the noise (10.2), and measured P21 on the dev suites and the
+  stand-in (10.3, 10.4). Phase 11 fixed four findings of a second review (11.1; no answer
+  changed in any replay). It also stopped refusing a table qualified with the catalog's own
+  tenant id, which Databricks drafts write in 79% of readings (11.2): 41–43% fewer model
+  calls on the warehouse, answers unchanged within noise. KaggleDBQA dev now also runs on the
+  warehouse (`scripts/kaggledbqa_warehouse_dev.py`), so Databricks behaviour can be tuned
+  without the stand-in. 11.3 showed the planner each certified answer's SQL, as Genie's space
+  gets it as example SQL. It won on dev (Spider dev right 659 → 673, p = 0.044) and lost on
+  the stand-in: real errors 17 → 23, as many as Genie's. Questions that name another value
+  took a certified question's answer ("Which country is Chinon-A3 in?" got Kaiga-4's). It is
+  not shipped. It showed that the gate never checked a certified route both readings take,
+  so 11.4 checks one: a reading that cannot route, shown the approved query, must reach the
+  same answer. That is shipped. On KaggleDBQA dev, wrong answers went 14 → 9 with no right
+  answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. On 2026-12-23
+  Sam decided the parking-lot questions put to him (PLAN Phase 12): P8 is on by default
+  (12.1), the stand-in gets the three joins the draft proposes, 11.3 is retried with 11.4's
+  check, and P21 is built and measured. Phase 12 is done:
+  - shipped: P8 on (12.1), the stand-in's three joins in both systems (12.2), a check for a
+    LIKE pattern or a number no row meets (12.3), and the certified SQL shown (12.5; Spider
+    dev right 635 → 648, p = 0.024);
+  - not shipped, kept as patches in `docs/baselines/`: re-planning a route that fails its
+    check (12.4) and P21 (12.6), which did not pass its rule.
+
+  The confirming run (12.7): 67 right, 52 refused, 5 real errors, against Genie's 90, 2 and
+  21 with the joins (p = 0.00086). Since 12.2 the StudentMathScore and TheHistoryofBaseball
+  catalogs and Genie spaces have the joins, so older numbers on those two schemas predate
+  them.
+
+  Phase 13 (agent, under Sam's goal) removed two kinds of disagreement that are not about
+  the question:
+  - the same query with other names (13.1);
+  - one answer showing the other's rows with more columns, where the wider is now served
+    (13.2).
+
+  Spider dev right 648 → 655, wrong 77 unchanged, KaggleDBQA dev unchanged. On the stand-in
+  (13.3, replayed): 69 right, 50 refused, 5 real errors, acceptable 91.
+
+  Phase 14 carried out Sam's second round of decisions (2026-12-23):
+  - 14.1: `gpt-6.1-terra` as the planner gained nothing on either dev suite against a fresh
+    run of the default, so the planner stays `gpt-6-luna`.
+  - 14.2: when the two readings disagree, both can be shown for the person to choose (P23,
+    off by default: `SECURE_QUERY_OFFER_READINGS`). The right answer is among those shown
+    in 23 of the stand-in's 28 disagreements.
+  - 14.3: open-source Vanna, with what each Genie space got and our first reading's model,
+    matches Genie within noise on the stand-in: 88 right, 21 real errors.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
-  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; how to read the ratings back: `docs/adjudication/README.md`):
+  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set and 14.3's Vanna answers as an eighth; how to read the ratings back: `docs/adjudication/README.md`):
+  - **The stand-in, three systems (14.3, 2026-12-23).** Vanna 2.0.2 (open source, its classic
+    API) got what each Genie space gets and our first reading's model, `gpt-6-luna`. It gives
+    88 right, 7 refused, 21 real errors (14.4%) and 118 acceptable answers: Genie's level
+    (90, 2, 21, 123), with every paired difference within noise. Against ours: real errors
+    3 only ours and 19 only Vanna's (p = 0.00086); acceptable answers 13 and 40
+    (p = 0.00027). Our lead is fewer real errors, not more answers.
+  - **The stand-in after Phase 13 (13.3, 2026-12-23, the shipped default, P8 on; 12.7's
+    replies replayed):** 69 right, 50 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%),
+    acceptable answers 91. Against Genie: real errors p = 0.00086, acceptable answers 8 only
+    ours and 40 only Genie's (p = 0.0000033).
+  - **The stand-in after Phase 12 (12.7, 2026-12-23, the shipped default, P8 on):** 67
+    right, 52 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%), acceptable answers 89.
+    Genie, re-run with the joins on the two schemas that got them, gives 90, 2, 21 and 123.
+    Paired real errors are 3 only ours and 19 only Genie's (p = 0.00086). Per answer given
+    it is 5.3% against 14.6%. Genie still gives more acceptable answers (42 only Genie's,
+    8 only ours, p = 0.0000012). Against 11.4 with P8 on (63 / 53 / 7 / 86), every change
+    is within noise.
   - All three were re-graded on 2026-12-22 (PLAN 6.1): the grader used to pass any rows as
     a LIMIT tie when the reference showed no number.
   - Stand-in head-to-head (KaggleDBQA test, 146 gradable questions, 2026-11-22; the
@@ -34,13 +99,25 @@ adjudicated wrong-rate (PLAN.md, Goal).
     refusing. Genie gives 121 acceptable answers to our 84.
   - The stand-in again with today's code and fresh model replies (PLAN 8.2, 2026-12-22):
     real errors 14 by default and 6 with P8 on, against Genie's 23 (paired p = 0.12 and
-    0.0009). Refused 46 and 60; acceptable answers 86 and 80 to Genie's 121.
+    0.0009). Refused 46 and 60; acceptable answers 86 and 80 to Genie's 121. Replayed with
+    Phase 9 (9.3): real errors 15 and 7 (p = 0.19 and 0.0025), refused 41 and 55, acceptable
+    answers 90 and 84; 5 more questions answered in each arm, one of them a real error by the
+    merge (the raters split). With P21's prompt (10.4, not shipped): 76 right, refused 29,
+    real errors 16 (Genie 23, p = 0.21), acceptable answers 101 to Genie's 121. With P21
+    and P8 both on: 74 right, refused 40, real errors 11 (p = 0.029), acceptable 95. With
+    Phase 11 (11.2, the shipped default): 66 right, refused 38, real errors 17 (p = 0.33),
+    acceptable 91; with P8 on, 63 right, refused 52, real errors 8 (p = 0.0041), acceptable
+    86. With the certified SQL shown (11.3, not shipped): 74 right, refused 26, real errors
+    23 (p = 1 against Genie), acceptable 97; with P8 on, 64, 53, 8 (p = 0.0059) and 85. With
+    11.4, the shipped default: 66 right, refused 39, real errors 16 (p = 0.23), acceptable
+    91; with P8 on, 63 right, refused 53, real errors 7 (p = 0.0015), acceptable 86.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap.
   - Spider test 400 (`gpt-6-luna`, re-run 2026-12-22, PLAN 7.3): 12 real errors (3.0%, 95%
     CI 1.7–5.2%), 77.8% right. With P8 on (`gpt-6.1-terra` as the second reader): 3 (0.75%,
-    0.3–2.2%), 75.0% right: one real error short of the 2% bar on 400 questions.
+    0.3–2.2%), 75.0% right: one real error short of the 2% bar on 400 questions. Phase 9
+    changes no answer there (9.3).
 - The bar in counts (PLAN Goal): 0 wrong in 200 questions, 1 in 300, 2 in 400. The
   stand-in's 146 questions cannot meet it even with no wrong answer.
 - **Phase 5 is done (2026-12-22).** A question now runs about 1.3 warehouse statements instead
@@ -55,9 +132,11 @@ adjudicated wrong-rate (PLAN.md, Goal).
   fixed and every recorded run re-graded (6.1); P19, a false disagreement when one reading
   shows an extra column, is fixed: one more right answer on Spider dev 400 ×3, no wrong
   answer added (6.2).
-- Both keys in `.env` were replaced on 2026-12-22 and work. A Databricks token works only in
-  the workspace that issued it; a token from another workspace answers HTTP 403 "Invalid
-  access token".
+- Both keys in `.env` were replaced on 2026-12-22 and work. The OpenAI account ran out of
+  credits once that day (HTTP 429 "You have no credits remaining"); Sam added more and the
+  runs waiting on it are done (STATUS 10.4). A Databricks token works only in the
+  workspace that issued it; a token from another workspace answers HTTP 403 "Invalid access
+  token".
 
 Open, all waiting for Sam:
 
@@ -66,12 +145,15 @@ Open, all waiting for Sam:
 2. A human adjudication pass. The wrong answers behind today's numbers are on the rating
    page (8.3): both head-to-heads, the 19 of the 6.1 re-grade, every wrong answer of the
    7.3 Spider test run (including those that reuse labels from 2026-11-12 and 11-13) and the
-   11 of 8.2. Not on it: the 60 right answers (`*-right60-packets.json`,
+   18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P8 (turn the different-model second reader on: its
-   confirming run on Spider test (7.3) and the stand-in run against Genie (8.2) both
-   recommend it), P5 (masking), P6 (conversation). P1, P4,
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P24 (which of two
+   answers with the same distinct rows to serve). P22 is done (14.3, Vanna) and P23 is
+   built, off by default (14.2). Decided on 2026-12-23: P8 is on (12.1; a run that
+   needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
+   and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
+   models pick different close questions. It is not shipped; the patch is kept. P1, P4,
    P9, P19 and P20 are done.
 4. The local branch `backup/trusted-core-before-rewrite` holds the history from before a
    personal detail was removed. Never push it; Sam deletes it when satisfied. Older
@@ -151,10 +233,17 @@ Layering: `api → engine/planner → kernel`. The kernel never imports the plan
 ## Model
 
 The default is OpenAI `gpt-6-luna` with reasoning off (`DEFAULT_MODEL` in `planner/llm.py`).
+Since 12.1 the gate's second reading on OpenAI's own API comes from `gpt-6.1-terra`
+(`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it. The two the other way
+round (`gpt-6.1-terra` planning, PLAN 14.1) gained nothing on either dev suite against a
+fresh run of the default, so the planner stays `gpt-6-luna` unless Sam decides otherwise.
+When the two readings disagree, `SECURE_QUERY_OFFER_READINGS=1` (off by default, PLAN 14.2)
+shows both for the person to choose. The answer they run names the refusal it was chosen
+from in its trace and Evidence Bundle.
 `gpt-4.1-mini`, the model behind the older numbers, is removed by OpenAI on 2027-01-14.
 Any model on an OpenAI-compatible endpoint runs; the client drops a parameter the model
 rejects. Measure a model before trusting it: [EVAL.md](EVAL.md), "Qualifying a new model".
-Live evals need `OPENAI_API_KEY` in `.env` (the key expired on 2026-12-22) and cost a few
+Live evals need `OPENAI_API_KEY` in `.env` (replaced on 2026-12-22) and cost a few
 dollars per Spider run.
 
 ## Production settings

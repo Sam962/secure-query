@@ -129,6 +129,82 @@ def test_ask_runs_the_consistency_gate_with_the_clients_own_second_reader(monkey
 
 
 @requires_chinook
+def test_a_wider_second_reading_is_served_and_named_in_the_evidence(monkeypatch) -> None:
+    """The second reading shows the same customers and their ids: its query is the answer."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    config = runtime_config()
+    first = MockLLMClient([json.dumps({"sql": "SELECT FirstName FROM Customer WHERE Country = 'Brazil'"})])
+    first._model = "first-model"
+    twin = MockLLMClient([json.dumps({"sql": "SELECT CustomerId, FirstName FROM Customer WHERE Country = 'Brazil'"})])
+    twin._model = "second-model"
+    first.check_twin = lambda: twin
+    out = ask("Who are the customers in Brazil?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+              config=config, catalog=config.catalog, client=first)
+    assert out.status == "ok" and "CustomerId" in out.sql and len(out.rows[0]) == 2
+    assert out.evidence["model_id"] == "second-model"
+
+
+def _disagreeing_client():
+    """Two readings of "How many in Brazil?" that count different things (PLAN 14.2)."""
+    import json
+
+    first = MockLLMClient([json.dumps({"sql": "SELECT COUNT(*) AS n FROM Customer WHERE Country = 'Brazil'"})])
+    first._model = "first-model"
+    twin = MockLLMClient([json.dumps({"sql": "SELECT COUNT(*) AS n FROM Invoice WHERE BillingCountry = 'Brazil'"})])
+    twin._model = "second-model"
+    first.check_twin = lambda: twin
+    return first
+
+
+@requires_chinook
+def test_disagreeing_readings_are_offered_and_the_pick_is_recorded(monkeypatch, tmp_path) -> None:
+    """With SECURE_QUERY_OFFER_READINGS on, a disagreement offers both readings; the one the person
+    runs is recorded as their choice of that model's query. Off, the refusal is as before."""
+    import json
+
+    from secure_query.api.service import ReviewForbidden, execute_reviewed
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
+    config = runtime_config()
+    alice = Principal(principal_id="alice", tenant_id="chinook")
+    question = "How many in Brazil?"
+    off = ask(question, principal=alice, config=config, catalog=config.catalog, client=_disagreeing_client())
+    assert off.clarify_code == "unstable_answer" and off.readings == []
+    assert not off.evidence["offered_readings"]
+
+    monkeypatch.setenv("SECURE_QUERY_OFFER_READINGS", "1")
+    out = ask(question, principal=alice, config=config, catalog=config.catalog, client=_disagreeing_client())
+    assert out.clarify_code == "unstable_answer" and out.refused
+    assert [r["model_id"] for r in out.readings] == ["first-model", "second-model"]
+    assert "Invoice" in out.readings[1]["sql"] and out.readings[0]["rows"] != out.readings[1]["rows"]
+    pick = out.readings[1]["review"]
+    assert pick["chosen_from"] == out.trace_id
+    # The refusal's trace and evidence name what it showed, by the sql_hash the gate's audit rows carry.
+    shown = [r["sql_hash"] for r in out.readings]
+    assert list(out.evidence["offered_readings"]) == shown
+    traces = {t["trace_id"]: t for t in map(json.loads, (tmp_path / "trace.jsonl").read_text().splitlines())}
+    assert traces[out.trace_id]["offered_readings"] == shown and traces[off.trace_id]["offered_readings"] == []
+    audited = {json.loads(line)["sql_hash"] for line in (tmp_path / "audit.jsonl").read_text().splitlines()}
+    assert len(set(shown)) == 2 and set(shown) <= audited
+
+    ran = execute_reviewed(question, principal=alice, config=config, catalog=config.catalog, **pick)
+    assert ran.status == "ok" and ran.rows == out.readings[1]["rows"] and "you chose" in ran.explanation
+    assert ran.evidence["chosen_from"] == out.trace_id and ran.evidence["model_id"] == "second-model"
+    trace = json.loads((tmp_path / "trace.jsonl").read_text().splitlines()[-1])
+    assert trace["chosen_from"] == out.trace_id and trace["model_id"] == "second-model"
+    with pytest.raises(ReviewForbidden):  # a pick cannot pass as an ordinary review
+        execute_reviewed(question, principal=alice, config=config, catalog=config.catalog,
+                         **{**pick, "chosen_from": None, "model_id": None})
+    with pytest.raises(ReviewForbidden):  # nor be credited to another refusal
+        execute_reviewed(question, principal=alice, config=config, catalog=config.catalog,
+                         **{**pick, "chosen_from": off.trace_id})
+
+
+@requires_chinook
 def test_the_answer_is_the_run_the_gate_checked(monkeypatch, tmp_path) -> None:
     """Readings that agree run their query once: that run is the answer and its audit row."""
     import json
@@ -176,3 +252,18 @@ def test_second_reader_can_be_another_model(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("SECURE_QUERY_CHECK_MODEL", "other-model")
     client = OpenAIClient(api_key="sk-test", provider="openai", model="any-model")
     assert client.check_twin()._model == "other-model" and client._model == "any-model"
+
+
+def test_default_model_is_checked_by_a_different_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader."""
+    pytest.importorskip("openai")
+    from secure_query.planner.llm import DEFAULT_CHECK_MODEL, DEFAULT_MODEL, OpenAIClient
+
+    monkeypatch.delenv("SECURE_QUERY_CHECK_MODEL", raising=False)
+    assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_CHECK_MODEL
+    other_endpoint = OpenAIClient(api_key="sk-test", provider="openai", base_url="http://localhost:9/v1")
+    assert other_endpoint.check_twin()._model == DEFAULT_MODEL  # it may not serve the paired model
+    local = OpenAIClient(api_key="sk-test", provider="ollama", model=DEFAULT_MODEL, base_url="http://localhost:9/v1")
+    assert local.check_twin()._model == DEFAULT_MODEL
+    monkeypatch.setenv("SECURE_QUERY_CHECK_MODEL", DEFAULT_MODEL)  # one model, read twice
+    assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_MODEL

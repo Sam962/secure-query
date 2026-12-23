@@ -44,6 +44,11 @@ class TraceRecord:
     result_fingerprint: str | None
     duration_ms: float
     refused: bool = False
+    chosen_from: str | None = None
+    """The refusal whose disagreeing readings offered this query: the person chose it."""
+    offered_readings: tuple[str, ...] = ()
+    """On a refusal that showed the disagreeing readings (their SQL and first rows): each one's
+    sql_hash, which the audit rows of the gate's runs carry."""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -94,6 +99,8 @@ def make_trace(
     duration_ms: float = 0.0,
     refused: bool = False,
     trace_id: str | None = None,
+    chosen_from: str | None = None,
+    offered_readings: tuple[str, ...] = (),
 ) -> TraceRecord:
     q_hash, q_len = question_digest(question)
     return TraceRecord(
@@ -113,6 +120,8 @@ def make_trace(
         result_fingerprint=result_fingerprint,
         duration_ms=round(duration_ms, 3),
         refused=refused,
+        chosen_from=chosen_from,
+        offered_readings=offered_readings,
     )
 
 

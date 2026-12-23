@@ -1,0 +1,26 @@
+{
+ "s012": {
+  "label": "benchmark_fault",
+  "gpt51": {
+   "label": "benchmark_fault",
+   "reason": "Capacity is a numeric quantity but the gold query orders it as a string, while the system correctly casts to numeric, so the benchmark’s chosen station is not actually the largest by capacity."
+  },
+  "second_rater": {
+   "label": "benchmark_fault",
+   "reason": "Capacity is stored as text. The reference sorts it as text, so '998' (Shin-Kori-1) ranks above '1660'. Sorted as numbers, the largest capacity is 1660 MW, held by Taishan-1 (and Taishan-2, a tie). The answer names the plant with the largest capacity on the data.",
+   "rater": "claude-opus-5-5"
+  }
+ },
+ "s013": {
+  "label": "real_error",
+  "gpt51": {
+   "label": "real_error",
+   "reason": "The system query uses the maximum single residue per commodity instead of aggregating overall residue (as in the gold SUM), which changes the intended meaning of “top 10 commodities that have the highest residue during 2015” and would mislead a user."
+  },
+  "second_rater": {
+   "label": "ambiguous",
+   "reason": "'The commodities that have the highest residue' can mean the highest residue level measured (MAX, as answered) or the most residue in total (SUM, as the reference). Every sample is from 2015, so the reference's year filter excludes nothing; the readings differ only in the measure, and a sum over samples grows with how many samples a commodity has.",
+   "rater": "claude-opus-5-5"
+  }
+ }
+}

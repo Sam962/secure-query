@@ -1,0 +1,6 @@
+{
+ "s030:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the month with the highest likelihood (i.e., probability) of being elected, which naturally refers to a proportion of inducted players among all players born in that month, whereas the gold query only finds the month with the largest raw count of inducted players; the system query correctly models a likelihood, so the mismatch is due to the benchmark’s gold SQL not matching the question."
+ }
+}

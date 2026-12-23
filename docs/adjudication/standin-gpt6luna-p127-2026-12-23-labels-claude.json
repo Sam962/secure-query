@@ -1,0 +1,6 @@
+{
+ "s030:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The gold counts inductees per birth month, which is not a likelihood; the answer computes, per birth month, the share of players on a Hall of Fame ballot who were inducted (April, 0.33), a defensible reading of 'likelihood to be elected' (the share among all players born that month is another)."
+ }
+}

@@ -35,6 +35,31 @@ def test_evidence_signs_and_verifies() -> None:
     assert not tampered.verify()
 
 
+def test_a_pick_is_signed_and_earlier_bundles_still_verify() -> None:
+    """chosen_from is signed when set (PLAN 14.2); a bundle signed before it existed still verifies."""
+    fields = dict(kind="ok", trace_id="t2", question="q", plan_hash="sql:1", policy_checks=SQL_PATH_CHECKS)
+    raw = build_evidence(**fields, chosen_from="t1")
+    as_bundle = {**raw, "policy_checks": tuple(raw["policy_checks"]), "gate_fingerprints": ()}
+    assert EvidenceBundle(**as_bundle).verify()
+    assert not EvidenceBundle(**{**as_bundle, "chosen_from": "t0"}).verify()
+    assert not EvidenceBundle(**{**as_bundle, "chosen_from": None}).verify()
+    earlier = {k: v for k, v in build_evidence(**fields).items() if k != "chosen_from"}
+    assert EvidenceBundle(**{**earlier, "policy_checks": SQL_PATH_CHECKS, "gate_fingerprints": ()}).verify()
+
+
+
+def test_offered_readings_are_signed_and_earlier_bundles_still_verify() -> None:
+    """A refusal that showed the disagreeing readings signs their sql hashes (PLAN 14.4); a bundle
+    signed before the field existed still verifies."""
+    fields = dict(kind="refuse", trace_id="t3", question="q", clarify_code="unstable_answer")
+    raw = build_evidence(**fields, offered_readings=("h1", "h2"))
+    as_bundle = {**raw, "policy_checks": tuple(raw["policy_checks"]), "gate_fingerprints": ()}
+    assert EvidenceBundle(**as_bundle).verify()
+    assert not EvidenceBundle(**{**as_bundle, "offered_readings": ("h1",)}).verify()
+    assert not EvidenceBundle(**{**as_bundle, "offered_readings": ()}).verify()
+    earlier = {k: v for k, v in build_evidence(**fields).items() if k not in ("chosen_from", "offered_readings")}
+    assert EvidenceBundle(**{**earlier, "policy_checks": tuple(earlier["policy_checks"]), "gate_fingerprints": ()}).verify()
+
 def test_ask_refuse_includes_evidence(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
     outcome = ask(

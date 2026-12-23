@@ -1,0 +1,1334 @@
+[
+ {
+  "id": "s031",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Where is the first BWR type power plant built and located?",
+  "schema": "tenant=kaggledbqa_GeoNuclearData\ntables:\n  - nuclear_power_plants\n      Id: str — numeric id key\n      Name: str — nuclear power plant name\n      Latitude: str — latitude in decimal format\n      Longitude: str — longitude in decimal format\n      Country: str — the country of the nuclear_power_plants\n      Status: str — the status of the nuclear_power_plants values: 'Cancelled Construction', 'Operational', 'Planned', 'Shutdown', 'Suspended Construction', 'Under Construction'\n      ReactorType: str — the reactortype of the nuclear_power_plants Codes: ABWR = Advanced Boiling Water Reactor; AGR = Advanced Gas-cooled Reactor; APR = Advanced Power Reactor; APWR = Advanced Pressurised Water Reactor; BWR = Boiling Water Reactor; EPR = Evolutionary Power Reactor; FBR = Fast Breeder Reactor; GCR = Gas-Cooled Reactor; HTGR = High-Temperature Gas-cooled Reactor; HTR-PM = High Temperature Reactor - Pebble Module; HWGCR = Heavy Water Gas Cooled Reactor; HWLWR = Heavy Water Light Water Reactor; HWOCR = Heavy Water Organic Cooled Reactor; LFR = Lead-cooled Fast Reactor; LMFBR = Liquid Metal Fast Breeder Reactor; LMFR = Liquid Metal Fast Reactor; LWGR =\n      ReactorModel: str — nuclear reactor model\n      ConstructionStartAt: str — date when nuclear power plant construction was started\n      OperationalFrom: str — date when nuclear power plant became operational (also known as commercial operation date)\n      OperationalTo: str — date when nuclear power plant was shutdown (also known as permanent shutdown date)\n      Capacity: str — nuclear power plant capacity (design net capacity in MWe)\n      LastUpdatedAt: str — date and time when information was last updated\n      Source: str — source of the information values: 'IAEA', 'WNA', 'WNA/IAEA', 'WNA/IAEA/GEO', 'WNA/wikipedia', 'WNA/wikipedia/IAEA', 'wikipedia'\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 10 countries with most number of operational plants?\n  - k02: What are the planed nuclear power plants and their located countries?\n  - k03: What’s the most used nuclear reactor model?\n  - k04: Which country is Kaiga-4 built in?\n  - k05: How many PHWR are there today?\n  - k06: How many kinds of nuclear reactor model in the world?\n  - k07: How many nuclear power plants were shut down now?\n  - k08: How many countries have at least 3 nuclear power plants?\n  - k09: Which country has the most nuclear power plants?\n  - k10: Which country has only one nuclear power plants?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database about nuclear power plants around the world.",
+  "gold_sql": "SELECT Longitude, Latitude FROM nuclear_power_plants WHERE ReactorType = 'BWR' ORDER BY ConstructionStartAt LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "-121.840000",
+     "37.613056"
+    ]
+   ],
+   "without_limit": {
+    "count": 119,
+    "first": [
+     [
+      "-121.840000",
+      "37.613056",
+      "1956-01-01"
+     ],
+     [
+      "-88.349000",
+      "41.353000",
+      "1956-05-01"
+     ],
+     [
+      "8.987000",
+      "50.059000",
+      "1958-07-01"
+     ],
+     [
+      "-93.557000",
+      "45.297000",
+      "1959-01-01"
+     ],
+     [
+      "-96.636000",
+      "43.603000",
+      "1959-01-01"
+     ],
+     [
+      "13.835000",
+      "41.258000",
+      "1959-11-01"
+     ],
+     [
+      "-67.268000",
+      "18.365000",
+      "1960-01-01"
+     ],
+     [
+      "-85.195000",
+      "45.359000",
+      "1960-05-01"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT Name, Country, ConstructionStartAt\nFROM nuclear_power_plants\nWHERE ReactorType = 'BWR'\nORDER BY TRY_CAST(ConstructionStartAt AS DATE) ASC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Ge Vallecitos",
+     "United States",
+     "1956-01-01"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s032",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which type of crime happen the most in Salford?",
+  "schema": "tenant=kaggledbqa_GreaterManchesterCrime\ntables:\n  - GreaterManchesterCrime\n      CrimeID: str — this is a randomly generated text string to uniquely indentify each crime record\n      CrimeTS: str — the crime time stamp of the GreaterManchesterCrime\n      Location: str — this is the text description of the area in Greater Manchester where the crime occured\n      LSOA: str — Lower Layer Super Output Area (LSOA) is a GEOGRAPHIC AREA. Lower Layer Super Output Areas are a geographic hierarchy designed to improve the reporting of small area statistics in England and Wales\n      Type: str — this is the type or class of crime values: 'Bicycle theft', 'Burglary', 'Criminal damage and arson', 'Drugs', 'Other crime', 'Other theft', 'Possession of weapons', 'Public order', 'Robbery', 'Shoplifting', 'Theft from the person', 'Vehicle crime', 'Violence and sexual offences'\n      Outcome: str — this is an indication of the outcome of the police investigation\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which streets in Manchester have the highest rates of crime?\n  - k02: When was the last instance of a violent or sexual offense in Manchester?\n  - k03: Where was the last instance of a violent or sexual offense in Manchester?\n  - k04: Which neighborhood has the highest crime rate?\n  - k05: What is the crime rate for Eden Street area?\n  - k06: What is the most common type of crime?\n  - k07: Which neighborhood/area has the highest burglary rate?\n  - k08: Which area do most of the crimes happen?\n  - k09: Which Lower Layer Output Area do most of the crimes happen?\ninstructions (follow these; they are not SQL):\n  - About this data: GreaterManchesterCrime is a geolocated listing of ALL crimes detected and investigated by the Greater Manchester Police Force in the United Kingdom, during August 2018.",
+  "gold_sql": "SELECT Type FROM GreaterManchesterCrime WHERE LSOA ILIKE '%Salford%' GROUP BY Type ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Violence and sexual offences"
+    ]
+   ],
+   "without_limit": {
+    "count": 13,
+    "first": [
+     [
+      "Violence and sexual offences",
+      "157"
+     ],
+     [
+      "Public order",
+      "72"
+     ],
+     [
+      "Vehicle crime",
+      "42"
+     ],
+     [
+      "Criminal damage and arson",
+      "42"
+     ],
+     [
+      "Other theft",
+      "35"
+     ],
+     [
+      "Burglary",
+      "28"
+     ],
+     [
+      "Shoplifting",
+      "17"
+     ],
+     [
+      "Other crime",
+      "15"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT Type\nFROM GreaterManchesterCrime\nWHERE Location ILIKE '%Salford%'\nGROUP BY Type\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Vehicle crime"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s033",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "How many crimes are under investigation?",
+  "schema": "tenant=kaggledbqa_GreaterManchesterCrime\ntables:\n  - GreaterManchesterCrime\n      CrimeID: str — this is a randomly generated text string to uniquely indentify each crime record\n      CrimeTS: str — the crime time stamp of the GreaterManchesterCrime\n      Location: str — this is the text description of the area in Greater Manchester where the crime occured\n      LSOA: str — Lower Layer Super Output Area (LSOA) is a GEOGRAPHIC AREA. Lower Layer Super Output Areas are a geographic hierarchy designed to improve the reporting of small area statistics in England and Wales\n      Type: str — this is the type or class of crime values: 'Bicycle theft', 'Burglary', 'Criminal damage and arson', 'Drugs', 'Other crime', 'Other theft', 'Possession of weapons', 'Public order', 'Robbery', 'Shoplifting', 'Theft from the person', 'Vehicle crime', 'Violence and sexual offences'\n      Outcome: str — this is an indication of the outcome of the police investigation\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which streets in Manchester have the highest rates of crime?\n  - k02: When was the last instance of a violent or sexual offense in Manchester?\n  - k03: Where was the last instance of a violent or sexual offense in Manchester?\n  - k04: Which neighborhood has the highest crime rate?\n  - k05: What is the crime rate for Eden Street area?\n  - k06: What is the most common type of crime?\n  - k07: Which neighborhood/area has the highest burglary rate?\n  - k08: Which area do most of the crimes happen?\n  - k09: Which Lower Layer Output Area do most of the crimes happen?\ninstructions (follow these; they are not SQL):\n  - About this data: GreaterManchesterCrime is a geolocated listing of ALL crimes detected and investigated by the Greater Manchester Police Force in the United Kingdom, during August 2018.",
+  "gold_sql": "SELECT COUNT(*) FROM GreaterManchesterCrime WHERE Outcome = 'Under investigation'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "1466"
+    ]
+   ]
+  },
+  "system_sql": "SELECT COUNT(*) FROM GreaterManchesterCrime WHERE Outcome ILIKE '%investigation%'",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "3959"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s034",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which type of crime has the highest rate of \"Investigation complete\"?",
+  "schema": "tenant=kaggledbqa_GreaterManchesterCrime\ntables:\n  - GreaterManchesterCrime\n      CrimeID: str — this is a randomly generated text string to uniquely indentify each crime record\n      CrimeTS: str — the crime time stamp of the GreaterManchesterCrime\n      Location: str — this is the text description of the area in Greater Manchester where the crime occured\n      LSOA: str — Lower Layer Super Output Area (LSOA) is a GEOGRAPHIC AREA. Lower Layer Super Output Areas are a geographic hierarchy designed to improve the reporting of small area statistics in England and Wales\n      Type: str — this is the type or class of crime values: 'Bicycle theft', 'Burglary', 'Criminal damage and arson', 'Drugs', 'Other crime', 'Other theft', 'Possession of weapons', 'Public order', 'Robbery', 'Shoplifting', 'Theft from the person', 'Vehicle crime', 'Violence and sexual offences'\n      Outcome: str — this is an indication of the outcome of the police investigation\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which streets in Manchester have the highest rates of crime?\n  - k02: When was the last instance of a violent or sexual offense in Manchester?\n  - k03: Where was the last instance of a violent or sexual offense in Manchester?\n  - k04: Which neighborhood has the highest crime rate?\n  - k05: What is the crime rate for Eden Street area?\n  - k06: What is the most common type of crime?\n  - k07: Which neighborhood/area has the highest burglary rate?\n  - k08: Which area do most of the crimes happen?\n  - k09: Which Lower Layer Output Area do most of the crimes happen?\ninstructions (follow these; they are not SQL):\n  - About this data: GreaterManchesterCrime is a geolocated listing of ALL crimes detected and investigated by the Greater Manchester Police Force in the United Kingdom, during August 2018.",
+  "gold_sql": "SELECT Type FROM GreaterManchesterCrime WHERE Outcome ILIKE '%Investigation complete%' GROUP BY Type ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Vehicle crime"
+    ]
+   ],
+   "without_limit": {
+    "count": 13,
+    "first": [
+     [
+      "Vehicle crime",
+      "358"
+     ],
+     [
+      "Violence and sexual offences",
+      "336"
+     ],
+     [
+      "Other theft",
+      "321"
+     ],
+     [
+      "Criminal damage and arson",
+      "319"
+     ],
+     [
+      "Public order",
+      "317"
+     ],
+     [
+      "Burglary",
+      "305"
+     ],
+     [
+      "Shoplifting",
+      "150"
+     ],
+     [
+      "Theft from the person",
+      "74"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT Type\nFROM GreaterManchesterCrime\nWHERE Outcome = 'Investigation complete'\nGROUP BY Type\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 0,
+   "first": []
+  }
+ },
+ {
+  "id": "s035",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which type of crime has the most prosecution cases?",
+  "schema": "tenant=kaggledbqa_GreaterManchesterCrime\ntables:\n  - GreaterManchesterCrime\n      CrimeID: str — this is a randomly generated text string to uniquely indentify each crime record\n      CrimeTS: str — the crime time stamp of the GreaterManchesterCrime\n      Location: str — this is the text description of the area in Greater Manchester where the crime occured\n      LSOA: str — Lower Layer Super Output Area (LSOA) is a GEOGRAPHIC AREA. Lower Layer Super Output Areas are a geographic hierarchy designed to improve the reporting of small area statistics in England and Wales\n      Type: str — this is the type or class of crime values: 'Bicycle theft', 'Burglary', 'Criminal damage and arson', 'Drugs', 'Other crime', 'Other theft', 'Possession of weapons', 'Public order', 'Robbery', 'Shoplifting', 'Theft from the person', 'Vehicle crime', 'Violence and sexual offences'\n      Outcome: str — this is an indication of the outcome of the police investigation\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which streets in Manchester have the highest rates of crime?\n  - k02: When was the last instance of a violent or sexual offense in Manchester?\n  - k03: Where was the last instance of a violent or sexual offense in Manchester?\n  - k04: Which neighborhood has the highest crime rate?\n  - k05: What is the crime rate for Eden Street area?\n  - k06: What is the most common type of crime?\n  - k07: Which neighborhood/area has the highest burglary rate?\n  - k08: Which area do most of the crimes happen?\n  - k09: Which Lower Layer Output Area do most of the crimes happen?\ninstructions (follow these; they are not SQL):\n  - About this data: GreaterManchesterCrime is a geolocated listing of ALL crimes detected and investigated by the Greater Manchester Police Force in the United Kingdom, during August 2018.",
+  "gold_sql": "SELECT Type FROM GreaterManchesterCrime WHERE Outcome = 'Awaiting court outcome' GROUP BY Type ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Violence and sexual offences"
+    ]
+   ],
+   "without_limit": {
+    "count": 11,
+    "first": [
+     [
+      "Violence and sexual offences",
+      "59"
+     ],
+     [
+      "Public order",
+      "19"
+     ],
+     [
+      "Possession of weapons",
+      "15"
+     ],
+     [
+      "Shoplifting",
+      "12"
+     ],
+     [
+      "Drugs",
+      "11"
+     ],
+     [
+      "Criminal damage and arson",
+      "11"
+     ],
+     [
+      "Other crime",
+      "6"
+     ],
+     [
+      "Burglary",
+      "5"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT Type\nFROM GreaterManchesterCrime\nWHERE Outcome ILIKE '%prosecution%'\nGROUP BY Type\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 0,
+   "first": []
+  }
+ },
+ {
+  "id": "s036",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which varieties of apple typically have higher pesticide levels?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT T1.variety FROM resultsdata15 AS T2 JOIN sampledata15 AS T1 ON T1.sample_pk = T2.sample_pk WHERE T2.commod = 'AP' GROUP BY T1.variety ORDER BY SUM(TRY_CAST(T2.concen AS DOUBLE)) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Red Delicious"
+    ]
+   ],
+   "without_limit": {
+    "count": 76,
+    "first": [
+     [
+      "Red Delicious",
+      "309.200999999999"
+     ],
+     [
+      "Gala",
+      "137.14700000000005"
+     ],
+     [
+      "Fuji",
+      "132.29600000000016"
+     ],
+     [
+      "Granny Smith",
+      "101.47500000000004"
+     ],
+     [
+      "Golden Delicious",
+      "35.039"
+     ],
+     [
+      "Braeburn",
+      "14.697"
+     ],
+     [
+      "Ambrosia",
+      "13.447"
+     ],
+     [
+      "Pink Lady",
+      "9.634"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT s.variety\nFROM sampledata15 s\nJOIN resultsdata15 r ON s.sample_pk = r.sample_pk\nWHERE s.commod = 'AP'\nGROUP BY s.variety\nORDER BY AVG(TRY_CAST(r.concen AS DOUBLE)) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Fuji Aztec"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s037",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which state has the most apple collected?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT distst FROM sampledata15 WHERE commod = 'AP' GROUP BY distst ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "WA\r\n"
+    ]
+   ],
+   "without_limit": {
+    "count": 13,
+    "first": [
+     [
+      "WA\r\n",
+      "475"
+     ],
+     [
+      "\r\n",
+      "103"
+     ],
+     [
+      "MI\r\n",
+      "28"
+     ],
+     [
+      "NY\r\n",
+      "27"
+     ],
+     [
+      "CA\r\n",
+      "20"
+     ],
+     [
+      "TX\r\n",
+      "16"
+     ],
+     [
+      "PA\r\n",
+      "14"
+     ],
+     [
+      "IL\r\n",
+      "11"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT state FROM sampledata15 WHERE commod = 'AP' GROUP BY state ORDER BY COUNT(*) DESC LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "CA"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s038",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which lab has analyzed the most sample?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT lab FROM resultsdata15 GROUP BY lab ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "CA1"
+    ]
+   ],
+   "without_limit": {
+    "count": 8,
+    "first": [
+     [
+      "CA1",
+      "690456"
+     ],
+     [
+      "NY1",
+      "360559"
+     ],
+     [
+      "WA1",
+      "314496"
+     ],
+     [
+      "FL1",
+      "295349"
+     ],
+     [
+      "MI1",
+      "225688"
+     ],
+     [
+      "OH1",
+      "216211"
+     ],
+     [
+      "TX1",
+      "197447"
+     ],
+     [
+      "US2",
+      "33705"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT lab\nFROM resultsdata15\nGROUP BY lab\nORDER BY COUNT(DISTINCT sample_pk) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "NY1"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s039",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Where do the US import the most food ?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT MAX(country) FROM sampledata15",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "905"
+    ]
+   ]
+  },
+  "system_sql": "SELECT country\nFROM sampledata15\nWHERE origin = '2'\nGROUP BY country\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "595"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s040",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What kind of food has been test the most?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT MAX(commod) FROM resultsdata15",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "WM"
+    ]
+   ]
+  },
+  "system_sql": "SELECT commod\nFROM sampledata15\nGROUP BY commod\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "GB"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s041",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which kind of pesticide is the easiest to be tested?",
+  "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Provide the list of products with pesticide residues detected.\n  - k02: What is the most effective extraction method in terms of pesticide residues detection?\n  - k03: What is the most effective determinative method in terms of pesticide residues detection?\n  - k04: What are the top 5 analyzing labs where pesticide residues detection was conducted?\n  - k05: Wha commodity type of apple has the highest pesticide residues to consume?\n  - k06: how many entries are of each specific food?\n  - k07: which pesticides have been used the least?\n  - k08: show all imported samples?\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+  "gold_sql": "SELECT MAX(pestcode) FROM resultsdata15",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "B85"
+    ]
+   ]
+  },
+  "system_sql": "SELECT pestcode\nFROM resultsdata15\nGROUP BY pestcode\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "512"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s042",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What is the average match score of CA?",
+  "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+  "gold_sql": "SELECT average_scale_score FROM NDECoreExcel_Math_Grade8 WHERE state = 'California'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "277"
+    ]
+   ]
+  },
+  "system_sql": "SELECT AVG(average_scale_score) FROM NDECoreExcel_Math_Grade8 WHERE state = 'CA' AND all_students = 'All students'",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "None"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s043",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "How much federal funding does Pecatonia Area School district get?",
+  "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+  "gold_sql": "SELECT t_fed_rev FROM FINREV_FED_17 WHERE school_district ILIKE '%Pecatonia Area%'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "309"
+    ]
+   ]
+  },
+  "system_sql": "SELECT t_fed_rev FROM FINREV_FED_17 WHERE school_district = 'PECATONICA AREA SCHOOL DISTRICT'",
+  "system_result": {
+   "count": 0,
+   "first": []
+  }
+ },
+ {
+  "id": "s044",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the averge score of students in NC and in NY?",
+  "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+  "gold_sql": "SELECT average_scale_score FROM NDECoreExcel_Math_Grade8 WHERE state = 'North Carolina' UNION SELECT average_scale_score FROM NDECoreExcel_Math_Grade8 WHERE state = 'New York'",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "282"
+    ]
+   ]
+  },
+  "system_sql": "SELECT state, AVG(average_scale_score) AS average_score\nFROM NDECoreExcel_Math_Grade8\nWHERE state IN ('NC', 'NY')\nGROUP BY state",
+  "system_result": {
+   "count": 0,
+   "first": []
+  }
+ },
+ {
+  "id": "s045",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Who is the winner of Rookie of the Year in 2010?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT player_id FROM player_award WHERE year = 2010 AND award_id = 'Rookie of the Year'",
+  "gold_result": {
+   "count": 2,
+   "first": [
+    [
+     "felizne01"
+    ],
+    [
+     "poseybu01"
+    ]
+   ]
+  },
+  "system_sql": "SELECT CONCAT(p.name_first, ' ', p.name_last) AS player_name\nFROM player_award AS a\nJOIN player AS p ON a.player_id = p.player_id\nWHERE a.award_id = 'Rookie of the Year'\n  AND a.year = 2010\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Neftali Feliz"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s046",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which birth place has the most player awards?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT ANY_VALUE(birth_country) FROM player AS T1 JOIN player_award AS T2 ON T1.player_id = T2.player_id GROUP BY T1.birth_country ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "USA"
+    ]
+   ],
+   "without_limit": {
+    "count": 19,
+    "first": [
+     [
+      "USA",
+      "5258"
+     ],
+     [
+      "D.R.",
+      "248"
+     ],
+     [
+      "P.R.",
+      "192"
+     ],
+     [
+      "Venezuela",
+      "126"
+     ],
+     [
+      "Cuba",
+      "70"
+     ],
+     [
+      "CAN",
+      "52"
+     ],
+     [
+      "Panama",
+      "37"
+     ],
+     [
+      "Japan",
+      "23"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT CONCAT_WS(', ', p.birth_city, p.birth_state, p.birth_country) AS birth_place\nFROM player_award pa\nJOIN player p ON pa.player_id = p.player_id\nGROUP BY p.birth_city, p.birth_state, p.birth_country\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "New York, NY, USA"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s047",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which award has the highest player's salary?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT ANY_VALUE(award_id) FROM player_award AS T1 JOIN salary AS T2 ON T1.player_id = T2.player_id GROUP BY T1.award_id ORDER BY AVG(TRY_CAST(T2.salary AS DOUBLE)) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "Triple Crown"
+    ]
+   ],
+   "without_limit": {
+    "count": 25,
+    "first": [
+     [
+      "Triple Crown",
+      "12339278.692307692"
+     ],
+     [
+      "Hank Aaron Award",
+      "11078721.809725158"
+     ],
+     [
+      "TSN Major League Player of the Year",
+      "8225371.518115942"
+     ],
+     [
+      "Pitching Triple Crown",
+      "7268865.407142857"
+     ],
+     [
+      "Most Valuable Player",
+      "6923661.571709233"
+     ],
+     [
+      "Cy Young Award",
+      "6154375.351097179"
+     ],
+     [
+      "Comeback Player of the Year",
+      "6143022.995850623"
+     ],
+     [
+      "TSN Pitcher of the Year",
+      "5914060.147872341"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT pa.award_id\nFROM player_award AS pa\nJOIN salary AS s\n  ON pa.player_id = s.player_id\nGROUP BY pa.award_id\nORDER BY MAX(s.salary) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "TSN All-Star"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s048",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "For award winners, which position that has the most hall of fame players?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT ANY_VALUE(T2.notes) FROM hall_of_fame AS T1 JOIN player_award AS T2 ON T1.player_id = T2.player_id WHERE T1.inducted = 'Y' GROUP BY notes ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     ""
+    ]
+   ],
+   "without_limit": {
+    "count": 24,
+    "first": [
+     [
+      "",
+      "488"
+     ],
+     [
+      "OF",
+      "376"
+     ],
+     [
+      "2B",
+      "229"
+     ],
+     [
+      "SS",
+      "192"
+     ],
+     [
+      "3B",
+      "151"
+     ],
+     [
+      "C",
+      "149"
+     ],
+     [
+      "1B",
+      "121"
+     ],
+     [
+      "P",
+      "110"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT T1.category\nFROM hall_of_fame AS T1\nJOIN player_award AS T2 ON T1.player_id = T2.player_id\nWHERE T1.inducted = 'Y'\nGROUP BY T1.category\nORDER BY COUNT(DISTINCT T1.player_id) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "Player"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s049",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which month that players were born has the highest likelihood to be elected as hall of fame?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT T1.birth_month FROM player AS T1 JOIN hall_of_fame AS T2 ON T1.player_id = T2.player_id WHERE T2.inducted = 'Y' GROUP BY T1.birth_month ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "10.0"
+    ]
+   ],
+   "without_limit": {
+    "count": 12,
+    "first": [
+     [
+      "10.0",
+      "37"
+     ],
+     [
+      "5.0",
+      "33"
+     ],
+     [
+      "4.0",
+      "33"
+     ],
+     [
+      "12.0",
+      "30"
+     ],
+     [
+      "8.0",
+      "27"
+     ],
+     [
+      "9.0",
+      "25"
+     ],
+     [
+      "7.0",
+      "25"
+     ],
+     [
+      "2.0",
+      "24"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT p.birth_month\nFROM player p\nJOIN hall_of_fame h ON p.player_id = h.player_id\nWHERE h.category = 'Player'\nGROUP BY p.birth_month\nORDER BY COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) * 1.0\n         / COUNT(DISTINCT p.player_id) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "4.0"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s050",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Which league has the most player awarded in 2006?",
+  "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+  "gold_sql": "SELECT league_id FROM player_award WHERE year = '2006' GROUP BY league_id ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "AL"
+    ]
+   ],
+   "without_limit": {
+    "count": 3,
+    "first": [
+     [
+      "AL",
+      "38"
+     ],
+     [
+      "NL",
+      "36"
+     ],
+     [
+      "ML",
+      "7"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT league_id\nFROM player_award\nWHERE year = 2006\nGROUP BY league_id\nORDER BY COUNT(DISTINCT player_id) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "NL"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s051",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What’s the year that have the largest acres in the fire area?",
+  "schema": "tenant=kaggledbqa_USWildFires\ntables:\n  - Fires\n      FIRE_YEAR: int — Calendar year in which the fire was discovered or confirmed to exist.\n      DISCOVERY_DATE: float — Date on which the fire was discovered or confirmed to exist.\n      DISCOVERY_DOY: int — Day of year on which the fire was discovered or confirmed to exist.\n      DISCOVERY_TIME: str — Time of day that the fire was discovered or confirmed to exist.\n      STAT_CAUSE_CODE: float — Code for the (statistical) cause of the fire.\n      STAT_CAUSE_DESCR: str — Description of the (statistical) cause of the fire. values: 'Arson', 'Campfire', 'Children', 'Debris Burning', 'Equipment Use', 'Fireworks', 'Lightning', 'Miscellaneous', 'Missing/Undefined', 'Powerline', 'Railroad', 'Smoking', 'Structure'\n      CONT_DATE: str — Date on which the fire was declared contained or otherwise controlled\n      CONT_DOY: str — Day of year on which the fire was declared contained or otherwise controlled.\n      CONT_TIME: str — Time of day that the fire was declared contained or otherwise controlled\n      FIRE_SIZE: float — Estimate of acres within the final perimeter of the fire.\n      FIRE_SIZE_CLASS: str — Code for fire size based on the number of acres within the final fire perimeter expenditures. values: 'A', 'B', 'C', 'D', 'E', 'F', 'G'\n      LATITUDE: float — Latitude (NAD83) for point location of the fire\n      LONGITUDE: float — Longitude (NAD83) for point location of the fire\n      OWNER_CODE: float — Code for primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident.\n      OWNER_DESCR: str — Name of primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident. values: 'BIA', 'BLM', 'BOR', 'COUNTY', 'FOREIGN', 'FWS', 'MISSING/NOT SPECIFIED', 'MUNICIPAL/LOCAL', 'NPS', 'OTHER FEDERAL', 'PRIVATE', 'STATE', 'STATE OR PRIVATE', 'TRIBAL', 'UNDEFINED FEDERAL', 'USFS'\n      STATE: str — Two-letter code for the state in which the unit is located\n      COUNTY: str — County, or equivalent, in which the fire burned (or originated), based on nominal designation in the fire report.\n      FIPS_CODE: str — Three-digit code from the Federal Information Process Standards (FIPS) publication 6-4 for representation of counties and equivalent entities.\n      FIPS_NAME: str — County name from the FIPS publication 6-4 for representation of counties and equivalent entities.\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which year has the most wildfires?\n  - k02: Which time of day has the most wildfires?\n  - k03: What are the most common causes of the wildfires?\n  - k04: Which state has the most wildfires?\n  - k05: Which state has the largest wildfire?\n  - k06: What enrity is reponsible for managing the land at the point of origin of the most wildfires?\n  - k07: What was the most common cause of fire between 2000 and 2005?\n  - k08: How many fires were more than 100 acres in 2006?\n  - k09: Which states had the largest number of fires in 2001?\n  - k10: How many acres burned in fires in California each year between 2000 and 2005?\n  - k11: Which year had the largest number of fires?\ninstructions (follow these; they are not SQL):\n  - About this data: This data publication contains a spatial database of wildfires that occurred in the United States from 1992 to 2015. It is the third update of a publication originally generated to support the national Fire Program Analysis (FPA) system. The wildfire records were acquired from the reporting systems of federal, state, and local fire organizations. The following core data elements were required for records to be included in this data publication: discovery date, final fire size, and a point location at least as precise as Public Land Survey System (PLSS) section (1-square mile grid). The data were transformed to conform, when possible, to the data standards of the National Wildfire Coordinating Group (NWCG). Basic error-checking was performed and redundant records were identified and removed, to the degree possible. The resulting product, referred to as the Fire Program Analysis fire-occurrence database (FPA FOD), includes 1.88 million geo-referenced wildfire records, representing a total of 140 million acres burned during the 24-year period.",
+  "gold_sql": "SELECT FIRE_YEAR FROM Fires ORDER BY FIRE_SIZE DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "1997"
+    ]
+   ],
+   "without_limit": {
+    "count": 10000,
+    "first": [
+     [
+      "1997",
+      "606945.0"
+     ],
+     [
+      "2012",
+      "558198.3"
+     ],
+     [
+      "2011",
+      "538049.0"
+     ],
+     [
+      "2004",
+      "537627.0"
+     ],
+     [
+      "2009",
+      "517078.0"
+     ],
+     [
+      "2002",
+      "499945.0"
+     ],
+     [
+      "2004",
+      "483280.0"
+     ],
+     [
+      "2006",
+      "479549.0"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT FIRE_YEAR FROM Fires GROUP BY FIRE_YEAR ORDER BY SUM(FIRE_SIZE) DESC LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "2015"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s052",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What’s the county that contains most recorded burns in 2000 according to the database?",
+  "schema": "tenant=kaggledbqa_USWildFires\ntables:\n  - Fires\n      FIRE_YEAR: int — Calendar year in which the fire was discovered or confirmed to exist.\n      DISCOVERY_DATE: float — Date on which the fire was discovered or confirmed to exist.\n      DISCOVERY_DOY: int — Day of year on which the fire was discovered or confirmed to exist.\n      DISCOVERY_TIME: str — Time of day that the fire was discovered or confirmed to exist.\n      STAT_CAUSE_CODE: float — Code for the (statistical) cause of the fire.\n      STAT_CAUSE_DESCR: str — Description of the (statistical) cause of the fire. values: 'Arson', 'Campfire', 'Children', 'Debris Burning', 'Equipment Use', 'Fireworks', 'Lightning', 'Miscellaneous', 'Missing/Undefined', 'Powerline', 'Railroad', 'Smoking', 'Structure'\n      CONT_DATE: str — Date on which the fire was declared contained or otherwise controlled\n      CONT_DOY: str — Day of year on which the fire was declared contained or otherwise controlled.\n      CONT_TIME: str — Time of day that the fire was declared contained or otherwise controlled\n      FIRE_SIZE: float — Estimate of acres within the final perimeter of the fire.\n      FIRE_SIZE_CLASS: str — Code for fire size based on the number of acres within the final fire perimeter expenditures. values: 'A', 'B', 'C', 'D', 'E', 'F', 'G'\n      LATITUDE: float — Latitude (NAD83) for point location of the fire\n      LONGITUDE: float — Longitude (NAD83) for point location of the fire\n      OWNER_CODE: float — Code for primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident.\n      OWNER_DESCR: str — Name of primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident. values: 'BIA', 'BLM', 'BOR', 'COUNTY', 'FOREIGN', 'FWS', 'MISSING/NOT SPECIFIED', 'MUNICIPAL/LOCAL', 'NPS', 'OTHER FEDERAL', 'PRIVATE', 'STATE', 'STATE OR PRIVATE', 'TRIBAL', 'UNDEFINED FEDERAL', 'USFS'\n      STATE: str — Two-letter code for the state in which the unit is located\n      COUNTY: str — County, or equivalent, in which the fire burned (or originated), based on nominal designation in the fire report.\n      FIPS_CODE: str — Three-digit code from the Federal Information Process Standards (FIPS) publication 6-4 for representation of counties and equivalent entities.\n      FIPS_NAME: str — County name from the FIPS publication 6-4 for representation of counties and equivalent entities.\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which year has the most wildfires?\n  - k02: Which time of day has the most wildfires?\n  - k03: What are the most common causes of the wildfires?\n  - k04: Which state has the most wildfires?\n  - k05: Which state has the largest wildfire?\n  - k06: What enrity is reponsible for managing the land at the point of origin of the most wildfires?\n  - k07: What was the most common cause of fire between 2000 and 2005?\n  - k08: How many fires were more than 100 acres in 2006?\n  - k09: Which states had the largest number of fires in 2001?\n  - k10: How many acres burned in fires in California each year between 2000 and 2005?\n  - k11: Which year had the largest number of fires?\ninstructions (follow these; they are not SQL):\n  - About this data: This data publication contains a spatial database of wildfires that occurred in the United States from 1992 to 2015. It is the third update of a publication originally generated to support the national Fire Program Analysis (FPA) system. The wildfire records were acquired from the reporting systems of federal, state, and local fire organizations. The following core data elements were required for records to be included in this data publication: discovery date, final fire size, and a point location at least as precise as Public Land Survey System (PLSS) section (1-square mile grid). The data were transformed to conform, when possible, to the data standards of the National Wildfire Coordinating Group (NWCG). Basic error-checking was performed and redundant records were identified and removed, to the degree possible. The resulting product, referred to as the Fire Program Analysis fire-occurrence database (FPA FOD), includes 1.88 million geo-referenced wildfire records, representing a total of 140 million acres burned during the 24-year period.",
+  "gold_sql": "SELECT COUNTY FROM Fires GROUP BY COUNTY ORDER BY COUNT(*)",
+  "gold_result": {
+   "count": 3456,
+   "first": [
+    [
+     "347"
+    ],
+    [
+     "Denver"
+    ],
+    [
+     "Pondera"
+    ],
+    [
+     "Concordia"
+    ],
+    [
+     "Pipestone"
+    ],
+    [
+     "Toole"
+    ],
+    [
+     "Allegheny"
+    ],
+    [
+     "Colonial Heights City"
+    ]
+   ]
+  },
+  "system_sql": "SELECT COUNTY FROM Fires WHERE FIRE_YEAR = 2000 GROUP BY COUNTY ORDER BY COUNT(*) DESC LIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     ""
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s053",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "On what type of land (public or private) do more wildfires occur?",
+  "schema": "tenant=kaggledbqa_USWildFires\ntables:\n  - Fires\n      FIRE_YEAR: int — Calendar year in which the fire was discovered or confirmed to exist.\n      DISCOVERY_DATE: float — Date on which the fire was discovered or confirmed to exist.\n      DISCOVERY_DOY: int — Day of year on which the fire was discovered or confirmed to exist.\n      DISCOVERY_TIME: str — Time of day that the fire was discovered or confirmed to exist.\n      STAT_CAUSE_CODE: float — Code for the (statistical) cause of the fire.\n      STAT_CAUSE_DESCR: str — Description of the (statistical) cause of the fire. values: 'Arson', 'Campfire', 'Children', 'Debris Burning', 'Equipment Use', 'Fireworks', 'Lightning', 'Miscellaneous', 'Missing/Undefined', 'Powerline', 'Railroad', 'Smoking', 'Structure'\n      CONT_DATE: str — Date on which the fire was declared contained or otherwise controlled\n      CONT_DOY: str — Day of year on which the fire was declared contained or otherwise controlled.\n      CONT_TIME: str — Time of day that the fire was declared contained or otherwise controlled\n      FIRE_SIZE: float — Estimate of acres within the final perimeter of the fire.\n      FIRE_SIZE_CLASS: str — Code for fire size based on the number of acres within the final fire perimeter expenditures. values: 'A', 'B', 'C', 'D', 'E', 'F', 'G'\n      LATITUDE: float — Latitude (NAD83) for point location of the fire\n      LONGITUDE: float — Longitude (NAD83) for point location of the fire\n      OWNER_CODE: float — Code for primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident.\n      OWNER_DESCR: str — Name of primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident. values: 'BIA', 'BLM', 'BOR', 'COUNTY', 'FOREIGN', 'FWS', 'MISSING/NOT SPECIFIED', 'MUNICIPAL/LOCAL', 'NPS', 'OTHER FEDERAL', 'PRIVATE', 'STATE', 'STATE OR PRIVATE', 'TRIBAL', 'UNDEFINED FEDERAL', 'USFS'\n      STATE: str — Two-letter code for the state in which the unit is located\n      COUNTY: str — County, or equivalent, in which the fire burned (or originated), based on nominal designation in the fire report.\n      FIPS_CODE: str — Three-digit code from the Federal Information Process Standards (FIPS) publication 6-4 for representation of counties and equivalent entities.\n      FIPS_NAME: str — County name from the FIPS publication 6-4 for representation of counties and equivalent entities.\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which year has the most wildfires?\n  - k02: Which time of day has the most wildfires?\n  - k03: What are the most common causes of the wildfires?\n  - k04: Which state has the most wildfires?\n  - k05: Which state has the largest wildfire?\n  - k06: What enrity is reponsible for managing the land at the point of origin of the most wildfires?\n  - k07: What was the most common cause of fire between 2000 and 2005?\n  - k08: How many fires were more than 100 acres in 2006?\n  - k09: Which states had the largest number of fires in 2001?\n  - k10: How many acres burned in fires in California each year between 2000 and 2005?\n  - k11: Which year had the largest number of fires?\ninstructions (follow these; they are not SQL):\n  - About this data: This data publication contains a spatial database of wildfires that occurred in the United States from 1992 to 2015. It is the third update of a publication originally generated to support the national Fire Program Analysis (FPA) system. The wildfire records were acquired from the reporting systems of federal, state, and local fire organizations. The following core data elements were required for records to be included in this data publication: discovery date, final fire size, and a point location at least as precise as Public Land Survey System (PLSS) section (1-square mile grid). The data were transformed to conform, when possible, to the data standards of the National Wildfire Coordinating Group (NWCG). Basic error-checking was performed and redundant records were identified and removed, to the degree possible. The resulting product, referred to as the Fire Program Analysis fire-occurrence database (FPA FOD), includes 1.88 million geo-referenced wildfire records, representing a total of 140 million acres burned during the 24-year period.",
+  "gold_sql": "SELECT OWNER_DESCR FROM Fires GROUP BY OWNER_DESCR ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "MISSING/NOT SPECIFIED"
+    ]
+   ],
+   "without_limit": {
+    "count": 16,
+    "first": [
+     [
+      "MISSING/NOT SPECIFIED",
+      "1050835"
+     ],
+     [
+      "PRIVATE",
+      "314822"
+     ],
+     [
+      "USFS",
+      "188338"
+     ],
+     [
+      "BIA",
+      "106819"
+     ],
+     [
+      "STATE OR PRIVATE",
+      "71881"
+     ],
+     [
+      "BLM",
+      "63278"
+     ],
+     [
+      "STATE",
+      "30790"
+     ],
+     [
+      "NPS",
+      "17524"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT OWNER_DESCR, COUNT(*) AS fire_count\nFROM Fires\nWHERE OWNER_DESCR IN ('PRIVATE', 'STATE OR PRIVATE')\n   OR OWNER_DESCR IN ('BIA', 'BLM', 'BOR', 'FWS', 'NPS', 'OTHER FEDERAL', 'UNDEFINED FEDERAL', 'USFS')\nGROUP BY OWNER_DESCR\nORDER BY fire_count DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "PRIVATE",
+     "314822"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s054",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What is the latitudinal band that is most likely to experience wildfires in the USA?",
+  "schema": "tenant=kaggledbqa_USWildFires\ntables:\n  - Fires\n      FIRE_YEAR: int — Calendar year in which the fire was discovered or confirmed to exist.\n      DISCOVERY_DATE: float — Date on which the fire was discovered or confirmed to exist.\n      DISCOVERY_DOY: int — Day of year on which the fire was discovered or confirmed to exist.\n      DISCOVERY_TIME: str — Time of day that the fire was discovered or confirmed to exist.\n      STAT_CAUSE_CODE: float — Code for the (statistical) cause of the fire.\n      STAT_CAUSE_DESCR: str — Description of the (statistical) cause of the fire. values: 'Arson', 'Campfire', 'Children', 'Debris Burning', 'Equipment Use', 'Fireworks', 'Lightning', 'Miscellaneous', 'Missing/Undefined', 'Powerline', 'Railroad', 'Smoking', 'Structure'\n      CONT_DATE: str — Date on which the fire was declared contained or otherwise controlled\n      CONT_DOY: str — Day of year on which the fire was declared contained or otherwise controlled.\n      CONT_TIME: str — Time of day that the fire was declared contained or otherwise controlled\n      FIRE_SIZE: float — Estimate of acres within the final perimeter of the fire.\n      FIRE_SIZE_CLASS: str — Code for fire size based on the number of acres within the final fire perimeter expenditures. values: 'A', 'B', 'C', 'D', 'E', 'F', 'G'\n      LATITUDE: float — Latitude (NAD83) for point location of the fire\n      LONGITUDE: float — Longitude (NAD83) for point location of the fire\n      OWNER_CODE: float — Code for primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident.\n      OWNER_DESCR: str — Name of primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident. values: 'BIA', 'BLM', 'BOR', 'COUNTY', 'FOREIGN', 'FWS', 'MISSING/NOT SPECIFIED', 'MUNICIPAL/LOCAL', 'NPS', 'OTHER FEDERAL', 'PRIVATE', 'STATE', 'STATE OR PRIVATE', 'TRIBAL', 'UNDEFINED FEDERAL', 'USFS'\n      STATE: str — Two-letter code for the state in which the unit is located\n      COUNTY: str — County, or equivalent, in which the fire burned (or originated), based on nominal designation in the fire report.\n      FIPS_CODE: str — Three-digit code from the Federal Information Process Standards (FIPS) publication 6-4 for representation of counties and equivalent entities.\n      FIPS_NAME: str — County name from the FIPS publication 6-4 for representation of counties and equivalent entities.\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: Which year has the most wildfires?\n  - k02: Which time of day has the most wildfires?\n  - k03: What are the most common causes of the wildfires?\n  - k04: Which state has the most wildfires?\n  - k05: Which state has the largest wildfire?\n  - k06: What enrity is reponsible for managing the land at the point of origin of the most wildfires?\n  - k07: What was the most common cause of fire between 2000 and 2005?\n  - k08: How many fires were more than 100 acres in 2006?\n  - k09: Which states had the largest number of fires in 2001?\n  - k10: How many acres burned in fires in California each year between 2000 and 2005?\n  - k11: Which year had the largest number of fires?\ninstructions (follow these; they are not SQL):\n  - About this data: This data publication contains a spatial database of wildfires that occurred in the United States from 1992 to 2015. It is the third update of a publication originally generated to support the national Fire Program Analysis (FPA) system. The wildfire records were acquired from the reporting systems of federal, state, and local fire organizations. The following core data elements were required for records to be included in this data publication: discovery date, final fire size, and a point location at least as precise as Public Land Survey System (PLSS) section (1-square mile grid). The data were transformed to conform, when possible, to the data standards of the National Wildfire Coordinating Group (NWCG). Basic error-checking was performed and redundant records were identified and removed, to the degree possible. The resulting product, referred to as the Fire Program Analysis fire-occurrence database (FPA FOD), includes 1.88 million geo-referenced wildfire records, representing a total of 140 million acres burned during the 24-year period.",
+  "gold_sql": "SELECT LATITUDE FROM Fires GROUP BY LATITUDE ORDER BY COUNT(*) DESC LIMIT 1",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "47.8666"
+    ]
+   ],
+   "without_limit": {
+    "count": 10000,
+    "first": [
+     [
+      "47.8666",
+      "955"
+     ],
+     [
+      "33.3353",
+      "706"
+     ],
+     [
+      "33.3517",
+      "605"
+     ],
+     [
+      "47.8833",
+      "585"
+     ],
+     [
+      "17.970539",
+      "571"
+     ],
+     [
+      "35.3",
+      "526"
+     ],
+     [
+      "33.925",
+      "517"
+     ],
+     [
+      "35.6833",
+      "496"
+     ]
+    ],
+    "note": "the reference's rows with its LIMIT removed, in its order, each followed by the values it is ordered by"
+   }
+  },
+  "system_sql": "SELECT FLOOR(LATITUDE) AS latitude_band\nFROM Fires\nGROUP BY FLOOR(LATITUDE)\nORDER BY COUNT(*) DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "33"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s055",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Name the most popular and least popular releases of lasean camry?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT groupName FROM torrents WHERE artist = 'lasean camry' AND totalSnatched = (SELECT MAX(totalSnatched) FROM torrents WHERE artist = 'lasean camry') UNION SELECT groupName FROM torrents WHERE artist = 'lasean camry' AND totalSnatched = (SELECT MIN(totalSnatched) FROM torrents WHERE artist = 'lasean camry')",
+  "gold_result": {
+   "count": 6,
+   "first": [
+    [
+     "take your bitch"
+    ],
+    [
+     "pray to yeezus"
+    ],
+    [
+     "red october"
+    ],
+    [
+     "holla at me (j cole type beat)"
+    ],
+    [
+     "chain of command"
+    ],
+    [
+     "a new"
+    ]
+   ]
+  },
+  "system_sql": "SELECT groupName, totalSnatched\nFROM torrents\nWHERE LOWER(artist) = 'lasean camry'\nORDER BY totalSnatched DESC\nLIMIT 1",
+  "system_result": {
+   "count": 1,
+   "first": [
+    [
+     "take your bitch",
+     "12"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s056",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "What are the downloaded numbers of 2000s and before 2000?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT SUM(TRY_CAST(totalSnatched AS DOUBLE)) FROM torrents WHERE groupYear BETWEEN 2000 AND 2010 UNION SELECT SUM(TRY_CAST(totalSnatched AS DOUBLE)) FROM torrents WHERE groupYear < 2000",
+  "gold_result": {
+   "count": 2,
+   "first": [
+    [
+     "7142178.0"
+    ],
+    [
+     "2419432.0"
+    ]
+   ]
+  },
+  "system_sql": "SELECT\n  CASE\n    WHEN groupYear >= 2000 THEN '2000s and later'\n    WHEN groupYear < 2000 THEN 'Before 2000'\n    ELSE 'Unknown'\n  END AS release_period,\n  SUM(totalSnatched) AS downloaded_numbers\nFROM torrents\nGROUP BY\n  CASE\n    WHEN groupYear >= 2000 THEN '2000s and later'\n    WHEN groupYear < 2000 THEN 'Before 2000'\n    ELSE 'Unknown'\n  END",
+  "system_result": {
+   "count": 2,
+   "first": [
+    [
+     "Before 2000",
+     "2419432"
+    ],
+    [
+     "2000s and later",
+     "13258777"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s057",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "How many same release titles are there in the table?",
+  "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the top 100 torrent releases?\n  - k02: What are name of top 10 artists or groups?\n  - k03: What are the top 10 torrent release types?\n  - k04: What are the top 20 pop albums?\n  - k05: What are the top 20 instrumental albums since 2000?\n  - k06: What type of musical album is the most popular?\n  - k07: What are the top 100 single musics?\n  - k08: What is the torrent download statistics for each release year?\n  - k09: how many entries are of each type?\n  - k10: which entry have been downloaded the most?\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+  "gold_sql": "SELECT COUNT(*) FROM (SELECT groupName FROM torrents GROUP BY groupName HAVING COUNT(*) > 1)",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "3720"
+    ]
+   ]
+  },
+  "system_sql": "SELECT groupName, COUNT(*) AS title_count\nFROM torrents\nGROUP BY groupName\nHAVING COUNT(*) > 1\nORDER BY title_count DESC",
+  "system_result": {
+   "count": 3720,
+   "first": [
+    [
+     "greatest hits",
+     "57"
+    ],
+    [
+     "remixes",
+     "28"
+    ],
+    [
+     "untitled",
+     "24"
+    ],
+    [
+     "ep",
+     "20"
+    ],
+    [
+     "one",
+     "17"
+    ],
+    [
+     "instrumentals",
+     "15"
+    ],
+    [
+     "the album",
+     "14"
+    ],
+    [
+     "icon",
+     "13"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "s058",
+  "kind": "answered_wrong",
+  "guard": null,
+  "question": "Do other leagues have referee name records outside of Scotland and England?",
+  "schema": "tenant=kaggledbqa_WorldSoccerDataBase\ntables:\n  - betfront\n      YEAR: int — the year of the betfront\n      DATETIME: str — the datetime of the betfront\n      COUNTRY: str — the country of the betfront\n      COMPETION: str — the competion of the betfront\n      MATCH: str — the match of the betfront\n      HOME_OPENING: float — the home opening of the betfront\n      DRAW_OPENING: float — the draw opening of the betfront\n      AWAY_OPENING: float — the away opening of the betfront\n      HOME_CLOSING: float — the home closing of the betfront\n      DRAW_CLOSING: float — the draw closing of the betfront\n      AWAY_CLOSING: float — the away closing of the betfront\n  - football_data\n      Season: str — the season of the football_data\n      Datetime: str — the datetime of the football_data\n      Div: str — League Division\n      Country: str — the country of the football_data\n      League: str — the league of the football_data\n      Referee: str — Match Referee\n      HomeTeam: str — Home Team\n      AwayTeam: str — Away Team\n      FTHG: int — Full Time Home Team Goals\n      FTAG: int — Full Time Away Team Goals\n      FTR: str — Full Time Result (H: Home Win, D: Draw, A: Away Win)\n      HTHG: int — Half Time Home Team Goals\n      HTAG: int — Half Time Away Team Goals\n      HTR: str — Half Time Result (H: Home Win, D: Draw, A: Away Win) values: 'A', 'D', 'H'\n      PSH: float — Pinnacle home win odds\n      PSD: float — Pinnacle draw odds\n      PSA: float — Pinnacle away win odds\n      B365H: float — Bet365 home win odds\n      B365D: float — Bet365 draw odds\n      B365A: float — Bet365 away win odds\n      LBH: float — Ladbrokes home win odds\n      LBD: float — Ladbrokes draw odds\n      LBA: float — Ladbrokes away win odds\n      BWH: float — Bet&Win home win odds\n      BWD: float — Bet&Win draw odds\n      BWA: float — Bet&Win away win odds\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What are the Pinnacle odds for Arsenal winning matches?\n  - k02: What were the closing odds for a draw in matches with VfB Stuttgart?",
+  "gold_sql": "SELECT COUNT(League) FROM football_data WHERE Country <> 'Scotland' AND Country <> 'England' AND Referee <> ''",
+  "gold_result": {
+   "count": 1,
+   "first": [
+    [
+     "1979"
+    ]
+   ]
+  },
+  "system_sql": "SELECT DISTINCT Country, League\nFROM football_data\nWHERE Referee IS NOT NULL\n  AND Country NOT IN ('Scotland', 'England')\nORDER BY Country, League",
+  "system_result": {
+   "count": 3,
+   "first": [
+    [
+     "Germany",
+     "Bundesliga 1"
+    ],
+    [
+     "Germany",
+     "Bundesliga 2"
+    ],
+    [
+     "Italy",
+     "Serie A"
+    ]
+   ]
+  }
+ }
+]

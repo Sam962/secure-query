@@ -15,6 +15,7 @@
 | Memory exhaustion by one query | SQL path refuses recursive CTEs and value generators (`repeat`, `lpad`, `generate_series`, `range`); a timeout bounds time, not memory |
 | Caller runs their own SQL via `/ask/execute` | Reviews are HMAC-signed for the principal (`SECURE_QUERY_REVIEW_SECRET`); unsigned or foreign reviews get 403 |
 | A leaked review is replayed later | The signature carries an expiry (`SECURE_QUERY_REVIEW_TTL_SECONDS`, default 15 minutes) |
+| A person runs a reading the gate refused | Off by default (`SECURE_QUERY_OFFER_READINGS`). Each reading offered passed the validator, its first rows come from the gate's own run as the caller, and its review is signed with the refusal's trace id: the answer's trace line and Evidence Bundle name that refusal (`chosen_from`) and the model that wrote the query. The refusal's own trace line and Evidence Bundle name the readings it showed (`offered_readings`, their sql hashes), which join to the audit rows of the gate's runs |
 | Audit file edited after the fact | Trace and audit lines are hash-chained (`kernel/ledger.py`); `scripts/verify_audit.py` finds an edited or removed line |
 | One caller floods the model or warehouse | Per-person rate limit (`SECURE_QUERY_RATE_LIMIT_PER_MINUTE`, default 60 in production) |
 | Unreviewed catalog reaches production | Startup refuses a catalog without an `approval` record or with `allow_any_join` |
@@ -28,6 +29,8 @@
 | Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins (derived sides do not auto-approve), fan-out incl. CTE launder, row filters, integer LIMIT | `test_sql_validate.py`, `test_adversarial.py` |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
+| A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |
+| A refusal that showed the readings records which ones | `api/service.py` `_offer`; `kernel/trace.py` and `kernel/evidence.py` `offered_readings` (signed when set) | `test_service.py`, `test_evidence.py` |
 | validate before compile | `validate_and_compile()` | unit tests |
 | AST-only compile | `kernel/compile.py` sqlglot nodes | CI grep (no f-string SQL) |
 | Execute RO + timeout + limit | `engine/execute.py`; Postgres session `default_transaction_read_only`; timeouts cancel the query | `test_execute.py`, `test_postgres.py`, `test_databricks.py` |
@@ -37,7 +40,7 @@
 | Server-side identity | `resolve_principal()` | `test_auth.py`, `test_api.py` |
 | Header identity only via a trusted proxy | `SECURE_QUERY_TRUSTED_PROXIES`; startup refuses `header` mode without it | `test_auth.py` |
 | No DB error text to clients | `api/http.py` handlers: generic 503 + audit id, 502 for planner failures; `/ready` names no tenant or path | `test_api.py` |
-| Value lookups (SQL planner) stay inside policy | `planner/sql_values.py`: lookups pass through `validate_sql` with the principal's row filters, run on the read-only executor and are audited; stored values are never sent to the LLM, only whether a literal the model wrote exists and which other column of that table stores it; a `no_stored_value` refusal shows the person asking up to three close stored values, read under their own permissions | `test_sql_values.py` |
+| Value lookups (SQL planner) stay inside policy | `planner/sql_values.py`: lookups pass through `validate_sql` with the principal's row filters, run on the read-only executor and are audited; stored values are never sent to the LLM, only whether a literal the model wrote exists and which other column of that table stores it, or whether any row meets a LIKE pattern or a number it wrote (PLAN 12.3); a `no_stored_value` refusal shows the person asking up to three close stored values, read under their own permissions | `test_sql_values.py` |
 | No CROSS JOIN | validate + compile | `test_validate.py`, `test_auth.py` |
 
 ## Identity

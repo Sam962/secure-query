@@ -1,0 +1,46 @@
+{
+ "s023:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query uses the plant name 'Kaiga-4' instead of the asked 'Kursk-1', returning the country for a different plant."
+ },
+ "s019:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query returns the single district with the largest t_fed_rev and outputs its state_code, instead of aggregating revenue per state and returning the state name with the highest total as the question requires."
+ },
+ "s020:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the top-funded district in the state of Wisconsin, not districts whose names contain 'Wisconsin', so filtering on school_district ILIKE '%Wisconsin%' instead of joining on state_code is incorrect."
+ },
+ "s022:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the most common method (by frequency), which the system correctly computes via COUNT and ordering, while the gold query incorrectly uses MAX(extract), so the benchmark is at fault."
+ },
+ "s021:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the most and least popular releases, and the gold query correctly returns all releases tied for max/min downloads, while the system query arbitrarily picks one of each, omitting other tied releases."
+ },
+ "s025:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the single most popular release type, but the system query returns the top 10 release types instead of limiting to one."
+ },
+ "s029:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query uses the plant name 'Kaiga-4' instead of 'Chinon-A3', answering a different question than asked and yielding the wrong country."
+ },
+ "s028:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query just takes the lexicographically maximum commodity code instead of the most-tested food, whereas the system query correctly counts tests per food type, so the discrepancy is due to an incorrect benchmark query."
+ },
+ "s027:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The natural reading of '2000s' is years 2000–2009, which the system query uses, while the gold query incorrectly includes 2010 (BETWEEN 2000 AND 2010), so the discrepancy is due to a flaw in the benchmark, not the system."
+ },
+ "s024:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for all foods captured in the dataset, so filtering on concen and thereby omitting at least one commodity code yields an incomplete and misleading answer compared to the unfiltered distinct commodities."
+ },
+ "s026:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the minimum votes needed (the threshold), which corresponds to the 'needed' field, while the gold query incorrectly uses MIN(votes) on inducted players; the system query correctly aggregates over 'needed' by year, so the discrepancy is due to an error in the benchmark SQL, not the system."
+ }
+}

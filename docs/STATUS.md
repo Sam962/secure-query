@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-22 · Tasks: [PLAN.md](PLAN.md)
+**Updated:** 2026-12-23 · Tasks: [PLAN.md](PLAN.md)
 
 ## What works (verified in code and tests)
 
@@ -42,7 +42,7 @@
 **Default model: `gpt-6-luna`, reasoning off** (since 2026-11-11). Spider test 400, gate on,
 3 repeats, re-run with today's code on 2026-12-22 (PLAN 7.3, arm A): **77.8% right;
 adjudicated real wrong 3.0% (12/400, 95% CI 1.7–5.2%)**; refused 12.3%. With `gpt-6.1-terra`
-as the second reader (PLAN P8, off by default; same first readings): **75.0% right; real
+as the second reader (PLAN P8, the default since 12.1; same first readings): **75.0% right; real
 wrong 0.75% (3/400, 95% CI 0.3–2.2%)**; refused 17.3%. The drop is significant (exact McNemar
 p = 0.004) and B's upper bound is one real error short of the 2% goal. Earlier runs of the
 default, re-graded on 2026-12-22: 2026-11-12, 76.5% right and 13 real errors (3.25%);
@@ -71,6 +71,862 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-23 — PLAN 14.4: a refusal that shows the readings records which ones.**
+  - **Found reviewing 14.2.** With `SECURE_QUERY_OFFER_READINGS` on, a refusal shows two
+    queries' first rows. Its trace line and Evidence Bundle still said only that it refused,
+    so the audit trail did not show what the person had seen.
+  - **Now** both name the readings shown (`offered_readings`, their sql hashes). Each hash
+    joins to the audit row of the gate's run of that query, which names the person and the
+    row count.
+    - The bundle signs the list only when set, so earlier bundles still verify.
+    - Each reading in the response carries its `sql_hash`.
+    - Off (the default), nothing changes but an empty list in each trace line.
+  - **Tests:** the refusal's trace, its evidence and the audit rows agree
+    (`tests/test_service.py`); the list is signed and an earlier bundle verifies
+    (`tests/test_evidence.py`). Both fail on the old code; 694 passed.
+  - **Live check** through `ask()` with `gpt-6-luna` and `gpt-6.1-terra`, Spider dev on
+    DuckDB. Four disagreements offered readings (one offered a single reading). For each,
+    the trace and the bundle named them, the bundle verified, and every hash had its audit
+    row. The answered question's bundle verified with the empty list.
+
+- **2026-12-23 — PLAN 14.1: `gpt-6.1-terra` as the planner, measured. No gain.**
+  - **What ran.** Fresh runs of both dev suites with the two models swapped: `gpt-6.1-terra`
+    plans and `gpt-6-luna` reads second. Code at e7c60d8, unchanged.
+    - Against 13.2's replays, both differences were within noise, so each suite also got a
+      fresh run of the default the same day.
+    - The OpenAI credits ran out during the first Spider dev attempt. It was resumed on its
+      cache, so no reply was paid for twice and no failed call was kept.
+  - **Results:**
+
+    | | Spider dev certify-half (803) | KaggleDBQA dev on the warehouse (65) |
+    |---|---|---|
+    | Default, replayed (13.2) | 655 right, 77 wrong, 71 refused | 41 right, 7 wrong, 17 refused |
+    | Default, fresh | 655, 79, 69 | 45, 8, 12 |
+    | `gpt-6.1-terra` planning, fresh | 650, 83, 70 | 45, 8, 12 |
+
+    - **Terra against the fresh default, paired:** Spider dev right 7 only terra's and 12
+      only the default's (p = 0.36), wrong 7 and 3 (p = 0.34). KaggleDBQA dev right 1 and 1,
+      wrong 1 and 1 (p = 1).
+    - **The fresh default against its replay:** Spider dev right 6 and 6 (p = 1). KaggleDBQA
+      dev gained 4 right answers (p = 0.125), the same 4 terra gained against the replay. So
+      that gain came from fresh replies, not from the planner.
+    - Terra routes fewer questions to their certified answer (127 of 156 against 142), and
+      writes SQL for the rest. The covered questions stay right: 143 in every arm.
+  - **The default planner stays `gpt-6-luna`.** Switching is Sam's decision.
+  - **Files:**
+    - `docs/baselines/spider-dev-certifyhalf-{gpt61terra-planner,gpt6luna}-p141-2026-12-23.json`;
+    - `docs/baselines/kaggledbqa-dev-warehouse-loo-{gpt61terra-planner,gpt6luna}-p141-2026-12-23.json`.
+
+- **2026-12-23 — PLAN 14.3: Vanna on the stand-in, with the same model (P22).**
+  - **What ran.** Vanna 2.0.2, the latest release, in its own environment (not a product
+    dependency): the stand-in's 146 questions x3 on the warehouse.
+    - It used Vanna's classic text-to-SQL API (`vanna.legacy`, ChromaDB store), the one
+      trained on tables, documentation and question/SQL pairs. 2.0's agent API instead lets
+      the model run SQL through a tool, with no schema in its default prompt.
+    - It was trained per schema on what each Genie space got: the tables, with the warehouse's
+      column types and the catalog's descriptions; the instructions, joins and value lists as
+      documentation; and the certified question/SQL pairs.
+    - Model `gpt-6-luna`, temperature 0, reasoning off: our first reading's settings, so only
+      the method differs. One `generate_sql` call per question and repeat: 438 calls.
+    - Graded like ours: the same warehouse, references and worst-of-3 rule. A reply that is
+      not one read-only query counts as a refusal, and so does a warehouse error.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Per answer given | Acceptable |
+    |---|---|---|---|---|---|
+    | Secure Query (13.3) | 69 | 50 | 5 (3.4%, 95% CI 1.5–7.8%) | 5.2% | 91 |
+    | Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%, 9.6–21.0%) | 14.6% | 123 |
+    | Vanna 2.0.2, `gpt-6-luna` | 88 | 7 | 21 (14.4%, 9.6–21.0%) | 15.1% | 118 |
+
+    - **Vanna against Genie, paired:** every difference is within noise. Right 16 only
+      Vanna's and 18 only Genie's (p = 0.86); real errors 14 and 14 (p = 1); acceptable
+      15 and 20 (p = 0.50).
+    - **Vanna against ours:** real errors 19 only Vanna's, 3 only ours (p = 0.00086). Right
+      26 and 7 (p = 0.0013); acceptable 40 and 13 (p = 0.00027).
+    - **Vanna's 7 refusals** (worst of 3): 4 warehouse errors on GeoNuclearData, a CAST of an
+      empty string; 3 replies in words. Two said the tables lack what the question needs; the
+      third answered from the documentation.
+  - **What it shows:**
+    - On this stand-in, open-source Vanna with the same knowledge and our first reading's
+      model matches Genie within noise on every count. Both mislead on about one question in
+      seven.
+    - Our lead is fewer real errors, not more answers. On the 50 questions we refuse, Vanna
+      gives 24 right answers, 13 defensible readings or benchmark faults and 11 real errors.
+      Genie's counts there are, by chance, the same.
+    - So each real error our refusals avoid costs about three acceptable answers. With P23
+      on (14.2), 28 of those refusals show both readings, and the right answer is among them
+      in 23.
+  - **Ratings.**
+    - 23 of Vanna's 51 wrong answers return rows an earlier label covers.
+    - The other 28 (s031–s058) were rated by Claude, then gpt-5.1 (medium). The raters agree
+      on 17 of 28. Merged: 15 real errors, 10 defensible readings, 3 benchmark faults.
+    - They are on the rating page as an eighth set, "Stand-in, 14.3 run"; the name does not
+      say whose. No person rated.
+  - **Files:**
+    - `scripts/vanna_standin.py`, in three steps: prepare, generate, grade;
+    - `docs/baselines/standin-vanna-p143-2026-12-23.json`, the graded cases and what Vanna
+      was trained on;
+    - `docs/adjudication/standin-vanna-p143-2026-12-23-*`.
+
+- **2026-12-23 — PLAN 14.2: when two readings disagree, show both (P23; off by default).**
+  - **What changed.** With `SECURE_QUERY_OFFER_READINGS=1`, an `unstable_answer` refusal carries
+    the readings that disagreed (`readings` in the response). Each has:
+    - its SQL and the model that wrote it;
+    - its first 5 rows, from the run the gate compared;
+    - a review signed with the refusal's trace id.
+  - **Running a pick.** The person runs one through `/ask/execute`. Its trace line and
+    Evidence Bundle name the refusal it was chosen from (`chosen_from`) and the model.
+    - A pick cannot be sent as an ordinary review, nor credited to another refusal.
+    - Off (the default), nothing changes: `readings` is empty.
+  - The UI shows the readings under the refusal, each with "Run this reading".
+  - `/ask/review` shows the readings' rows too, because the UI only reviews. The gate's own
+    runs read them as the caller, so nothing new is read.
+  - Evidence Bundles sign `chosen_from` only when it is set, so bundles signed earlier still
+    verify.
+  - **Measured on the recorded runs**, per question: is the right answer among the readings
+    shown?
+
+    | Run | Disagreements | Right one shown | First's | Second's | Neither | One reading shown |
+    |---|---|---|---|---|---|---|
+    | Spider dev (13.2) | 55 | 46 | 33 | 13 | 9 | 7 |
+    | KaggleDBQA dev (13.2) | 13 | 11 | 5 | 6 | 2 | 0 |
+    | Stand-in (13.3) | 28 | 23 | 10 | 13 | 5 | 3 |
+
+    - No disagreement had both readings right, so each answer depends on the person's pick.
+    - If every pick were right, the stand-in would reach 92 right (Genie 90). That is a
+      ceiling, not a measurement.
+  - **Live check** through `ask()` and `execute_reviewed()`: Spider dev on DuckDB,
+    `gpt-6-luna` with `gpt-6.1-terra`.
+    - 4 of 7 questions disagreed and offered readings. One offered a single reading, because
+      the second reading wrote no query.
+    - Running the reading the harness grades right gave its rows, and the evidence and the
+      trace named the refusal and the model.
+  - **Found on the way:** 5 of Spider dev's 55 disagreements differ only in duplicate rows,
+    because one reading has `DISTINCT`. The reading with the duplicates is graded right in 4.
+    KaggleDBQA dev has 0 of 13 and the stand-in 1 of 28. Parking lot P24.
+  - **Tests:**
+    - `tests/test_service.py`: off, then on, then a pick; the pick sent as an ordinary review,
+      and credited to another refusal.
+    - `tests/test_api.py`: `/ask/review`, then `/ask/execute`.
+    - `tests/test_evidence.py`: `chosen_from` signed, and an earlier bundle.
+    - All three fail on the old code; 693 passed.
+
+- **2026-12-23 — PLAN 13.3: the stand-in replayed with 13.1 and 13.2.**
+  - **What ran.** 12.7's recorded replies (146 questions x3 on the warehouse, P8 on),
+    replayed with both changes: 0 new model calls.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Acceptable |
+    |---|---|---|---|---|
+    | After Phase 12 (12.7) | 67 | 52 | 5 | 89 |
+    | After Phase 13 | 69 | 50 | 5 (3.4%, 95% CI 1.5–7.8%) | 91 |
+    | Genie, with the joins | 90 | 2 | 21 (14.4%) | 123 |
+
+  - **The two gains** are both 13.2's, both on StudentMathScore, and in both the first
+    reading is the wider one:
+    - "Which state spent the most revenue towards schools and whats the state average
+      score": the state with its revenue and score; the other reading had the state and
+      score.
+    - "What are the student scores on the NAEP math exam for 8th graders in North Carolina
+      and South Carolina?": each state beside its score; the other reading had the scores
+      alone.
+  - 13.1 changes nothing here. No answer needs a new rating: every wrong answer is as in
+    12.7.
+  - **Against Genie:**
+    - Real errors: 3 only ours, 19 only Genie's (p = 0.00086). Per answer given, 5 of 96
+      (5.2%) against 21 of 144 (14.6%).
+    - Acceptable answers: 8 only ours, 40 only Genie's (p = 0.0000033).
+  - Files: `docs/baselines/standin-gpt6luna-p133-2026-12-23.json` and
+    `docs/adjudication/standin-gpt6luna-p133-2026-12-23-labels-by-arm.json`.
+
+- **2026-12-23 — PLAN 13.2: one answer shows the other's rows with more columns.**
+  - **The gap.** P19 (6.2) lets two readings agree when the second adds trailing columns. On
+    Spider dev, five refusals returned the same rows with columns elsewhere: every column of
+    the cartoons beside their titles, the student's name beside the grade, a `note` beside the
+    deaths and injuries.
+  - **The change.** Two answers agree when each column of the narrower one holds the same
+    values as a column of the wider one, and the wider one cut to those columns has the same
+    rows, as many times each.
+    - The wider answer is served, so nothing either reading shows is dropped. When it is the
+      second reading's, the trace and the Evidence Bundle name the second reader's model.
+    - One value is too little to tell (a count of 2 and an id of 2), so the narrower answer
+      needs two.
+    - An answer cut at the probe's 1,000 rows is compared on the rows the probe read, as the
+      fingerprint compares it.
+  - **Replayed** with 13.1 (recorded replies, P8 on, 0 new model calls):
+    - Spider dev certify-half: right 650 → 655 (5 gained / 0 lost, p = 0.0625), wrong 77 → 77
+      (1 / 1), refused 76 → 71.
+    - Four of the five gains are the rule's. One is "the id and type code of the template used
+      for the most documents": the first reading left out the type code the question names,
+      and the second, served, has it. Serving the first reading would have made it wrong.
+    - The fifth, `dog_kennels`, is chance. Two breeds tie for fewest dogs, so the same SQL
+      gives two answers across runs, and this replay drew the reference's in all three
+      repeats.
+    - The new wrong answer: "How many friends does each student have?" Both readings count
+      students with no friends; the reference counts only students in the friends table.
+  - **KaggleDBQA dev** on the warehouse: 41 / 7 / 17, and no repeat changes. None of its
+    disagreements differ only in columns.
+  - **Live through `ask()`** on DuckDB with both models: "What is the grade of each high
+    schooler?" was served from `gpt-6.1-terra`'s reading with names and grades, and the
+    evidence names that model. Three other dev questions were answered.
+  - **Tests.** In `tests/test_sql_validate.py`: the wider reading served from either side;
+    another row is another answer; one value is too little. In `tests/test_service.py`: the
+    served query and the model the evidence names. Both fail on the old code.
+  - **Found along the way, not changed.** P19's trailing-columns rule compares by position,
+    so a count of 2 agrees with a reading whose first column is an id of 2. It predates this
+    change and was measured when it shipped.
+
+- **2026-12-23 — PLAN 13.1: the same query up to its names is the same answer.**
+  - **The gap.** The gate treats identical SQL as one answer, because a result longer than
+    its 1,000-row probe comes back as a different sample on each run. Two readings that write
+    the same query with other aliases got no such pass. On Spider dev, "the total number of
+    tours for each ranking date" (1,504 dates) was refused in one of three repeats, with the
+    sum named `_col_1` by one reading and `total_tours` by the other.
+  - **The change.** Two compiled queries are compared with their table aliases, output
+    aliases and the ORDER BY's references to them replaced by positions. Anything else that
+    differs is another query, compared by its rows as before.
+  - **Found and fixed with it.** 11.4's third reading ran whenever the two queries matched;
+    it is meant for a certified answer both readings chose. A free reading that writes the
+    approved query under another name is the independent check 11.4 asks for. The first
+    replay showed it: 8 new model calls on Spider dev, and a test failed. It now runs when
+    both readings routed to the same certified answer.
+  - **Replayed** (recorded replies, P8 on, 0 new model calls):
+    - Spider dev certify-half: right 648 → 650 (2 gained / 0 lost), wrong 77 → 77, refused
+      78 → 76;
+    - KaggleDBQA dev on the warehouse: 41 / 7 / 17 unchanged.
+  - **Live through `ask()`** on DuckDB with both models: the two tours questions are
+    answered. Both times the live readings wrote identical SQL. In 13.2's live check,
+    "the death and injury situations caused by the ship with tonnage 't'" passed by this
+    rule.
+  - **Tests.** Five cases in `tests/test_sql_validate.py`: other names, an ORDER BY on the
+    renamed column and a join with swapped aliases agree; another order or filter does not.
+    The three that agree fail on the old code.
+
+- **2026-12-23 — PLAN 12.7: Phase 12's confirming run on the stand-in.**
+  - **What ran.** The 146 questions x3 on the warehouse, with every change that shipped: P8
+    on (12.1), the joins (12.2), the pattern and number check (12.3), and the certified SQL
+    shown (12.5). Replies are fresh: 12.5 changes every prompt with certified answers.
+    Genie was re-run on the two schemas that got joins (34 questions x3); the other six
+    keep its 2026-11-22 answers.
+  - **Ratings.** Every wrong answer of ours returns rows an earlier label covers. Genie's
+    re-run has one new answer, rated by Claude (ambiguous), then gpt-5.1 (benchmark fault),
+    and merged as ambiguous.
+  - **Results:**
+
+    | | Right | Refused | Real errors | Acceptable |
+    |---|---|---|---|---|
+    | P8 on with 11.4 | 63 | 53 | 7 (4.8%) | 86 |
+    | After Phase 12 | 67 | 52 | 5 (3.4%, 95% CI 1.5–7.8%) | 89 |
+    | Genie, with the joins | 90 | 2 | 21 (14.4%, 9.6–21.0%) | 123 |
+
+  - **Against 11.4 with P8 on**, paired, every difference is within noise: right 7 / 11
+    (p = 0.48), real errors 4 / 2 (p = 0.69), acceptable 11 / 14 (p = 0.69). Four real
+    errors are fixed. Two new ones were refused in 11.4, and earlier ratings had already
+    labelled their rows real errors.
+  - **Against Genie with the joins:**
+    - Real errors: 3 only ours, 19 only Genie's, 2 both (p = 0.00086). Per answer given,
+      5 of 94 (5.3%) against 21 of 144 (14.6%).
+    - Genie still gives more acceptable answers: 42 only Genie's, 8 only ours
+      (p = 0.0000012). It answers 144 of 146; we answer 94.
+  - **The joins** helped both systems. On StudentMathScore, Genie's real errors went 7 → 5,
+    and ours went from 4 right and 9 refused to 8 and 5.
+  - **Files:** `docs/baselines/standin-gpt6luna-p127-2026-12-23.json`,
+    `docs/baselines/genie-standin-joins-2026-12-23.json`,
+    `docs/adjudication/standin-gpt6luna-p127-2026-12-23-*` (README section).
+
+- **2026-12-23 — PLAN 12.6: P21, the closest reading, stated; measured, not shipped (Sam left
+  it to judgment).**
+  - **The change.** When the data lacks a measure or a definition the question needs (a rate
+    with no denominator, a quality no column records), the reply may answer the closest
+    question the data does answer and name it in `reading`.
+    - New since 10.3: keep every filter the question names, and refuse if one cannot be
+      expressed. 10.3's new wrong answers had dropped filters.
+    - The reading goes with the answer ("The data answers a close question, not the one
+      asked: …") and into eval records.
+    - The code and its tests are in
+      `docs/baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-p126-2026-12-23.patch`.
+  - **KaggleDBQA dev on the warehouse** (fresh replies, P8 on, with 12.2, 12.3 and 12.5):
+    right 41 → 43 (5 / 3, p = 0.73), wrong 7 → 5 (0 more / 2 fewer, p = 0.5), refused
+    17 → 17.
+    - The model refused less (4 → 1), but the two readings disagreed more (13 → 15). When the
+      data lacks part of a question, the two models pick different close questions.
+    - 67 of 399 readings stated a reading; 6 answers carry one. Three are right, and three
+      are wrong by exact match that were wrong without P21 too. These now say what they
+      answer: "Which neighborhood has the highest crime rate?" → "Which neighborhood has
+      the most recorded crimes?"; "What type of musical album is the most popular?" →
+      "Which release type has the most total downloads?"
+  - **Not shipped.** Its rule asks that refusals fall on KaggleDBQA dev, and they did not.
+    Spider dev was not run: the rule had already failed, and in 10.3 Spider's questions
+    seldom asked for what the data lacks.
+  - **What it shows.** Stating the reading makes a defensible answer to a loose question
+    honest. With two different models reading, though, it does not turn refusals into
+    answers.
+
+- **2026-12-23 — PLAN 12.5: each certified answer's SQL shown, now with 11.4's check (11.3
+  retried, Sam's decision).**
+  - **The change.** The planner's catalog lists each certified answer's SQL, on one line,
+    under its question, as Genie's space gets the owner's example SQL ("otherwise their SQL
+    shows how the owner queries these tables").
+  - **Why again.** 11.3 did this and was not shipped. On the stand-in with P8 off, real
+    errors rose 17 → 23, four of them routes to another question's certified answer. A
+    route both readings take is now checked (11.4), and P8 is on.
+  - **Spider dev certify-half** (fresh replies, P8 on, with 12.3): right 635 → 648
+    (21 gained / 8 lost, p = 0.024), wrong 86 → 77 (16 fewer / 7 more, p = 0.093), refused
+    82 → 78.
+  - **KaggleDBQA dev on the warehouse** (fresh, P8 on, with 12.2 and 12.3): right 39 → 41
+    (6 / 4, p = 0.75), wrong 6 → 7 (2 / 3, p = 1), refused 20 → 17. Three answers are newly
+    wrong, all in one schema:
+    - "Which neighborhood has the highest crime rate?" took the certified "location with
+      the most crimes", and the confirming reading agreed; the gold uses the neighborhood
+      code.
+    - "Which neighborhood/area has the highest burglary rate?" is a free reading with the
+      neighborhood code; this gold uses the location. The two golds read the same word two
+      ways.
+    - "Which streets have the highest rates of crime?" ranks every location, not only
+      streets.
+  - **Live through `ask()`** on the warehouse (a GeoNuclearData dev question, nine certified
+    answers, P8 on): both readers' prompts carried the nine SQL lines, and the answer
+    matched the reference.
+  - Its stand-in check is 12.7's single confirming run.
+  - **Files:** `kernel/catalog.py`, a test (each certified SQL is shown on one line),
+    `docs/baselines/{kaggledbqa-dev-warehouse-loo,spider-dev-certifyhalf}-gpt6luna-p125-2026-12-23.json`.
+
+- **2026-12-23 — PLAN 12.4: a route that fails its check, planned again; measured, not
+  shipped.**
+  - **The change.** When the third reading disagrees with a certified route both readings
+    took (11.4), the question would be planned again with no certified answers, two
+    readings and the gate as usual, instead of refused. The code and its tests are in
+    `docs/baselines/spider-dev-certifyhalf-gpt6luna-p124-2026-12-23.patch`.
+  - **KaggleDBQA dev on the warehouse** (replayed, P8 on, with 12.3): no change, because no
+    route failed its check. All 7 confirming readings agreed.
+    - With P8 on, the second reader seldom takes the first reader's route. The wrong
+      routes 11.4 refused with P8 off are now refused earlier, when the two readings
+      disagree.
+    - The task's premise, that free readings answer 2 of 11.4's 5 refused routes right,
+      was measured with P8 off.
+  - **Spider dev certify-half** (replayed, P8 on; 26 calls to the live model): 5 refused
+    questions became wrong by exact match and none became right (p = 0.0625, so the block
+    rule does not apply).
+    - Read against the data, not adjudicated. Three are car_1 questions whose gold
+      compares numbers stored as text ('100' sorts before '46'); the new answers cast them
+      to numbers. One counts shops with no employees for "each shop". One returns the full
+      name as one column.
+    - Three of the five change answer between repeats.
+  - **Not shipped.** Neither dev suite shows a gain, five more answers are graded wrong, and
+    on the stand-in it could touch one question: WhatCDHipHop_019, the only route 11.4
+    refused there.
+  - The KaggleDBQA dev runs of 12.5 and 12.6 were made with this code underneath. Replayed
+    without it, they make no live call and change no verdict, so they stand.
+
+- **2026-12-23 — PLAN 12.3: a LIKE pattern or a number that no row meets.**
+  - **The gap.** The no-stored-value check covered string equality only. A pattern or a
+    number that matches nothing returned a confident empty answer:
+    `ILIKE '%Fairfax County%'` against 'FAIRFAX CO SCHS', or `yr_data = 2017` where 17 is
+    stored.
+  - **The check.** `col LIKE/ILIKE 'pattern'` on a text column, or `col = number` on a
+    numeric one, is looked up with the person's row filters (`LIMIT 1`). If no row meets
+    it, the reply gets the literal's repair round ("value: no row has T.c ILIKE '…'. Check
+    the column, the spelling and how values are coded."). If the corrected reply still has
+    one, the question is refused (`no_stored_value`): "No row has T.c ILIKE '…', so I won't
+    answer with a guess."
+    - Only conjuncts of a WHERE are checked. Under OR, NOT, CASE or a set operation, a
+      filter that matches nothing need not empty the answer.
+    - Close stored values are shown for string equality only. A lookup of values holding
+      the pattern's words finds nothing when the pattern itself matched nothing.
+  - **Cost.** One lookup per such filter and question, shared by both readings.
+  - **KaggleDBQA dev on the warehouse** (replayed, P8 on, with 12.2): wrong 7 → 6, refused
+    19 → 20, right 39 unchanged; 6 repair calls went to the live model.
+    - "No Child Left Behind funding in 2017" (`yr_data` stores 17) was wrong in all 3
+      repeats. Now 2 are right after the repair, and the third is refused: it moved the
+      year to another column.
+    - The question that misspells Fairfax was refused by the gate and now is refused by the
+      check.
+  - **Spider dev certify-half** (replayed, P8 on): wrong 87 → 86 (`'%Korea %'` is
+    refused), nothing else changed; 6 repair calls went to the live model.
+  - **Not measured.** Spider dev skips the 75 questions whose gold answer is empty, so a
+    right empty answer that the check refuses cannot show there. A count of zero over such
+    a filter would show; none changed.
+  - **Test.** Four new tests (seven cases): the filters reported, the ones that empty
+    nothing (OR, NOT, an IN-subquery under OR, NOT EXISTS, CASE, UNION), the repair then
+    refusal, and the corrected number. All seven fail on the old code.
+  - **Live through `ask()`** on the warehouse (StudentMathScore, P8 on):
+    - The Fairfax question was refused after the repair round: "No row has
+      FINREV_FED_17.school_district ILIKE '%Faifaix County%', so I won't answer with a
+      guess."
+    - The 2017 question was answered (14111898) after the repair dropped the year filter.
+      Both readings agreed; the table holds 2017 only.
+  - **Files:** `planner/sql_values.py` (`unmatched_filters`), `planner/sql_plan.py`, tests,
+    `docs/baselines/{kaggledbqa-dev-warehouse-loo,spider-dev-certifyhalf}-gpt6luna-p123-2026-12-23.json`
+    and Spider's P8-on baseline `spider-dev-certifyhalf-gpt6luna-p8on-2026-12-23.json`
+    (right 635, wrong 87, refused 81; 655 / 102 / 46 with P8 off).
+
+- **2026-12-23 — PLAN 12.2: the stand-in's joins (Sam approved them as its owner).**
+  - **The change.** The stand-in build (`scripts/kaggledbqa_warehouse.py`) skipped the
+    catalog draft's join discovery; it now runs it as the product's draft does. Across the
+    eight schemas the draft proposes three joins, and both systems now have them:
+    - StudentMathScore had none, and now has two: `FINREV_FED_17.state_code` →
+      `FINREV_FED_KEY_17.State_Code` and `FINREV_FED_KEY_17.State` →
+      `NDECoreExcel_Math_Grade8.state`.
+    - TheHistoryofBaseball goes from 4 to 5: `player_award.player_id` → `player.player_id`.
+  - **Where.** The two catalogs (`data/h2h/kaggledbqa/`, git-ignored; copies of the old
+    ones in `data/h2h/kaggledbqa-before-12.2/`). Genie's two spaces got the same join specs,
+    and nothing else in them changed.
+  - **KaggleDBQA dev on the warehouse**, leave-one-out, x3, P8 on: right 38 → 39, wrong
+    5 → 7, refused 22 → 19 (wrong added 2, p = 0.5; right gained 2, lost 1, p = 1). Only
+    the two schemas' 15 questions changed prompt; the rest replayed.
+    - The baseline, 38/5/22, is also the first dev run with P8 on.
+    - Both new wrong answers use a join that did not exist, and the gold looks weaker than
+      the answer. "How many Wisconsin school districts receive federal funding?": the gold
+      counts districts with "Wisconsin" in their name (3), ours counts Wisconsin's districts
+      with federal revenue (424). "The average NAEP math score in federally-funded states":
+      ours keeps the filter (281.9), the gold averages every state (282.1). Graded by exact
+      match, not rated; both were refused before.
+    - The answers gained: "Which federally-funded state performs worst on the NAEP math
+      exam?" (StudentMathScore) takes the new join. A baseball question's answer did not
+      change; its second reading now agrees, so it is no longer refused.
+    - The right answer lost (StudentMathScore k01, "when was the average score data last
+      collected?") is noise from the prompt change: `gpt-6-luna` twice replied that no year
+      column exists, though `year` is listed.
+  - **Files:** `docs/baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-{p8on,p122}-2026-12-23.json`.
+    The stand-in itself is re-run once, at the end of Phase 12 (12.7).
+
+- **2026-12-23 — PLAN 12.1: P8 on by default (Sam's decision).**
+  - **The change.** On OpenAI's own API, `gpt-6-luna`'s second reading now comes from
+    `gpt-6.1-terra`. Another model or endpoint keeps reading with its own model, which may
+    be the only one it serves. `SECURE_QUERY_CHECK_MODEL` overrides both; `gpt-6-luna`
+    reads twice with one model, as every number before this entry did unless it says P8 on.
+  - **The evidence** is P8's (PLAN): on the stand-in with 11.4, real errors 16 → 7
+    (Genie's 23, p = 0.0015), right 66 → 63, refused 39 → 53. On Spider test 400 (7.3),
+    real errors 12 → 3.
+  - **Test.** The default pairing, another endpoint, a local provider, and the override; it
+    fails on the old code.
+  - **Live through `ask()`** on Chinook with the setting unset: each question called
+    `gpt-6.1-terra` and `gpt-6-luna` and was answered.
+
+- **2026-12-22 — PLAN 11.4: a certified route is checked like any answer.** The gate took
+  two readings that chose the same certified answer as the same query, so nothing checked
+  that the certified question is this one. 11.3 found the hole: both readings agreed on
+  Kaiga-4's answer for Chinon-A3. With today's prompt, 5 of the 14 wrong answers on
+  KaggleDBQA dev on the warehouse (other questions certified) are such routes.
+  - **The check.** In that case, one more reading is made with the second reader's client.
+    Its prompt has no certified answers, so it cannot route. It is shown the approved query
+    as an example ("Use the approved one unchanged only if it answers this question
+    exactly") and must reach the same answer; otherwise the question is refused
+    (`unstable_answer`). If it shows fewer columns than the approved query, the approved
+    answer, cut to those leading columns, must have the same distinct rows.
+  - **Cost.** One extra model call, on such questions only; every other question is
+    untouched.
+  - **Tests.** A confirmed route; a confirming reading with another answer is refused; no
+    third reading when the other reading wrote its own query; a narrower confirming reading,
+    agreeing and not; rows with values that cannot be hashed compared as a set. On the old
+    code four of these six fail. The no-third-reading case and the agreeing narrower one
+    pass there too: the old code made no third reading and passed every route. Without the
+    leading-columns rule, the agreeing narrower one fails.
+  - **Dev, replaying the recorded runs** (only the new call goes to the model):
+    - KaggleDBQA dev on the warehouse: 44 / 14 / 7 → 44 / 9 / 12 (right / wrong /
+      refused). The 5 routes to another question's answer are refused (5 / 0, p = 0.0625);
+      no right answer is lost.
+    - Spider dev `--certify-half on`, first version: 659 / 103 / 41 → 653 / 102 / 48 (right
+      6 / 0, p = 0.031). In two of the six, the confirming reading showed fewer columns (the
+      first names, not the first names and ages). With the leading-columns rule: 655 / 102 /
+      46 (right 4 / 0, p = 0.125).
+    - Three of those four are car_1 questions whose certified query compares numbers stored
+      as text; the references share the flaw. On the data:
+      - the highest mpg comes back as the string 'null', not 43.1;
+      - the lowest horsepower as amc at '100', not volkswagen at 46;
+      - the largest for 3 cylinders as 97, not 110.
+      The fourth confirming reading joined another table and chose other columns. One wrong
+      route is now refused (wta_1).
+    - Pooled: wrong answers 6 / 0 (p = 0.031), right answers 4 / 0 (p = 0.125).
+  - **Live through `ask()` on the warehouse** (the catalog without the question's own
+    answer):
+    - "Which state has the most wildfires?", asked twice. On the first try both readings
+      routed to a year question's answer; the confirming reading wrote `GROUP BY STATE`, so
+      the question is refused instead of answered with a year. On the second try only one
+      reading routed, and the gate refused the disagreement as before.
+    - "Which year had the largest number of fires?": both readings routed to "Which year has
+      the most wildfires?", and the confirming reading agreed. It is served as "Certified
+      answer k01" (2006).
+  - **The stand-in, once** (11.2's replies replayed; 30 and 18 new calls):
+    - Default: real errors 17 → 16, refused 38 → 39, right 66, acceptable 91.
+    - P8 on: 8 → 7, 52 → 53, 63, 86.
+    The one change in both arms: "Which kind of release type is the most popular?" had taken
+    the answer certified for "What type of musical album is the most popular?"; it is now
+    refused. Against Genie's 23 real errors: default p = 0.23, P8 on p = 0.0015.
+
+- **2026-12-22 — PLAN 11.3: the certified SQL shown to the planner; measured, not shipped.**
+  Genie's space gets the stand-in's certified pairs as example SQL. The planner saw only
+  their questions. The variant shows each certified answer's SQL on one line under its
+  question (`docs/baselines/standin-gpt6luna-p113-2026-12-22.prompt.patch`, with a test).
+  - **KaggleDBQA dev on the warehouse.** `scripts/kaggledbqa_warehouse_dev.py
+    --leave-one-out` gives each of the 65 dev questions the schema's other certified answers.
+    65 ×3, P8 off. Right / wrong / refused:
+    - no certified answers (11.2's run): 41 / 9 / 15;
+    - the questions listed (today): 44 / 14 / 7;
+    - SQL shown: 46 / 11 / 8;
+    - SQL shown with a stricter routing rule ("only when that SQL answers this question
+      exactly, showing, measuring and filtering what it asks"): 42 / 10 / 13.
+    The listed questions refuse less than no certified answers (9 / 1, p = 0.022). Five of
+    their wrong answers route to another question's certified answer: "Which state has the
+    most wildfires?" to the year's, "Where was the last…" to "When was the last…". Shown,
+    the SQL drops the clearest of these. No pair differs significantly.
+  - **Spider dev, `--certify-half on`** (156 certified, 803 test questions, ×3, values and
+    joins). Right / wrong / refused:
+    - listed: 659 / 103 / 41;
+    - shown: 673 / 99 / 31 (right 14 / 28, p = 0.044; wrong 15 / 11, p = 0.56);
+    - stricter rule: 673 / 101 / 29.
+    The gain is on the 647 questions with no certified wording: right 511 → 524, wrong 98
+    → 93. The three runs overlapped and hit OpenAI's rate limit (HTTP 429). Each was rerun
+    from its own recorded replies, so only the lost calls went live and no question errored.
+  - **Live through `ask()` on the warehouse** (catalog without the question's own answer).
+    "Which state has the most wildfires?" writes its own `GROUP BY STATE` (CA, 189,550, as
+    the reference); listed-only had routed it to the year's answer. "Top 5 analyzing labs"
+    gives CA1, NY1, WA1, FL1, MI1, as the reference; listed-only had refused it.
+  - **The stand-in, once (146 ×3, both arms, fresh replies).** 11 answers no earlier label
+    covers were rated: Claude first after checking the data, then gpt-5.1; merged 9 real
+    errors and 2 benchmark faults.
+    - Default: right 66 → 74, refused 38 → 26 (16 / 4, p = 0.012), real errors 17 → 23
+      (1 / 7, p = 0.070), acceptable 91 → 97 (p = 0.33).
+    - P8 on: 63 → 64, 52 → 53, 8 → 8, 86 → 85 (each p = 1).
+    Four of the 7 new real errors had been answered acceptably and now route to the certified
+    answer of another question, e.g. "Which country is Chinon-A3 in?" and "…Kursk-1…" to
+    "Which country is Kaiga-4 built in?". Routed cases went from 12 to 18, routed wrong ones
+    from 1 to 6. Both readings take the same route, so the gate passes it; P8's second reader
+    does not take it. The dev suites have no question that matches a certified question's
+    wording but names a different value. So the dev gain did not carry over, and the default
+    would make as many real errors as Genie (23). Details:
+    `docs/adjudication/README.md`.
+  - **Not shipped:** the code is unchanged. What it shows: a route both readings take is
+    not checked by the gate. A dev check needs questions that match a certified question's
+    wording but name another value.
+
+- **2026-12-22 — PLAN 11.2: a table qualified with the catalog's tenant id is that table.**
+  The catalog summary the model reads starts with `tenant=<id>`. On Databricks the model
+  often writes that id as the schema (`kaggledbqa_Pesticide.sampledata15`). The validator
+  refused it as an unknown table, and its message never said to drop the qualifier. Found in
+  the stand-in's trace (24 questions in four schemas lost a reading to it). The stand-in is a
+  holdout, so it was measured on dev questions first.
+  - **A dev suite on the warehouse.** `scripts/kaggledbqa_warehouse_dev.py` turns the
+    stand-in schemas' certified fewshot questions (KaggleDBQA dev, 65 questions) into a suite:
+    the certified SQL, already converted and verified, is the reference, and the catalog has
+    no certified answers. One live run, 3 repeats, P8 off: 41 right / 8 wrong / 16 refused.
+    309 of the 699 replies (in 309 of 390 readings) qualify a table with the tenant id. 295
+    of those readings recovered by a regeneration (one extra model call each), and 14 were
+    refused (`unstable_answer` 9, `no_stored_value` 3, `validation_failed` 2). The DuckDB dev
+    suites never do this.
+  - **The fix.** The validator now accepts that one qualifier: the catalog's own tenant id,
+    any case, with no catalog part. It drops the qualifier before every check, so the
+    allowlist, the row filters and the configured schema apply as for a bare name. Any other
+    schema or a three-part name is still refused. Tests: the qualified name validates and
+    compiles without it; another schema and a three-part name are refused; the row-filter
+    escape probes gain `chinook.Customer`. Both fail on the old code.
+  - **Dev, the same replies replayed.** The run needs 395 replies, down from 699 (−43%; 5 new
+    prompts answered live). Right / wrong / refused 41 / 8 / 16 → 41 / 9 / 15, each paired
+    exact p = 1. No reading is refused for a qualifier now. The new wrong answer had been
+    refused: "How much federal funding did Faifaix County, VA schools receive in all forms?"
+    now sums `t_fed_rev` where the district is like '%Fairfax%' and `State_Code = 51`. No
+    row matches, so it returns NULL against the reference's 126,916.
+  - **The stand-in, once (146 ×3, both arms).** It replays 8.2's replies; 54 (P8 off) and 2
+    (P8 on) prompts the fix newly reaches went to the live model.
+    - Default: 930 replies instead of 1,579 (−41%). Right 66 → 66, refused 41 → 38, real
+      errors 15 → 17 (0 / 2, p = 0.5), acceptable answers 90 → 91 (p = 1).
+    - P8 on: 930 instead of 1,300 (−28%). Right 62 → 63, refused 55 → 52, real errors 7 → 8
+      (p = 1), acceptable 84 → 86 (p = 0.5).
+    - Every wrong answer returns rows an earlier label covers, so there are no new packets.
+      The two new real errors are two questions that had been refused (GreaterManchesterCrime
+      002, WorldSoccerDataBase 003). They return the rows Genie's own wrong answers return;
+      with P8 on, the second is refused.
+    - One right answer became a refusal (TheHistoryofBaseball 023, default arm). A second
+      reading's first draft, refused before for its qualifier and regenerated into a query
+      that agreed, now runs as written. It counts awards per player, disagrees, and the gate
+      refuses that repeat.
+    - Against Genie's 23 real errors: 17 by default (p = 0.33) and 8 with P8 on (p = 0.0041).
+      Acceptable answers 91 and 86 to Genie's 121.
+  - Checked live through `ask()` on the warehouse with `gpt-6-luna`, on two dev questions.
+    Both readings' drafts qualify their tables and now pass on the first attempt; the
+    executed SQL has no qualifier. "Provide the list of products with pesticide residues
+    detected": 19 products, right. "How many Wisconsin school districts receive federal
+    funding?": 424, the rows the recorded runs return. Exact match grades that wrong against
+    a reference that counts district names containing 'Wisconsin'.
+  - What still refuses on the warehouse dev run with the fix is the planner's own refusals
+    (82 readings, 16 questions: a rate with no denominator, an undefined "most effective" or
+    "most popular", a word that is a stored value) and the gate (9 readings, 6 questions).
+    No validator or warehouse failures are left. Each gate refusal checked is a real
+    disagreement: a count against a sum of downloads; a regeneration that hard-coded a state
+    code and added a filter; a measure shown by one reading only, which the gate refuses on
+    purpose because the answer shown must be confirmed in full. The rest are a reading with
+    no query.
+  - Files: `docs/baselines/kaggledbqa-dev-warehouse-gpt6luna-p11-{before,after}-2026-12-22.json`,
+    `docs/baselines/standin-gpt6luna-p11-{off,on}-2026-12-22.json`, and
+    `docs/adjudication/standin-gpt6luna-p11-2026-12-22-labels-by-arm.json`. The replies are
+    in `data/kaggledbqa/runs/` (`dbxdev-p11-cache-*`, `standin-p11-cache-*`). pytest 668
+    passed.
+
+- **2026-12-22 — PLAN 11.1: second review fixes.** A second code review (high) of Phases
+  9 and 10 reported five issues. Each was reproduced on DuckDB before any change.
+  - **Non-text columns catalogued as text.** The missing-value rewrite (`LOWER(TRIM(col))`
+    before a cast) failed on a column catalogued as text but stored as TIME or TIMESTAMPTZ.
+    The catalog builders write types they do not know as text. So `CAST(taken AS DATE)` on a
+    TIMESTAMPTZ column raised a binder error where it ran before. The rewrite now reads the
+    column as text first (`LOWER(TRIM(CAST(col AS TEXT)))`); the ELSE branch keeps the
+    column's own type.
+  - **TRY_CAST on comparisons that are not keys.** In a JOIN's ON, a comparison the
+    validator takes for no key (`CAST(level AS DOUBLE) = s.threshold`, or two columns of one
+    table) became TRY_CAST, so text that is not a number dropped rows. Now only an integer
+    cast compared with another table's column becomes TRY_CAST; the validator approves that
+    only on a join key.
+  - **A text one side read as a number merged keys.** This happened with a cast,
+    `CAST(e.ref AS INT) = a.id` with both stored as text, and with none, `e.account_id =
+    a.id`, a number against a text one side. DuckDB, SQLite and Databricks read the text as
+    a number. When the one side holds '1' and '01', both forms count one event twice. The
+    validator now compares each side as the engine will (as cast, else as stored). It
+    refuses text read as a number on the one side (`sql.join_cast`, "write the number side
+    as text"). The uncast case predates Phase 9.
+  - **An integer key cast to 32-bit INT counted as the key.** It can wrap where overflow is
+    not an error (Databricks with ANSI mode off). DuckDB and the stand-in's warehouse raise
+    CAST_OVERFLOW instead. An integer column now counts as the key only as text or BIGINT.
+  - **Not changed: an integer one side written as text.** `CAST(a.id AS VARCHAR) =
+    e.account_id` misses text written '1.0', '01' or ' 1'. Reading that text as a number
+    instead matches '01', but it is not better everywhere: DuckDB reads '1.5' as 2, a wrong
+    match where text matches nothing, and Databricks fails on '1.0' either way. Spider dev
+    has six keys stored as a number on one side and as text on the other. All six keep the
+    text on the many side, and it holds plain integers (one value is ''). KaggleDBQA has no
+    such keys.
+
+  Tests and replays:
+  - Each change has a test that fails on the old code (8 cases) and passes on the new.
+  - Replays with every reply recorded (no model call, 0 missing): Spider dev 400 ×3,
+    KaggleDBQA dev 85 ×3, and the stand-in 146 ×3 in both arms. No verdict, outcome,
+    fingerprint or refusal changes. The SQL differs only by the text cast, in 23, 3, 8 and
+    9 cases.
+  - Checked live through `ask()` with `gpt-6-luna`:
+    - Spider car_1 average horsepower: 105.0825, as the reference.
+    - Shifts per date on a TIMESTAMPTZ column catalogued as text: 2 and 1. Before the fix,
+      a binder error.
+    - Total paid per account, where the one side's text keys are '1' and '01'. Both readings
+      first wrote the uncast join. The old validator approved it, and it answers 15 for both
+      accounts. Now it is refused, rewritten with the number as text, and answered 15 for
+      'harbor' alone, which is right.
+  - Also checked, no defect: the two-readings gate. Of the 34 distinct dev questions it
+    refused on disagreement, 16 differ in row count, 9 in values, and 9 have one reading with
+    no query. None differ only in how a value is typed.
+  - pytest 666 passed.
+
+- **2026-12-22 — PLAN 10.4 completed: the second rater, and P21 with P8 on.** Sam added
+  OpenAI credits, so both waiting runs ran.
+  - gpt-5.1 (medium reasoning) rated s014–s018: real error for s017 and s018, benchmark
+    fault for the other three. Merged as before (real error if either rater says so), the
+    labels are Claude's: 3 real errors, 2 defensible readings. P21's counts are final: real
+    errors 16, acceptable answers 101.
+  - P21 with P8 on (first readings replayed from the P21 arm's recording, second readings
+    fresh from gpt-6.1-terra, no failed call; `docs/baselines/standin-gpt6luna-p21-p8on-2026-12-22.json`):
+    74 right, 40 refused, real errors 11 (7.5%, 95% CI 4.3–13.0%), acceptable answers 95.
+    Every wrong answer returns rows an earlier label covers.
+  - Against Genie's 23 real errors: 7 only ours, 19 only Genie's, 4 both (p = 0.029), the
+    first arm under 23 with significance that also answers more than the default. Against P8
+    alone (62 / 55 / 7 / 84): right 3 / 15 (p = 0.0075), refused 21 / 6 (p = 0.0059), real
+    errors 1 / 5 (p = 0.22). Against P21 alone, P8 trades 5 real errors (6 / 1, p = 0.125)
+    for 11 more refusals (7 / 18, p = 0.043).
+  - Genie still gives more acceptable answers against every arm (121 to our 95 with both
+    switches, p = 0.0001): it answers 144 of 146.
+
+- **2026-12-22 — PLAN 10.5: pull request text for Phases 9 and 10; Phase 10 done.** No pull
+  request is open for Phase 9 (the last merged is #19, Phase 8), so one text covers both. It
+  is ready for Sam to open (HANDOVER: Sam opens and merges). P8 and P21 stay off; the text
+  gives the evidence for each.
+
+- **2026-12-22 — PLAN 10.4: confirming run on the stand-in, with P21 as a third arm.**
+  - 10.1's code replays 9.3's recorded replies for both arms (P8 off and on) without a miss,
+    and changes no verdict, SQL text or outcome in any of the 146 questions: 10.1's fixes do
+    not touch an answer there. 10.2 shipped nothing. So the default and P8 numbers stay 9.3's.
+  - P21's prompt variant (`docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`, not
+    shipped), fresh replies, P8 off: 76 right, 29 refused, 41 graded wrong. 36 of the wrong
+    answers return rows an earlier label covers; 5 are new (s014–s018), rated by Claude after
+    checking the data: 3 real errors (an election rate per ballot, not per player; "the most
+    popular release on houston" without the houston tag; a season for "which year") and 2
+    defensible readings (MAX salary per award, six awards tied; 10-degree latitude bands).
+  - Real errors 16 (11.0%, 95% CI 6.9–17.1%; at most 18 when the second rater runs),
+    acceptable answers 101 (at least 99), against the default's 15 and 90 and Genie's 23 and
+    121. Paired with the default: right 3 / 13 (p = 0.021), refused 17 / 5 (p = 0.017),
+    acceptable 5 / 16 (p = 0.027), real errors 2 / 3 (p = 1; at most 2 / 5, p = 0.45).
+    Against Genie: real errors 8 only ours, 15 only Genie's, 8 both (p = 0.21); acceptable
+    answers still Genie's (28 only Genie, 8 only ours, p = 0.0012).
+  - On the stand-in P21 adds 10 right answers for 1 to 3 more real errors, a better trade
+    than KaggleDBQA dev showed (10.3: about as many new wrong answers as right). Each is one
+    fresh sample.
+  - Not run: the second rater (gpt-5.1) for s014–s018, and the P21 arm with P8 on. The
+    OpenAI account ran out of credits during that arm: every gpt-6.1-terra call answered
+    HTTP 429 "You have no credits remaining", so its 146 results were discarded. Every
+    other run of Phase 10 had no failed model call.
+  - Files: `docs/baselines/standin-gpt6luna-p21-2026-12-22.json` (+ `.prompt.patch`),
+    `docs/adjudication/standin-gpt6luna-p21-2026-12-22-{packets,packets.key,labels-claude,
+    labels-by-arm}.json`, the five packets on the rating page (a sixth set, s014–s018) and in
+    `review-desk-key.json`.
+
+- **2026-12-22 — PLAN 10.3: P21 measured on the dev suites, not shipped.** The variant
+  changes only the planner prompt: when the catalog lacks something the question needs (a
+  rate with no denominator, a quality no column records), answer the closest question it
+  does answer and state it in a `reading` field; refuse only when nothing listed relates
+  to the question. The code still reads only `sql`, so the reading is not shown. Fresh runs
+  (a prompt change alters every request), each paired with a fresh run of the same code
+  without it; right / wrong / refused, then cases right or wrong in only one arm:
+  - KaggleDBQA dev: 43 / 18 / 24 to 50 / 23 / 12. Right 2 / 9 (p = 0.065), wrong 3 / 8
+    (p = 0.23). Measured again on top of 10.2's prompt rule: 44 / 18 / 23 to 52 / 24 / 9,
+    right 2 / 10 (p = 0.039), wrong 2 / 8 (p = 0.11). 135 of 542 replies stated a reading.
+  - Spider dev (with 10.2's rule in both arms): 326 / 54 / 20 to 328 / 55 / 17, right 8 /
+    10 (p = 0.82), wrong 2 / 3 (p = 1). Spider's questions seldom ask for what the data
+    lacks.
+  - With P8 on (gpt-6.1-terra as the second reader, 10.2's rule in both arms), KaggleDBQA
+    dev 41 / 12 / 32 to 43 / 16 / 26: right 6 / 8 (p = 0.79), wrong 0 / 4 (p = 0.125). P8's
+    own effect in the same runs, 44 / 18 / 23 to 41 / 12 / 32 (wrong 6 / 0, p = 0.031),
+    repeats 9.1: fewer wrong answers, more refusals.
+  - The 8 new wrong answers (P21 alone, read against the data, not adjudicated) are mostly
+    not close readings. Three answer "the most crimes at a location" for a street, a
+    neighborhood (the table has a neighborhood code) or one street's rate (that one returns
+    the street's name). "The top 20 instrumental albums since 2000" drops 'instrumental';
+    "the top 20 pop albums" looks for 'pop' in album names, not the tag that stores it;
+    "what type of album is the most popular" answers 'album'. One adds a "Manchester" filter
+    to a table that is all Greater Manchester; one counts another table's rows for "entries
+    of each food".
+  - Six of the 9 new right answers take the reading the references take: the most recorded
+    burglaries for a burglary rate, the most tests for the "most used" pesticides, the
+    method used most often for the "most effective". The other three were refused before
+    for other reasons (a decline over "in Manchester", two pairs of readings that
+    disagreed).
+  Recorded in P21; 10.4 runs it on the stand-in, where the gap to Genie is measured.
+
+- **2026-12-22 — PLAN 10.2: a word the planner says the data lacks, stored as a value:
+  measured, rejected.** Two designs; neither meets the bar (refusals fall, wrong answers do
+  not rise), so the code is unchanged.
+  - The planned design: when the planner declines, one bounded lookup per table for words of
+    the question stored as a whole value of a text column, then one more try with the column
+    named. Replayed on KaggleDBQA dev (recorded replies, so only the change differs) it made
+    44 / 14 / 27 (right / wrong / refused) into 45 / 18 / 22: one more right answer
+    (`USWildFires_001`) and four more wrong ones. Everyday words are stored values ('in' is a
+    state code, 'to' a commodity code, 'the' a tag, 'type' an artist), and one hit per
+    column kept 'the' where 'pop' was stored: `WhatCDHipHop_003` filtered on "what", "are"
+    and "the"; `Pesticide_012` and `_013` listed every sample's state with no sample id.
+    Spider dev unchanged.
+  - In its place, one prompt rule: a word of the question may be a value stored in a text
+    column; every value written is checked against the data. A prompt change alters every
+    request, so it was measured fresh, beside a fresh rerun of the unchanged code. That rerun
+    alone moved 8 KaggleDBQA dev cases from the recorded run (44 / 14 / 27 to 43 / 18 / 24).
+    With the rule: 44 / 18 / 23 against that rerun (only-one-side right 3 / 4, wrong 2 / 2,
+    p = 1), and Spider dev 326 / 54 / 20 against the recorded 326 / 56 / 18 (p = 1 /
+    0.625). The question it was for, "What are the top 20 pop albums?", was still refused,
+    and "the top 20 instrumental albums since 2000" was answered once by searching album
+    names for "instrumental" instead of the tag.
+
+- **2026-12-22 — PLAN 10.1: review fixes for Phase 9.** A code review of Phase 9 (high
+  effort) reported five issues. Each was reproduced first; four were real, and each now has a
+  test that fails on the old code and passes on the new:
+  - A text key on a join's one side read as an integer counted as that key, though it merges
+    keys ('01' and '1'; DuckDB rounds '1.5' to 2), so a many-side row could join two and a
+    SUM count it twice. It is now the key only on the many side; on the one side the model
+    is told to write the number side as text (`sql.join_cast`).
+  - On Postgres `CAST(… AS VARCHAR(1))`, `CHAR` (CHAR(1) there) and `BIT` counted as the key,
+    as did Databricks `INT8` (TINYINT). Only whole integers and unbounded text do now.
+  - A filter in a JOIN's ON (`CAST(level AS DOUBLE) = 12`) became TRY_CAST, so text that is
+    not a number dropped rows instead of failing. Only a key comparison does now.
+  - Value grounding rewrote the missing-value markers ('n/a' into a stored 'N/A'), so a
+    marker failed the cast again. The markers are now added after grounding.
+  - Not reproduced: the fan-out check trusting a rounding cast; the join check refuses it
+    first.
+  Found while fixing the last one, and fixed: grounding replaces a literal everywhere it
+  occurs, so 'rock' compared with two columns, stored as written in one, was rewritten in
+  both. Dev replays (every reply recorded, no model call): Spider dev 326 / 56 / 18 and
+  KaggleDBQA 44 / 14 / 27, the same SQL and outcomes case for case. Live through `ask()`
+  with `gpt-6-luna`: the `employee_hire_evaluation` bonus question still answers ("Louis
+  Deacon"; the model cast the many side's text key to INT, which stays allowed). pytest 659
+  passed.
+
+- **2026-12-22 — PLAN 9.4: pull request text for Phase 9; Phase 9 done.** Phase 8 reached
+  `main` by pull request #19 (first written here as no pull request yet, with one text for
+  both phases). The text for 9.1–9.3 is ready for Sam to open (HANDOVER: Sam opens and
+  merges). Checking it against the 9.1 traces corrected 9.2's entry: 58 of 66
+  database rejections on Spider dev and 13 of 17 on KaggleDBQA were a marker, not 63 and 17.
+
+- **2026-12-22 — PLAN 9.3: the confirming runs replayed with 9.1 and 9.2.** The model replies
+  that 7.3 and 8.2 recorded, replayed with today's code (no model call), both arms each:
+  - **Spider test 400: no answer changes** in either arm (311 / 40 / 49 by default, 300 / 31 /
+    69 with P8). Nine queries now carry the marker check and return the same rows; test_0996
+    returns another sample of its capped 10,000 rows, as it does on every run. Real errors stay
+    12 and 3.
+  - **The stand-in, on the warehouse:** 5 questions refused in 8.2 are answered in both arms;
+    the warehouse had rejected `CAST(Capacity AS DOUBLE)` or `CAST(concen AS DOUBLE)` on a
+    stored ''. Three are right (GeoNuclearData 000, 018, 020). "What nuclear station has the
+    largest capacity?" names Taishan-1 (1660 MW, tied with Taishan-2) where the reference sorts
+    the text and names Shin-Kori-1 (998): benchmark fault for both raters. "The top 10
+    commodities that have the highest residue" ranks by the largest single residue where the
+    reference sums them: Claude defensible reading, gpt-5.1 real error, merged real error.
+    Default 63 / 46 / 14 → **66 right / 41 refused / 15 real errors** (10.3%, 95% 6.3–16.3%),
+    acceptable answers 86 → 90; P8 on 59 / 60 / 6 → **62 / 55 / 7** (4.8%, 2.3–9.6%), acceptable
+    80 → 84. Against Genie's 23 real errors: default only ours 10, only Genie's 18, both 5 (p =
+    0.19); P8 on 5, 21 and 2 (p = 0.0025). P8 on against off: real errors 15 → 7 (p = 0.022),
+    refusals 41 → 55 (p = 0.004).
+  Model ratings; no person has rated these. The two new packets are on the rating page (s012,
+  s013; 290 packets now). Files: `docs/baselines/standin-gpt6luna-p9-{off,on}-2026-12-22.json`,
+  `docs/adjudication/standin-gpt6luna-p9-2026-12-22-*`.
+
+- **2026-12-22 — PLAN 9.2: a missing-value marker is read as missing.** 58 of the 66
+  database rejections on Spider dev and 13 of the 17 on KaggleDBQA (9.1's replay; first
+  written here as 63 and 17, corrected in 9.4) are one error: a text column that holds
+  numbers also stores 'null' or '' (car_1 `Horsepower` and `MPG`, wta_1 `player_id`,
+  KaggleDBQA `concen`, `birth_year`, `death_year`), and the cast to a number stops at the
+  first one (for wta_1, the database's own cast when a text key meets a number key). The
+  rest: 5 dates written 19800930, 3 lists mixing numbers and text, 4 '1,046'. The person was
+  told "Could not produce a valid query",
+  which no rewording fixes. The rewrites now read a marker ('', 'null', 'none', 'nan',
+  'n/a', 'na', trimmed, any case) as NULL before a cast of a text column to a number or a
+  date, so it is left out as a missing number is; other text that is not a number ('1,046',
+  a date in another format) still fails and the question is still refused. In a join's ON
+  the cast becomes TRY_CAST: text that is not a number equals no number key. The model's own
+  TRY_CAST and casts of other columns are left alone, and no statement is added. Paired, the
+  same replies replayed: **Spider dev 326 / 47 / 27 → 326 / 56 / 18**; **KaggleDBQA 43 / 13 /
+  29 → 44 / 14 / 27** (Pesticide_000 now right). All 10 answers the grader now calls wrong
+  are right on the data. The references run on SQLite, which compares these columns as text,
+  where 'null' sorts above every digit and counts as 0 in arithmetic:
+  - "cars with horsepower over 150": the reference counts 281 of 406 cars (a text
+    comparison); the data has 49 (two wordings);
+  - "the car with the highest mpg": the reference's citroen has MPG 'null'; the highest is
+    mazda's 46.6;
+  - "the largest horsepower among 4-cylinder cars": the reference's ford has 'null'; the
+    largest is 115 (two wordings);
+  - "the maximum mpg" of a group: the reference answers the text 'null'; the data 43.1 (two
+    wordings);
+  - "the average horsepower before 1980": the reference counts its two 'null's as 0
+    (111.13); we leave them out (111.84);
+  - "the average lifespan of a player" (KaggleDBQA): the reference reads '' as year 0 and
+    answers −943 years; we answer 68.1;
+  - wta_1 471, "total ranking points for each player": we total per player, the reference
+    per first name.
+  On dev these are explained, not rated; 9.3 rates what changes in the confirming runs. Not
+  handled: a comparison across types written without a cast (wta_1 460 still fails on a ''
+  key). Checked live through `ask()` with `gpt-6-luna` on the Spider car_1 copy: 49 and
+  111.84, where both questions were refused.
+
+- **2026-12-22 — PLAN 9.1: a join key compared through a cast is that key.** Replaying the
+  latest dev runs with each rejected query's message kept (Spider dev 400 ×3 of 6.2;
+  KaggleDBQA fewshot with docs of 5.7, P8 off; both reproduce their recorded verdicts case
+  for case) shows why "Could not produce a valid query" refusals happen. On Spider dev 88 of
+  the 2,400 readings ended without a valid query (66 rejected by the database), and 15 of
+  the 31 refused questions were refused for it; on KaggleDBQA 18 of 510 (17 by the
+  database), 4 of 29. Two causes are not about the question. One: when a key is stored as
+  a number in one table and as text in the other (Spider copies type each column by its
+  values), DuckDB needs a cast, and the validator took only bare columns in a join, so
+  `CAST(e.Employee_ID AS TEXT) = v.Employee_ID` was refused (8 questions; the other cause is
+  9.2). Now a cast of an integer or text key column to an integer or text type counts as
+  that key in the join and fan-out checks; the database's own comparison of the two types
+  would merge no more keys. A cast of a float or a date key is not that key (it can join
+  other rows), and the fan-out check still applies through the cast. Paired, the same
+  replies replayed: **Spider dev 322 / 47 / 31 → 326 / 47 / 27** (right / wrong / refused;
+  four refusals right, none wrong: concert_singer 24 and 25, employee_hire_evaluation 279
+  and 280; exact McNemar p = 0.125); KaggleDBQA no change, P8 off (43 / 13 / 29) or on (40 /
+  11 / 34). The two other cast-join questions (wta_1 460 and 471) now pass the validator and
+  fail at the database on keys stored as '' (9.2). Checked live through `ask()` with
+  `gpt-6-luna` on the Spider `employee_hire_evaluation` copy: both wordings of the bonus
+  question are answered ("Louis Deacon") with the cast join, where they were refused.
 
 - **2026-12-22 — PLAN 8.4: pull request text for Phase 8; Phase 8 done.** Phase 7 reached
   `main` by pull request #18. The text for 8.1–8.3 is ready for Sam to open (HANDOVER: Sam

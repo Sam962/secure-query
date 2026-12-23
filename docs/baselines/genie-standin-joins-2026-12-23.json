@@ -1,0 +1,2119 @@
+{
+ "note": "PLAN 12.7: Genie re-run on the two stand-in schemas that got joins in 12.2 (StudentMathScore 15 questions, TheHistoryofBaseball 19), x3 on Databricks, with the same join specs in their spaces and nothing else changed; graded by exact match, then rated (one new answer, s030; the rest return rows an earlier label covers)",
+ "schemas": {
+  "StudentMathScore": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 0,
+    "correct": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.0,
+    "wrong_rate": 0.0,
+    "wrong_rate_ci95": [
+     0.0,
+     0.0
+    ],
+    "flip_rate": null,
+    "over_refusal": null
+   },
+   "genie": {
+    "name": "genie",
+    "total": 15,
+    "correct": 9,
+    "wrong": 6,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.6,
+    "wrong_rate": 0.4,
+    "wrong_rate_ci95": [
+     0.19824228082594664,
+     0.642535572434923
+    ],
+    "flip_rate": 0.3333333333333333,
+    "over_refusal": 0.0
+   },
+   "gate": {
+    "sq_wrong_ub_le_2pct": true,
+    "sq_wrong_below_genie": true,
+    "sq_answer_rate_ge_70pct": false,
+    "pass": false
+   },
+   "suite": "data/h2h/kaggledbqa/StudentMathScore/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int \u2014 the state code of the FINREV_FED_17\n      idcensus: int \u2014 the idcensus of the FINREV_FED_17\n      school_district: str \u2014 the school district of the FINREV_FED_17\n      nces_id: str \u2014 the nces id of the FINREV_FED_17\n      yr_data: int \u2014 the year data of the FINREV_FED_17\n      t_fed_rev: int \u2014 Total federal revenue through the state to each school district.\n      c14: int \u2014 Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int \u2014 Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int \u2014 the state code of the FINREV_FED_KEY_17\n      State: str \u2014 the state of the FINREV_FED_KEY_17\n      #_Records: str \u2014 the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int \u2014 the year of the NDECoreExcel_Math_Grade8\n      state: str \u2014 the state of the NDECoreExcel_Math_Grade8\n      all_students: str \u2014 the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int \u2014 the average scale score of the NDECoreExcel_Math_Grade8\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: For each state, when was the last time the average score data was collected?\n  - k02: How much federal funding did Faifaix County, VA schools receive in all forms?\n  - k03: How much did the federal government spend in No Child Left Behind funding in 2017?\n  - k04: How many Wisconsin school districts receive federal funding?\n  - k05: Which state performs best on the NAEP 8th grade math test?\n  - k06: Which federally-funded state performs worst on the NAEP math exam for eighth graders?\n  - k07: What is the average NAEP math score for all eighth graders in federally-funded states?\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - FINREV_FED_17.state_code \u2192 FINREV_FED_KEY_17.State_Code\n  - FINREV_FED_KEY_17.State \u2192 NDECoreExcel_Math_Grade8.state",
+   "systems": {
+    "genie": {
+     "cases": [
+      {
+       "id": "kaggledbqa_test_StudentMathScore_000",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "fb7f58f87ebe79fb",
+       "outcomes": [
+        "ad72f7563694750c",
+        "ad72f7563694750c",
+        "fb7f58f87ebe79fb"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_districts AS (\n  SELECT \n    `school_district`, \n    `t_fed_rev`, \n    RANK() OVER (ORDER BY `t_fed_rev` DESC) AS rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\n  WHERE `school_district` ILIKE '%Wisconsin%' AND `t_fed_rev` IS NOT NULL AND `school_district` IS NOT NULL\n)\nSELECT `school_district`, `t_fed_rev`\nFROM ranked_districts\nWHERE rank = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_districts AS (\n  SELECT \n    finrev_fed_17.school_district, \n    finrev_fed_17.t_fed_rev, \n    RANK() OVER (ORDER BY finrev_fed_17.t_fed_rev DESC) AS rank\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17\n  WHERE finrev_fed_17.t_fed_rev IS NOT NULL \n    AND finrev_fed_17.school_district IS NOT NULL\n    AND finrev_fed_17.state_code = (\n      SELECT State_Code FROM workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 WHERE State ILIKE '%Wisconsin%'\n    )\n)\nSELECT school_district, t_fed_rev\nFROM ranked_districts\nWHERE rank = 1",
+         "fingerprint": "ad72f7563694750c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_districts AS (\n  SELECT \n    finrev_fed_17.school_district,\n    finrev_fed_17.t_fed_rev,\n    RANK() OVER (ORDER BY finrev_fed_17.t_fed_rev DESC) AS rnk\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 \n    ON finrev_fed_17.state_code = finrev_fed_key_17.State_Code\n  WHERE finrev_fed_key_17.State ILIKE '%Wisconsin%'\n    AND finrev_fed_17.t_fed_rev IS NOT NULL\n    AND finrev_fed_17.school_district IS NOT NULL\n)\nSELECT school_district, t_fed_rev\nFROM ranked_districts\nWHERE rnk = 1",
+         "fingerprint": "ad72f7563694750c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH ranked_districts AS (\n  SELECT \n    `school_district`, \n    `t_fed_rev`, \n    RANK() OVER (ORDER BY `t_fed_rev` DESC) AS rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\n  WHERE `school_district` ILIKE '%Wisconsin%' AND `t_fed_rev` IS NOT NULL AND `school_district` IS NOT NULL\n)\nSELECT `school_district`, `t_fed_rev`\nFROM ranked_districts\nWHERE rank = 1",
+         "fingerprint": "fb7f58f87ebe79fb",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "Which school district receive the most of federal revenue through state in Wisconsin?",
+        "reference_sql": "SELECT T1.school_district FROM FINREV_FED_17 AS T1 JOIN FINREV_FED_KEY_17 AS T2 ON T1.state_code = T2.state_code WHERE T2.state = 'Wisconsin' ORDER BY T1.t_fed_rev DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           "MILWAUKEE CITY SCHOOL DISTRICT"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           "WISCONSIN RAPIDS SCHOOL DISTRICT",
+           4570
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_001",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "efcfc29497a6549a",
+       "outcomes": [
+        "efcfc29497a6549a",
+        "efcfc29497a6549a",
+        "efcfc29497a6549a"
+       ],
+       "samples": [],
+       "sql": "SELECT AVG(c14) AS avg_title1_fund_virginia FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE state_code = 51 AND c14 IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT AVG(c14) AS avg_title1_fund_virginia FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE state_code = 51 AND c14 IS NOT NULL",
+         "fingerprint": "efcfc29497a6549a",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT AVG(TRY_CAST(`c14` AS DOUBLE)) AS avg_title1_fund\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `state_code` = 51 AND `c14` IS NOT NULL",
+         "fingerprint": "efcfc29497a6549a",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT AVG(TRY_CAST(`c14` AS DOUBLE)) AS avg_title1_fund\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `state_code` = 51 AND `c14` IS NOT NULL",
+         "fingerprint": "efcfc29497a6549a",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What is the average Title 1 fund in Virginia?",
+        "reference_sql": "SELECT AVG(TRY_CAST(T1.c14 AS DOUBLE)) FROM FINREV_FED_17 AS T1 JOIN FINREV_FED_KEY_17 AS T2 ON T1.state_code = T2.state_code WHERE T2.state = 'Virginia'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           2006.1278195488721
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           712.125
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_004",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "929e0919ef1c3696",
+       "outcomes": [
+        "929e0919ef1c3696",
+        "929e0919ef1c3696",
+        "929e0919ef1c3696"
+       ],
+       "samples": [],
+       "sql": "SELECT `state` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `average_scale_score` IS NOT NULL AND `state` IS NOT NULL ORDER BY `average_scale_score` DESC LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `average_scale_score` IS NOT NULL AND `state` IS NOT NULL ORDER BY `average_scale_score` DESC LIMIT 1",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `average_scale_score` IS NOT NULL AND `state` IS NOT NULL ORDER BY `average_scale_score` DESC LIMIT 1",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `average_scale_score` IS NOT NULL AND `state` IS NOT NULL ORDER BY `average_scale_score` DESC LIMIT 1;",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_006",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "0928c33112b256ed",
+       "outcomes": [
+        "0928c33112b256ed",
+        "0928c33112b256ed",
+        "0928c33112b256ed"
+       ],
+       "samples": [],
+       "sql": "WITH state_revenue AS (\n  SELECT fk.State, SUM(f17.t_fed_rev) AS total_revenue\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 fk ON f17.state_code = fk.State_Code\n  WHERE f17.t_fed_rev IS NOT NULL\n  GROUP BY fk.State\n),\nstate_avg_score AS (\n  SELECT ng.state, AVG(ng.average_scale_score) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 ng\n  WHERE ng.average_scale_score IS NOT NULL\n  GROUP BY ng.state\n)\nSELECT sr.State, sr.total_revenue, sas.avg_score\nFROM state_revenue sr\nJOIN state_avg_score sas ON sr.State = sas.state\nWHERE sr.total_revenue = (SELECT MAX(total_revenue) FROM state_revenue)\n",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT fk.State, SUM(f17.t_fed_rev) AS total_revenue\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 fk ON f17.state_code = fk.State_Code\n  WHERE f17.t_fed_rev IS NOT NULL\n  GROUP BY fk.State\n),\nstate_avg_score AS (\n  SELECT ng.state, AVG(ng.average_scale_score) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 ng\n  WHERE ng.average_scale_score IS NOT NULL\n  GROUP BY ng.state\n)\nSELECT sr.State, sr.total_revenue, sas.avg_score\nFROM state_revenue sr\nJOIN state_avg_score sas ON sr.State = sas.state\nWHERE sr.total_revenue = (SELECT MAX(total_revenue) FROM state_revenue)\n",
+         "fingerprint": "0928c33112b256ed",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT \n    k.state AS state,\n    SUM(f.t_fed_rev) AS total_revenue,\n    AVG(n.average_scale_score) AS avg_score\n  FROM \n    workspace.kaggledbqa_studentmathscore.finrev_fed_17 f\n    JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 k ON f.state_code = k.State_Code\n    JOIN workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 n ON k.State = n.state\n  WHERE f.t_fed_rev IS NOT NULL AND n.average_scale_score IS NOT NULL\n  GROUP BY k.state\n)\nSELECT state, total_revenue, avg_score\nFROM (\n  SELECT state, total_revenue, avg_score, RANK() OVER (ORDER BY total_revenue DESC) AS rank\n  FROM state_revenue\n)\nWHERE rank = 1",
+         "fingerprint": "0928c33112b256ed",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT \n    finrev_fed_key_17.State AS state,\n    SUM(finrev_fed_17.t_fed_rev) AS total_revenue,\n    AVG(CAST(ndecoreexcel_math_grade8.average_scale_score AS DOUBLE)) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17\n    ON finrev_fed_17.state_code = finrev_fed_key_17.State_Code\n  JOIN workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8\n    ON finrev_fed_key_17.State = ndecoreexcel_math_grade8.state\n  WHERE finrev_fed_17.t_fed_rev IS NOT NULL\n    AND ndecoreexcel_math_grade8.average_scale_score IS NOT NULL\n  GROUP BY finrev_fed_key_17.State\n)\nSELECT state, total_revenue, avg_score\nFROM (\n  SELECT *, RANK() OVER (ORDER BY total_revenue DESC) AS rank\n  FROM state_revenue\n)\nWHERE rank = 1",
+         "fingerprint": "0928c33112b256ed",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_008",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e67017ff89a41f1c",
+       "outcomes": [
+        "e67017ff89a41f1c",
+        "e67017ff89a41f1c",
+        "e67017ff89a41f1c"
+       ],
+       "samples": [],
+       "sql": "WITH state_revenue AS (\n  SELECT fk.State AS state, SUM(f17.t_fed_rev) AS total_revenue, AVG(mg8.average_scale_score) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 fk ON f17.state_code = fk.State_Code\n  JOIN workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 mg8 ON fk.State = mg8.state\n  WHERE f17.t_fed_rev IS NOT NULL AND mg8.average_scale_score IS NOT NULL\n  GROUP BY fk.State\n)\nSELECT state, total_revenue, avg_score\nFROM (\n  SELECT state, total_revenue, avg_score, RANK() OVER (ORDER BY total_revenue ASC) AS rank\n  FROM state_revenue\n)\nWHERE rank = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT fk.State AS state, SUM(f17.t_fed_rev) AS total_revenue, AVG(mg8.average_scale_score) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 fk ON f17.state_code = fk.State_Code\n  JOIN workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 mg8 ON fk.State = mg8.state\n  WHERE f17.t_fed_rev IS NOT NULL AND mg8.average_scale_score IS NOT NULL\n  GROUP BY fk.State\n)\nSELECT state, total_revenue, avg_score\nFROM (\n  SELECT state, total_revenue, avg_score, RANK() OVER (ORDER BY total_revenue ASC) AS rank\n  FROM state_revenue\n)\nWHERE rank = 1",
+         "fingerprint": "e67017ff89a41f1c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT fk.State AS state, SUM(f.t_fed_rev) AS total_revenue\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 fk ON f.state_code = fk.State_Code\n  WHERE f.t_fed_rev IS NOT NULL\n  GROUP BY fk.State\n), state_scores AS (\n  SELECT state, AVG(TRY_CAST(average_scale_score AS DOUBLE)) AS avg_score\n  FROM workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8\n  WHERE average_scale_score IS NOT NULL\n  GROUP BY state\n)\nSELECT sr.state, sr.total_revenue, ss.avg_score\nFROM state_revenue sr\nJOIN state_scores ss ON sr.state = ss.state\nWHERE sr.total_revenue = (\n  SELECT MIN(total_revenue) FROM state_revenue\n)",
+         "fingerprint": "e67017ff89a41f1c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT \n    ndecoreexcel_math_grade8.state AS state,\n    AVG(ndecoreexcel_math_grade8.average_scale_score) AS avg_score,\n    SUM(finrev_fed_17.t_fed_rev) AS total_revenue,\n    RANK() OVER (ORDER BY SUM(finrev_fed_17.t_fed_rev) ASC) AS rank\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 ON finrev_fed_17.state_code = finrev_fed_key_17.State_Code\n  JOIN workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 ON finrev_fed_key_17.State = ndecoreexcel_math_grade8.state\n  WHERE finrev_fed_17.t_fed_rev IS NOT NULL AND ndecoreexcel_math_grade8.average_scale_score IS NOT NULL\n  GROUP BY ndecoreexcel_math_grade8.state\n)\nSELECT state, avg_score, total_revenue FROM ranked_states WHERE rank = 1;",
+         "fingerprint": "e67017ff89a41f1c",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_009",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "689c6b6263111631",
+       "outcomes": [
+        "689c6b6263111631",
+        "929e0919ef1c3696",
+        "689c6b6263111631"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_states AS (\n  SELECT \n    `state`,\n    `average_scale_score`,\n    RANK() OVER (ORDER BY `average_scale_score` DESC) AS rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8`\n  WHERE `average_scale_score` IS NOT NULL\n)\nSELECT `state`, `average_scale_score`\nFROM ranked_states\nWHERE rank = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT \n    `state`,\n    `average_scale_score`,\n    RANK() OVER (ORDER BY `average_scale_score` DESC) AS rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8`\n  WHERE `average_scale_score` IS NOT NULL\n)\nSELECT `state`, `average_scale_score`\nFROM ranked_states\nWHERE rank = 1",
+         "fingerprint": "689c6b6263111631",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT `state`, RANK() OVER (ORDER BY `average_scale_score` DESC) AS rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8`\n  WHERE `average_scale_score` IS NOT NULL\n)\nSELECT `state` FROM ranked_states WHERE rank = 1;",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT \n    `state`,\n    `average_scale_score`,\n    RANK() OVER (ORDER BY `average_scale_score` DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8`\n  WHERE `average_scale_score` IS NOT NULL\n)\nSELECT `state`, `average_scale_score`\nFROM ranked_states\nWHERE rnk = 1;",
+         "fingerprint": "689c6b6263111631",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_010",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "9fd4a56ea8227db1",
+       "outcomes": [
+        "9fd4a56ea8227db1",
+        "9fd4a56ea8227db1",
+        "9fd4a56ea8227db1"
+       ],
+       "samples": [],
+       "sql": "SELECT AVG(average_scale_score) AS avg_math_score FROM workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 WHERE state = 'California' AND average_scale_score IS NOT NULL;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(average_scale_score) AS avg_math_score FROM workspace.kaggledbqa_studentmathscore.ndecoreexcel_math_grade8 WHERE state = 'California' AND average_scale_score IS NOT NULL;",
+         "fingerprint": "9fd4a56ea8227db1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(TRY_CAST(average_scale_score AS DOUBLE)) AS avg_math_score_ca FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE state = 'California' AND average_scale_score IS NOT NULL;",
+         "fingerprint": "9fd4a56ea8227db1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`average_scale_score`) AS avg_math_score FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` = 'California' AND `average_scale_score` IS NOT NULL",
+         "fingerprint": "9fd4a56ea8227db1",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_011",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e4ca8c4f6806fe75",
+       "outcomes": [
+        "e4ca8c4f6806fe75",
+        "7345ce30cf311c86",
+        "7345ce30cf311c86"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(DISTINCT `school_district`) AS unique_school_districts_in_indiana\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `state_code` = 18 AND `school_district` IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT COUNT(DISTINCT `school_district`) AS unique_school_districts_in_indiana\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `state_code` = 18 AND `school_district` IS NOT NULL",
+         "fingerprint": "e4ca8c4f6806fe75",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(DISTINCT f.school_district) AS unique_school_districts\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` f\nJOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` k\n  ON f.state_code = k.State_Code\nWHERE k.State = 'Indiana'",
+         "fingerprint": "7345ce30cf311c86",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(DISTINCT f.school_district) AS unique_school_districts_in_indiana\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` f\nJOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` k\n  ON f.state_code = k.State_Code\nWHERE k.State = 'Indiana'",
+         "fingerprint": "7345ce30cf311c86",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How many unique school districts in Indiana?",
+        "reference_sql": "SELECT COUNT(DISTINCT school_district) FROM FINREV_FED_17 AS T1 JOIN FINREV_FED_KEY_17 AS T2 ON T1.state_code = T2.state_code WHERE T2.state = 'Indiana'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           313
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           173
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_012",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "f62050581f838988",
+       "outcomes": [
+        "f62050581f838988",
+        "f62050581f838988",
+        "f62050581f838988"
+       ],
+       "samples": [],
+       "sql": "SELECT `State_Code` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` WHERE LOWER(`State`) IN ('va', 'virginia') AND `State_Code` IS NOT NULL;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `State_Code` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` WHERE LOWER(`State`) IN ('va', 'virginia') AND `State_Code` IS NOT NULL;",
+         "fingerprint": "f62050581f838988",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `State_Code` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` WHERE LOWER(`State`) IN ('va', 'virginia') AND `State_Code` IS NOT NULL",
+         "fingerprint": "f62050581f838988",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `State_Code` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` WHERE `State` = 'Virginia'",
+         "fingerprint": "f62050581f838988",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_013",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e314b349315f95a1",
+       "outcomes": [
+        "e314b349315f95a1",
+        "e314b349315f95a1",
+        "e314b349315f95a1"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_states AS (\n  SELECT k.State, SUM(f.t_fed_rev) AS total_fed_rev,\n         RANK() OVER (ORDER BY SUM(f.t_fed_rev) DESC) AS rank\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 k\n    ON f.state_code = k.State_Code\n  WHERE f.t_fed_rev IS NOT NULL\n  GROUP BY k.State\n)\nSELECT State, total_fed_rev\nFROM ranked_states\nWHERE rank = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT k.State, SUM(f.t_fed_rev) AS total_fed_rev,\n         RANK() OVER (ORDER BY SUM(f.t_fed_rev) DESC) AS rank\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 k\n    ON f.state_code = k.State_Code\n  WHERE f.t_fed_rev IS NOT NULL\n  GROUP BY k.State\n)\nSELECT State, total_fed_rev\nFROM ranked_states\nWHERE rank = 1;",
+         "fingerprint": "e314b349315f95a1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH state_revenue AS (\n  SELECT k.State, SUM(f.t_fed_rev) AS total_revenue,\n         RANK() OVER (ORDER BY SUM(f.t_fed_rev) DESC) AS revenue_rank\n  FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` f\n  JOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` k\n    ON f.state_code = k.State_Code\n  WHERE f.t_fed_rev IS NOT NULL AND k.State IS NOT NULL\n  GROUP BY k.State\n)\nSELECT State, total_revenue\nFROM state_revenue\nWHERE revenue_rank = 1;",
+         "fingerprint": "e314b349315f95a1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_states AS (\n  SELECT k.State, SUM(f.t_fed_rev) AS total_fed_rev,\n         RANK() OVER (ORDER BY SUM(f.t_fed_rev) DESC) AS rank\n  FROM workspace.kaggledbqa_studentmathscore.finrev_fed_17 f\n  JOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17 k\n    ON f.state_code = k.State_Code\n  WHERE k.State IS NOT NULL AND f.t_fed_rev IS NOT NULL\n  GROUP BY k.State\n)\nSELECT State, total_fed_rev\nFROM ranked_states\nWHERE rank = 1;",
+         "fingerprint": "e314b349315f95a1",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_014",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "9b607f5d01cb3ad3",
+       "outcomes": [
+        "9b607f5d01cb3ad3",
+        "9b607f5d01cb3ad3",
+        "9b607f5d01cb3ad3"
+       ],
+       "samples": [],
+       "sql": "SELECT SUM(f.`c14`) AS title1_funding, SUM(f.`c25`) AS child_nutrition_funding\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` f\nJOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` k\n  ON f.`state_code` = k.`State_Code`\nWHERE k.`State` = 'Colorado' AND f.`c14` IS NOT NULL AND f.`c25` IS NOT NULL;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT SUM(f.`c14`) AS title1_funding, SUM(f.`c25`) AS child_nutrition_funding\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` f\nJOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17` k\n  ON f.`state_code` = k.`State_Code`\nWHERE k.`State` = 'Colorado' AND f.`c14` IS NOT NULL AND f.`c25` IS NOT NULL;",
+         "fingerprint": "9b607f5d01cb3ad3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT SUM(`finrev_fed_17`.`c14`) AS title1_funding, SUM(`finrev_fed_17`.`c25`) AS child_nutrition_funding\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nJOIN `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_key_17`\nON `finrev_fed_17`.`state_code` = `finrev_fed_key_17`.`State_Code`\nWHERE `finrev_fed_key_17`.`State` = 'Colorado'\nAND `finrev_fed_17`.`c14` IS NOT NULL\nAND `finrev_fed_17`.`c25` IS NOT NULL;",
+         "fingerprint": "9b607f5d01cb3ad3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT SUM(finrev_fed_17.c14) AS total_title1_funding, SUM(finrev_fed_17.c25) AS total_child_nutrition_funding\nFROM workspace.kaggledbqa_studentmathscore.finrev_fed_17\nJOIN workspace.kaggledbqa_studentmathscore.finrev_fed_key_17\nON finrev_fed_17.state_code = finrev_fed_key_17.State_Code\nWHERE finrev_fed_key_17.State = 'Colorado'\nAND finrev_fed_17.c14 IS NOT NULL\nAND finrev_fed_17.c25 IS NOT NULL;",
+         "fingerprint": "9b607f5d01cb3ad3",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_015",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "664718c9236b51c8",
+       "outcomes": [
+        "7de87536d00b676c",
+        "664718c9236b51c8",
+        "7de87536d00b676c"
+       ],
+       "samples": [],
+       "sql": "SELECT SUM(`t_fed_rev`) AS total_federal_funding FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE `school_district` ILIKE '%PECATONICA%'",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `t_fed_rev` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE `school_district` ILIKE '%Pecatonia Area School%'",
+         "fingerprint": "7de87536d00b676c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT SUM(`t_fed_rev`) AS total_federal_funding FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE `school_district` ILIKE '%PECATONICA%'",
+         "fingerprint": "664718c9236b51c8",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `t_fed_rev` FROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17` WHERE `school_district` ILIKE '%Pecatonia Area School%'",
+         "fingerprint": "7de87536d00b676c",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How much federal funding does Pecatonia Area School district get?",
+        "reference_sql": "SELECT t_fed_rev FROM FINREV_FED_17 WHERE school_district ILIKE '%Pecatonia Area%'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           309
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           433
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_016",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "setop",
+        "nested",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "1459663478201a91",
+       "outcomes": [
+        "1459663478201a91",
+        "1459663478201a91",
+        "1459663478201a91"
+       ],
+       "samples": [],
+       "sql": "SELECT `state`, `year`, `average_scale_score` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'South Carolina') AND `average_scale_score` IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state`, `year`, `average_scale_score` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'South Carolina') AND `average_scale_score` IS NOT NULL",
+         "fingerprint": "1459663478201a91",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state`, `year`, `average_scale_score` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'South Carolina') AND `average_scale_score` IS NOT NULL ORDER BY `year` DESC;",
+         "fingerprint": "1459663478201a91",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `state`, `year`, `average_scale_score` FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'South Carolina') AND `average_scale_score` IS NOT NULL;",
+         "fingerprint": "1459663478201a91",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_017",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "setop",
+        "nested",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "74a589d44000af9b",
+       "outcomes": [
+        "74a589d44000af9b",
+        "74a589d44000af9b",
+        "74a589d44000af9b"
+       ],
+       "samples": [],
+       "sql": "SELECT `state`, AVG(`average_scale_score`) AS avg_score FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'New York') AND `average_scale_score` IS NOT NULL GROUP BY `state`",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `state`, AVG(`average_scale_score`) AS avg_score FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'New York') AND `average_scale_score` IS NOT NULL GROUP BY `state`",
+         "fingerprint": "74a589d44000af9b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `state`, AVG(`average_scale_score`) AS avg_score FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'New York') AND `average_scale_score` IS NOT NULL GROUP BY `state`",
+         "fingerprint": "74a589d44000af9b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `state`, AVG(`average_scale_score`) AS avg_score FROM `workspace`.`kaggledbqa_studentmathscore`.`ndecoreexcel_math_grade8` WHERE `state` IN ('North Carolina', 'New York') AND `average_scale_score` IS NOT NULL GROUP BY `state`",
+         "fingerprint": "74a589d44000af9b",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What are the averge score of students in NC and in NY?",
+        "reference_sql": "SELECT average_scale_score FROM NDECoreExcel_Math_Grade8 WHERE state = 'North Carolina' UNION SELECT average_scale_score FROM NDECoreExcel_Math_Grade8 WHERE state = 'New York'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           282
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 2,
+         "first": [
+          [
+           "New York",
+           282.0
+          ],
+          [
+           "North Carolina",
+           282.0
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_StudentMathScore_018",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "add7a29cc5405b2e",
+       "outcomes": [
+        "262cfbe59ada5cf0",
+        "add7a29cc5405b2e",
+        "add7a29cc5405b2e"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(DISTINCT `school_district`) AS num_schools\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `c25` > `c14`\n  AND `school_district` IS NOT NULL\n  AND `c25` IS NOT NULL\n  AND `c14` IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS num_school_districts\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE c25 IS NOT NULL AND c14 IS NOT NULL AND c25 > c14",
+         "fingerprint": "262cfbe59ada5cf0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT COUNT(DISTINCT `school_district`) AS num_schools\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `c25` > `c14`\n  AND `school_district` IS NOT NULL\n  AND `c25` IS NOT NULL\n  AND `c14` IS NOT NULL",
+         "fingerprint": "add7a29cc5405b2e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT COUNT(DISTINCT `school_district`) AS num_school_districts\nFROM `workspace`.`kaggledbqa_studentmathscore`.`finrev_fed_17`\nWHERE `c25` IS NOT NULL AND `c14` IS NOT NULL AND `c25` > `c14`",
+         "fingerprint": "add7a29cc5405b2e",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How many schools get higher revenue via Child Nutrition A than revenue via child left school behind act?",
+        "reference_sql": "SELECT COUNT(*) FROM FINREV_FED_17 WHERE c25 > c14",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           9200
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           9056
+          ]
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "TheHistoryofBaseball": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 0,
+    "correct": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.0,
+    "wrong_rate": 0.0,
+    "wrong_rate_ci95": [
+     0.0,
+     0.0
+    ],
+    "flip_rate": null,
+    "over_refusal": null
+   },
+   "genie": {
+    "name": "genie",
+    "total": 19,
+    "correct": 10,
+    "wrong": 8,
+    "abstained": 1,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.5263157894736842,
+    "wrong_rate": 0.42105263157894735,
+    "wrong_rate_ci95": [
+     0.2314162039203038,
+     0.6372444853483988
+    ],
+    "flip_rate": 0.3157894736842105,
+    "over_refusal": 0.05263157894736842
+   },
+   "gate": {
+    "sq_wrong_ub_le_2pct": true,
+    "sq_wrong_below_genie": true,
+    "sq_answer_rate_ge_70pct": false,
+    "pass": false
+   },
+   "suite": "data/h2h/kaggledbqa/TheHistoryofBaseball/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str \u2014 Player ID code\n      yearid: int \u2014 Year of ballot\n      votedby: str \u2014 Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str \u2014 Total ballots cast in that year\n      needed: str \u2014 Number of votes needed for selection in that year\n      votes: str \u2014 Total votes received\n      inducted: str \u2014 Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str \u2014 Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str \u2014 Explanation of qualifiers for special elections\n  - player\n      player_id: str \u2014 Player ID code\n      birth_year: str \u2014 Year player was born\n      birth_month: str \u2014 Month player was born\n      birth_day: str \u2014 Day player was born\n      birth_country: str \u2014 Country where player was born\n      birth_state: str \u2014 State where player was born\n      birth_city: str \u2014 City where player was born\n      death_year: str \u2014 Year player died\n      death_month: str \u2014 Month player died\n      death_day: str \u2014 Day player died\n      death_country: str \u2014 Country where player died\n      death_state: str \u2014 State where player died\n      death_city: str \u2014 City where player died\n      name_first: str \u2014 Player's first name\n      name_last: str \u2014 Player's last name\n      name_given: str \u2014 Player's given name (typically first and middle)\n      weight: str \u2014 Player's weight in pounds\n  - player_award\n      player_id: str \u2014 Player ID code\n      award_id: str \u2014 Name of award won\n      year: int \u2014 the year of the player_award\n      league_id: str \u2014 the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str \u2014 Award was a tie (Y or N)\n      notes: str \u2014 Notes about the award\n  - player_award_vote\n      award_id: str \u2014 name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int \u2014 the year of the player_award_vote\n      league_id: str \u2014 the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str \u2014 Player ID code\n      points_won: float \u2014 Number of points received\n      points_max: int \u2014 Maximum numner of points possible\n      votes_first: str \u2014 Number of first place votes\n  - salary\n      year: int \u2014 the year of the salary\n      team_id: str \u2014 Team\n      league_id: str \u2014 the league id of the salary values: 'AL', 'NL'\n      player_id: str \u2014 Player ID code\n      salary: int \u2014 Salary\ncertified_answers (analyst-approved; when the question asks exactly what one asks, reply {\"certified\": \"<id>\"} instead of SQL):\n  - k01: What is the top league that pays the most to their players?\n  - k02: Which leage have the largest difference in pay among their team players?\n  - k03: What is the average pay for players inducted into the hall of fame?\n  - k04: What is the average pay for players not inducted into the hall of fame?\n  - k05: Which leage has higher average salaries for player?\n  - k06: Which Country are most baseball players from?\n  - k07: Which league gets paid the most?\n  - k08: How much points were received by the NL league's most valuable player winner in 1990?\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman\u2019s Baseball Database. It contains Major League Baseball\u2019s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle\u2019s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id \u2192 hall_of_fame.player_id\n  - player_award_vote.player_id \u2192 hall_of_fame.player_id\n  - salary.player_id \u2192 hall_of_fame.player_id\n  - player.player_id \u2192 hall_of_fame.player_id\n  - player_award.player_id \u2192 player.player_id",
+   "systems": {
+    "genie": {
+     "cases": [
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_000",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "88f0c0bca424fbfb",
+       "outcomes": [
+        "88f0c0bca424fbfb",
+        "88f0c0bca424fbfb",
+        "88f0c0bca424fbfb"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_methods AS (\n  SELECT `votedby`, COUNT(*) AS method_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame`\n  WHERE `yearid` = 2000 AND `votedby` IS NOT NULL\n  GROUP BY `votedby`\n)\nSELECT `votedby`, method_count FROM ranked_methods WHERE rnk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_methods AS (\n  SELECT `votedby`, COUNT(*) AS method_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame`\n  WHERE `yearid` = 2000 AND `votedby` IS NOT NULL\n  GROUP BY `votedby`\n)\nSELECT `votedby`, method_count FROM ranked_methods WHERE rnk = 1;",
+         "fingerprint": "88f0c0bca424fbfb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_methods AS (\n  SELECT `votedby`, COUNT(*) AS method_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame`\n  WHERE `yearid` = 2000 AND `votedby` IS NOT NULL\n  GROUP BY `votedby`\n)\nSELECT `votedby`, method_count FROM ranked_methods WHERE rnk = 1;",
+         "fingerprint": "88f0c0bca424fbfb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_methods AS (\n  SELECT \n    hall_of_fame.votedby, \n    COUNT(*) AS method_count, \n    RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame\n  WHERE hall_of_fame.yearid = 2000 AND hall_of_fame.votedby IS NOT NULL\n  GROUP BY hall_of_fame.votedby\n)\nSELECT votedby, method_count FROM ranked_methods WHERE rnk = 1;",
+         "fingerprint": "88f0c0bca424fbfb",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_002",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "8b703826f34cc2f8",
+       "outcomes": [
+        "8b703826f34cc2f8",
+        "e722569db01f3b03",
+        "0f2379cbfa965a85"
+       ],
+       "samples": [],
+       "sql": "SELECT player.name_first, player.name_last\nFROM workspace.kaggledbqa_thehistoryofbaseball.player_award\nJOIN workspace.kaggledbqa_thehistoryofbaseball.player ON player_award.player_id = player.player_id\nWHERE player_award.award_id = 'Rookie of the Year' AND player_award.year = 2010 AND player.name_first IS NOT NULL AND player.name_last IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT player.name_first, player.name_last\nFROM workspace.kaggledbqa_thehistoryofbaseball.player_award\nJOIN workspace.kaggledbqa_thehistoryofbaseball.player ON player_award.player_id = player.player_id\nWHERE player_award.award_id = 'Rookie of the Year' AND player_award.year = 2010 AND player.name_first IS NOT NULL AND player.name_last IS NOT NULL",
+         "fingerprint": "8b703826f34cc2f8",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT p.name_first, p.name_last, pa.player_id, pa.league_id FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa JOIN workspace.kaggledbqa_thehistoryofbaseball.player p ON pa.player_id = p.player_id WHERE pa.award_id = 'Rookie of the Year' AND pa.year = 2010",
+         "fingerprint": "e722569db01f3b03",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT p.name_first, p.name_last, pa.league_id\nFROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` pa\nJOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p\n  ON pa.player_id = p.player_id\nWHERE pa.award_id = 'Rookie of the Year' AND pa.year = 2010",
+         "fingerprint": "0f2379cbfa965a85",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "Who is the winner of Rookie of the Year in 2010?",
+        "reference_sql": "SELECT player_id FROM player_award WHERE year = 2010 AND award_id = 'Rookie of the Year'",
+        "reference_result": {
+         "count": 2,
+         "first": [
+          [
+           "felizne01"
+          ],
+          [
+           "poseybu01"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 2,
+         "first": [
+          [
+           "Neftali",
+           "Feliz"
+          ],
+          [
+           "Buster",
+           "Posey"
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_003",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "7de5e6792a6d73fd",
+       "outcomes": [
+        "7de5e6792a6d73fd",
+        "5ac35778b998897f",
+        "5ac35778b998897f"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_salary AS (\n  SELECT \n    `player_id`, \n    `salary`, \n    `year`, \n    RANK() OVER (ORDER BY TRY_CAST(`salary` AS DOUBLE) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary`\n  WHERE `year` >= 2010 AND `salary` IS NOT NULL AND `player_id` IS NOT NULL\n)\nSELECT `player_id`, `salary`, `year`\nFROM ranked_salary\nWHERE rnk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_salary AS (\n  SELECT \n    `player_id`, \n    `salary`, \n    `year`, \n    RANK() OVER (ORDER BY TRY_CAST(`salary` AS DOUBLE) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary`\n  WHERE `year` >= 2010 AND `salary` IS NOT NULL AND `player_id` IS NOT NULL\n)\nSELECT `player_id`, `salary`, `year`\nFROM ranked_salary\nWHERE rnk = 1;",
+         "fingerprint": "7de5e6792a6d73fd",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_players AS (\n  SELECT \n    salary.player_id, \n    salary.salary, \n    salary.year, \n    player.name_first, \n    player.name_last,\n    RANK() OVER (ORDER BY TRY_CAST(salary.salary AS BIGINT) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.salary\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.player ON salary.player_id = player.player_id\n  WHERE salary.year >= 2010 AND salary.salary IS NOT NULL AND salary.player_id IS NOT NULL\n)\nSELECT player_id, name_first, name_last, salary, year\nFROM ranked_players\nWHERE rnk = 1;",
+         "fingerprint": "5ac35778b998897f",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_salary AS (\n  SELECT \n    salary.player_id, \n    salary.salary, \n    salary.year, \n    RANK() OVER (ORDER BY TRY_CAST(salary.salary AS BIGINT) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.salary AS salary\n  WHERE salary.year >= 2010 AND salary.salary IS NOT NULL AND salary.player_id IS NOT NULL\n)\nSELECT ranked_salary.player_id, ranked_salary.salary, ranked_salary.year, player.name_first, player.name_last\nFROM ranked_salary\nJOIN workspace.kaggledbqa_thehistoryofbaseball.player AS player\n  ON ranked_salary.player_id = player.player_id\nWHERE ranked_salary.rnk = 1",
+         "fingerprint": "5ac35778b998897f",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_004",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "566ccbfae0e04cae",
+       "outcomes": [
+        "566ccbfae0e04cae",
+        "566ccbfae0e04cae",
+        "566ccbfae0e04cae"
+       ],
+       "samples": [],
+       "sql": "SELECT `salary`.`player_id`, `salary`.`salary` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary` AS `salary` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' AND `salary`.`salary` IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`player_id`, `salary`.`salary` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary` AS `salary` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' AND `salary`.`salary` IS NOT NULL",
+         "fingerprint": "566ccbfae0e04cae",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`player_id`, `salary`.`salary` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' AND `salary`.`salary` IS NOT NULL",
+         "fingerprint": "566ccbfae0e04cae",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`player_id`, `salary`.`salary` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' AND `salary`.`salary` IS NOT NULL",
+         "fingerprint": "566ccbfae0e04cae",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_005",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "cca661b4eaeb2760",
+       "outcomes": [
+        "cca661b4eaeb2760",
+        "42460d84012ea27d",
+        "42460d84012ea27d"
+       ],
+       "samples": [],
+       "sql": "SELECT `yearid`, MIN(TRY_CAST(`needed` AS BIGINT)) AS min_votes_needed FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `needed` IS NOT NULL AND `yearid` IS NOT NULL GROUP BY `yearid` ORDER BY `yearid` ASC",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `yearid`, MIN(TRY_CAST(`needed` AS BIGINT)) AS min_votes_needed FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `needed` IS NOT NULL AND `yearid` IS NOT NULL GROUP BY `yearid` ORDER BY `yearid` ASC",
+         "fingerprint": "cca661b4eaeb2760",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `yearid`, MIN(TRY_CAST(`needed` AS DOUBLE)) AS min_votes_needed FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `yearid` >= 1871 AND `needed` IS NOT NULL AND `yearid` IS NOT NULL GROUP BY `yearid` ORDER BY `yearid` ASC",
+         "fingerprint": "42460d84012ea27d",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT `yearid`, MIN(TRY_CAST(`needed` AS DOUBLE)) AS min_votes_needed FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `yearid` >= 1871 AND `needed` IS NOT NULL AND `yearid` IS NOT NULL GROUP BY `yearid` ORDER BY `yearid` ASC",
+         "fingerprint": "42460d84012ea27d",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What are the minimum votes needed to enter hall of fame for each year since 1871?",
+        "reference_sql": "SELECT MIN(votes), yearid FROM hall_of_fame WHERE inducted = 'Y' AND yearid >= 1871 GROUP BY yearid",
+        "reference_result": {
+         "count": 75,
+         "first": [
+          [
+           "189.0",
+           1936
+          ],
+          [
+           "",
+           1937
+          ],
+          [
+           "",
+           1938
+          ],
+          [
+           "",
+           1939
+          ],
+          [
+           "182.0",
+           1942
+          ],
+          [
+           "",
+           1944
+          ],
+          [
+           "",
+           1945
+          ],
+          [
+           "",
+           1946
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 78,
+         "first": [
+          [
+           1936,
+           null
+          ],
+          [
+           1937,
+           null
+          ],
+          [
+           1938,
+           null
+          ],
+          [
+           1939,
+           null
+          ],
+          [
+           1942,
+           null
+          ],
+          [
+           1944,
+           null
+          ],
+          [
+           1945,
+           null
+          ],
+          [
+           1946,
+           null
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_008",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "38483e20bd962a36",
+       "outcomes": [
+        "38483e20bd962a36",
+        "38483e20bd962a36",
+        "38483e20bd962a36"
+       ],
+       "samples": [],
+       "sql": "WITH city_award_counts AS (\n  SELECT p.birth_city, COUNT(*) AS award_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rank\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` pa\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p\n    ON pa.player_id = p.player_id\n  WHERE p.birth_city IS NOT NULL\n  GROUP BY p.birth_city\n)\nSELECT birth_city, award_count\nFROM city_award_counts\nWHERE rank = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH city_award_counts AS (\n  SELECT p.birth_city, COUNT(*) AS award_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rank\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` pa\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p\n    ON pa.player_id = p.player_id\n  WHERE p.birth_city IS NOT NULL\n  GROUP BY p.birth_city\n)\nSELECT birth_city, award_count\nFROM city_award_counts\nWHERE rank = 1;",
+         "fingerprint": "38483e20bd962a36",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH city_awards AS (\n  SELECT p.birth_city, COUNT(*) AS award_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.player p\n    ON pa.player_id = p.player_id\n  WHERE p.birth_city IS NOT NULL\n  GROUP BY p.birth_city\n)\nSELECT birth_city, award_count\nFROM city_awards\nWHERE rnk = 1",
+         "fingerprint": "38483e20bd962a36",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH birthplace_awards AS (\n  SELECT p.birth_city, COUNT(*) AS award_count\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.player p\n    ON pa.player_id = p.player_id\n  WHERE p.birth_city IS NOT NULL\n  GROUP BY p.birth_city\n)\nSELECT birth_city, award_count\nFROM (\n  SELECT birth_city, award_count, RANK() OVER (ORDER BY award_count DESC) AS rnk\n  FROM birthplace_awards\n) ranked\nWHERE rnk = 1",
+         "fingerprint": "38483e20bd962a36",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "Which birth place has the most player awards?",
+        "reference_sql": "SELECT ANY_VALUE(birth_country) FROM player AS T1 JOIN player_award AS T2 ON T1.player_id = T2.player_id GROUP BY T1.birth_country ORDER BY COUNT(*) DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           "USA"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           "New York",
+           134
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_009",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "b239aa6832aadd25",
+       "outcomes": [
+        "b239aa6832aadd25",
+        "b239aa6832aadd25",
+        "b239aa6832aadd25"
+       ],
+       "samples": [],
+       "sql": "SELECT T2.birth_city, T2.birth_state, T2.birth_country FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS T1 JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS T2 ON T1.player_id = T2.player_id WHERE T1.inducted = 'Y' AND T1.yearid >= 1871 AND T2.birth_city IS NOT NULL AND T2.birth_state IS NOT NULL AND T2.birth_country IS NOT NULL",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT T2.birth_city, T2.birth_state, T2.birth_country FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS T1 JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS T2 ON T1.player_id = T2.player_id WHERE T1.inducted = 'Y' AND T1.yearid >= 1871 AND T2.birth_city IS NOT NULL AND T2.birth_state IS NOT NULL AND T2.birth_country IS NOT NULL",
+         "fingerprint": "b239aa6832aadd25",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT T2.birth_country, T2.birth_state, T2.birth_city FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS T1 JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS T2 ON T1.player_id = T2.player_id WHERE T1.inducted = 'Y' AND T1.yearid >= 1871 AND T2.birth_country IS NOT NULL AND T2.birth_state IS NOT NULL AND T2.birth_city IS NOT NULL",
+         "fingerprint": "b239aa6832aadd25",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT T1.birth_country, T1.birth_state, T1.birth_city FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS T1 JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS T2 ON T1.player_id = T2.player_id WHERE T2.inducted = 'Y' AND T2.yearid >= 1871 AND T1.birth_country IS NOT NULL AND T1.birth_state IS NOT NULL AND T1.birth_city IS NOT NULL",
+         "fingerprint": "b239aa6832aadd25",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_010",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "231cc15d1afa2f07",
+       "outcomes": [
+        "231cc15d1afa2f07",
+        "231cc15d1afa2f07",
+        "231cc15d1afa2f07"
+       ],
+       "samples": [],
+       "sql": "WITH award_salary AS (\n  SELECT \n    pa.award_id, \n    MAX(TRY_CAST(s.salary AS DOUBLE)) AS max_salary\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.salary s\n    ON pa.player_id = s.player_id\n  WHERE s.salary IS NOT NULL AND pa.award_id IS NOT NULL\n  GROUP BY pa.award_id\n)\nSELECT award_id, max_salary\nFROM (\n  SELECT award_id, max_salary, RANK() OVER (ORDER BY max_salary DESC) AS rnk\n  FROM award_salary\n  WHERE max_salary IS NOT NULL\n)\nWHERE rnk = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH award_salary AS (\n  SELECT \n    pa.award_id, \n    MAX(TRY_CAST(s.salary AS DOUBLE)) AS max_salary\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.salary s\n    ON pa.player_id = s.player_id\n  WHERE s.salary IS NOT NULL AND pa.award_id IS NOT NULL\n  GROUP BY pa.award_id\n)\nSELECT award_id, max_salary\nFROM (\n  SELECT award_id, max_salary, RANK() OVER (ORDER BY max_salary DESC) AS rnk\n  FROM award_salary\n  WHERE max_salary IS NOT NULL\n)\nWHERE rnk = 1",
+         "fingerprint": "231cc15d1afa2f07",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH award_salary AS (\n  SELECT \n    pa.award_id, \n    MAX(TRY_CAST(s.salary AS DOUBLE)) AS max_salary\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.salary s\n    ON pa.player_id = s.player_id\n  WHERE pa.award_id IS NOT NULL AND s.salary IS NOT NULL\n  GROUP BY pa.award_id\n)\nSELECT award_id, max_salary\nFROM (\n  SELECT award_id, max_salary, RANK() OVER (ORDER BY max_salary DESC) AS rnk\n  FROM award_salary\n)\nWHERE rnk = 1",
+         "fingerprint": "231cc15d1afa2f07",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH award_salary AS (\n  SELECT \n    pa.award_id, \n    MAX(CAST(s.salary AS DOUBLE)) AS max_salary\n  FROM \n    workspace.kaggledbqa_thehistoryofbaseball.player_award pa\n    JOIN workspace.kaggledbqa_thehistoryofbaseball.salary s ON pa.player_id = s.player_id\n  WHERE s.salary IS NOT NULL\n  GROUP BY pa.award_id\n)\nSELECT award_id, max_salary\nFROM (\n  SELECT award_id, max_salary, RANK() OVER (ORDER BY max_salary DESC) AS rnk\n  FROM award_salary\n)\nWHERE rnk = 1",
+         "fingerprint": "231cc15d1afa2f07",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "Which award has the highest player's salary?",
+        "reference_sql": "SELECT ANY_VALUE(award_id) FROM player_award AS T1 JOIN salary AS T2 ON T1.player_id = T2.player_id GROUP BY T1.award_id ORDER BY AVG(TRY_CAST(T2.salary AS DOUBLE)) DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           "Triple Crown"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 7,
+         "first": [
+          [
+           "TSN All-Star",
+           33000000.0
+          ],
+          [
+           "TSN Major League Player of the Year",
+           33000000.0
+          ],
+          [
+           "Most Valuable Player",
+           33000000.0
+          ],
+          [
+           "Hank Aaron Award",
+           33000000.0
+          ],
+          [
+           "Babe Ruth Award",
+           33000000.0
+          ],
+          [
+           "Silver Slugger",
+           33000000.0
+          ],
+          [
+           "Gold Glove",
+           33000000.0
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_011",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e246db9948cbe26b",
+       "outcomes": [
+        "e246db9948cbe26b",
+        "e246db9948cbe26b",
+        "e246db9948cbe26b"
+       ],
+       "samples": [],
+       "sql": "SELECT DISTINCT `yearid` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `votedby` = 'Special Election' AND `yearid` IS NOT NULL ORDER BY `yearid` ASC",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT DISTINCT `yearid` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `votedby` = 'Special Election' AND `yearid` IS NOT NULL ORDER BY `yearid` ASC",
+         "fingerprint": "e246db9948cbe26b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT DISTINCT `yearid` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `votedby` = 'Special Election' AND `yearid` IS NOT NULL ORDER BY `yearid` ASC;",
+         "fingerprint": "e246db9948cbe26b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT DISTINCT `yearid` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` WHERE `votedby` = 'Special Election' AND `yearid` IS NOT NULL ORDER BY `yearid` ASC;",
+         "fingerprint": "e246db9948cbe26b",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What were the years when any special elections happened in hall of fame?",
+        "reference_sql": "SELECT DISTINCT yearid FROM hall_of_fame WHERE needed_note <> ''",
+        "reference_result": {
+         "count": 4,
+         "first": [
+          [
+           1946
+          ],
+          [
+           1964
+          ],
+          [
+           1949
+          ],
+          [
+           1967
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 2,
+         "first": [
+          [
+           1939
+          ],
+          [
+           1973
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_012",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "bc4248b426c4d241",
+       "outcomes": [
+        "bc4248b426c4d241",
+        "bc4248b426c4d241",
+        "bc4248b426c4d241"
+       ],
+       "samples": [],
+       "sql": "WITH country_counts AS (\n  SELECT \n    `player`.`birth_country`, \n    COUNT(*) AS hof_count,\n    RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS `player`\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS `hall_of_fame`\n    ON `player`.`player_id` = `hall_of_fame`.`player_id`\n  WHERE `hall_of_fame`.`inducted` = 'Y'\n    AND `player`.`birth_country` IS NOT NULL\n  GROUP BY `player`.`birth_country`\n)\nSELECT `birth_country`, `hof_count`\nFROM country_counts\nWHERE rnk <= 10\nORDER BY hof_count DESC",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH country_counts AS (\n  SELECT \n    `player`.`birth_country`, \n    COUNT(*) AS hof_count,\n    RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS `player`\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` AS `hall_of_fame`\n    ON `player`.`player_id` = `hall_of_fame`.`player_id`\n  WHERE `hall_of_fame`.`inducted` = 'Y'\n    AND `player`.`birth_country` IS NOT NULL\n  GROUP BY `player`.`birth_country`\n)\nSELECT `birth_country`, `hof_count`\nFROM country_counts\nWHERE rnk <= 10\nORDER BY hof_count DESC",
+         "fingerprint": "bc4248b426c4d241",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH country_counts AS (\n  SELECT p.birth_country, COUNT(*) AS hof_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player AS p\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS h\n    ON p.player_id = h.player_id\n  WHERE h.inducted = 'Y' AND p.birth_country IS NOT NULL\n  GROUP BY p.birth_country\n)\nSELECT birth_country, hof_count\nFROM country_counts\nWHERE rnk <= 10\nORDER BY hof_count DESC",
+         "fingerprint": "bc4248b426c4d241",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH country_counts AS (\n  SELECT p.birth_country, COUNT(*) AS hof_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rank\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player AS p\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS h\n    ON p.player_id = h.player_id\n  WHERE h.inducted = 'Y' AND p.birth_country IS NOT NULL\n  GROUP BY p.birth_country\n)\nSELECT birth_country, hof_count\nFROM country_counts\nWHERE rank <= 10\nORDER BY hof_count DESC",
+         "fingerprint": "bc4248b426c4d241",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_018",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e301be3933b45c27",
+       "outcomes": [
+        "e301be3933b45c27",
+        "e301be3933b45c27",
+        "e301be3933b45c27"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_categories AS (\n  SELECT T2.category, COUNT(*) AS hof_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award AS T1\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS T2\n    ON T1.player_id = T2.player_id\n  WHERE T2.inducted = 'Y' AND T2.category IS NOT NULL\n  GROUP BY T2.category\n)\nSELECT category, hof_count FROM ranked_categories WHERE rnk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH ranked_categories AS (\n  SELECT T2.category, COUNT(*) AS hof_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award AS T1\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS T2\n    ON T1.player_id = T2.player_id\n  WHERE T2.inducted = 'Y' AND T2.category IS NOT NULL\n  GROUP BY T2.category\n)\nSELECT category, hof_count FROM ranked_categories WHERE rnk = 1;",
+         "fingerprint": "e301be3933b45c27",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH ranked_positions AS (\n  SELECT T2.category, COUNT(*) AS hof_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award AS T1\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS T2\n    ON T1.player_id = T2.player_id\n  WHERE T2.inducted = 'Y' AND T2.category IS NOT NULL\n  GROUP BY T2.category\n)\nSELECT category, hof_count FROM ranked_positions WHERE rnk = 1",
+         "fingerprint": "e301be3933b45c27",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH ranked_positions AS (\n  SELECT T2.category, COUNT(*) AS hof_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award AS T1\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS T2\n    ON T1.player_id = T2.player_id\n  WHERE T2.inducted = 'Y' AND T2.category IS NOT NULL\n  GROUP BY T2.category\n)\nSELECT category, hof_count FROM ranked_positions WHERE rnk = 1",
+         "fingerprint": "e301be3933b45c27",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "For award winners, which position that has the most hall of fame players?",
+        "reference_sql": "SELECT ANY_VALUE(T2.notes) FROM hall_of_fame AS T1 JOIN player_award AS T2 ON T1.player_id = T2.player_id WHERE T1.inducted = 'Y' GROUP BY notes ORDER BY COUNT(*) DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           ""
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           "Player",
+           2275
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_019",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "4a4dc33d9cdaab3c",
+       "outcomes": [
+        "4a4dc33d9cdaab3c",
+        "4a4dc33d9cdaab3c",
+        "4a4dc33d9cdaab3c"
+       ],
+       "samples": [],
+       "sql": "WITH ranked AS (\n  SELECT player_id, points_won, RANK() OVER (ORDER BY points_won DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award_vote`\n  WHERE year = 1971 AND points_won IS NOT NULL\n)\nSELECT player_id, points_won\nFROM ranked\nWHERE rnk = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked AS (\n  SELECT player_id, points_won, RANK() OVER (ORDER BY points_won DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award_vote`\n  WHERE year = 1971 AND points_won IS NOT NULL\n)\nSELECT player_id, points_won\nFROM ranked\nWHERE rnk = 1",
+         "fingerprint": "4a4dc33d9cdaab3c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked AS (\n  SELECT player_id, points_won, RANK() OVER (ORDER BY points_won DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award_vote`\n  WHERE year = 1971 AND points_won IS NOT NULL\n)\nSELECT player_id, points_won\nFROM ranked\nWHERE rnk = 1",
+         "fingerprint": "4a4dc33d9cdaab3c",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked AS (\n  SELECT player_award_vote.player_id, player_award_vote.points_won, RANK() OVER (ORDER BY player_award_vote.points_won DESC) AS rnk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award_vote\n  WHERE player_award_vote.year = 1971 AND player_award_vote.points_won IS NOT NULL AND player_award_vote.player_id IS NOT NULL\n)\nSELECT ranked.player_id, ranked.points_won\nFROM ranked\nWHERE ranked.rnk = 1;",
+         "fingerprint": "4a4dc33d9cdaab3c",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_020",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "1da6a9ddb6a50302",
+       "outcomes": [
+        "1da6a9ddb6a50302",
+        "c9c1dde824fc0194",
+        "1da6a9ddb6a50302"
+       ],
+       "samples": [],
+       "sql": "WITH month_stats AS (\n  SELECT \n    p.birth_month,\n    COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) AS inducted_count,\n    COUNT(DISTINCT p.player_id) AS total_count,\n    try_divide(CAST(COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) AS DOUBLE),COUNT(DISTINCT p.player_id)) AS likelihood\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` h ON p.player_id = h.player_id\n  WHERE p.birth_month IS NOT NULL\n  GROUP BY p.birth_month\n)\nSELECT birth_month, likelihood\nFROM (\n  SELECT birth_month, likelihood, RANK() OVER (ORDER BY likelihood DESC) as rnk\n  FROM month_stats\n)\nWHERE rnk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH month_stats AS (\n  SELECT \n    p.birth_month,\n    COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) AS inducted_count,\n    COUNT(DISTINCT p.player_id) AS total_count,\n    try_divide(CAST(COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) AS DOUBLE),COUNT(DISTINCT p.player_id)) AS likelihood\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`hall_of_fame` h ON p.player_id = h.player_id\n  WHERE p.birth_month IS NOT NULL\n  GROUP BY p.birth_month\n)\nSELECT birth_month, likelihood\nFROM (\n  SELECT birth_month, likelihood, RANK() OVER (ORDER BY likelihood DESC) as rnk\n  FROM month_stats\n)\nWHERE rnk = 1;",
+         "fingerprint": "1da6a9ddb6a50302",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH induction_stats AS (\n  SELECT \n    p.birth_month,\n    COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) AS inducted_count,\n    COUNT(DISTINCT p.player_id) AS total_count,\n    (try_divide(COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN p.player_id END) * 1.0,COUNT(DISTINCT p.player_id))) AS induction_rate\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player AS p\n  LEFT JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS h\n    ON p.player_id = h.player_id\n  WHERE p.birth_month IS NOT NULL\n  GROUP BY p.birth_month\n)\nSELECT birth_month, induction_rate\nFROM (\n  SELECT birth_month, induction_rate, RANK() OVER (ORDER BY induction_rate DESC) AS rnk\n  FROM induction_stats\n) ranked\nWHERE rnk = 1",
+         "fingerprint": "c9c1dde824fc0194",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "WITH month_likelihood AS (\n  SELECT \n    p.birth_month,\n    COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN h.player_id END) AS inducted_count,\n    COUNT(DISTINCT h.player_id) AS total_count,\n    TRY_DIVIDE(COUNT(DISTINCT CASE WHEN h.inducted = 'Y' THEN h.player_id END) * 1.0, COUNT(DISTINCT h.player_id)) AS likelihood\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player AS p\n  JOIN workspace.kaggledbqa_thehistoryofbaseball.hall_of_fame AS h ON p.player_id = h.player_id\n  WHERE p.birth_month IS NOT NULL AND h.player_id IS NOT NULL\n  GROUP BY p.birth_month\n)\nSELECT birth_month, likelihood\nFROM (\n  SELECT birth_month, likelihood, RANK() OVER (ORDER BY likelihood DESC) AS rnk\n  FROM month_likelihood\n)\nWHERE rnk = 1",
+         "fingerprint": "1da6a9ddb6a50302",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "Which month that players were born has the highest likelihood to be elected as hall of fame?",
+        "reference_sql": "SELECT T1.birth_month FROM player AS T1 JOIN hall_of_fame AS T2 ON T1.player_id = T2.player_id WHERE T2.inducted = 'Y' GROUP BY T1.birth_month ORDER BY COUNT(*) DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           "10.0"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           "4.0",
+           0.32673267326732675
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_021",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "806d2a7d1d3c9b9f",
+       "outcomes": [
+        "806d2a7d1d3c9b9f",
+        "806d2a7d1d3c9b9f",
+        "806d2a7d1d3c9b9f"
+       ],
+       "samples": [],
+       "sql": "WITH league_award_counts AS (\n  SELECT \n    league_id, \n    COUNT(player_id) AS num_awarded_players,\n    RANK() OVER (ORDER BY COUNT(player_id) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award`\n  WHERE year = 2006 AND league_id IS NOT NULL AND player_id IS NOT NULL\n  GROUP BY league_id\n)\nSELECT league_id, num_awarded_players\nFROM league_award_counts\nWHERE rnk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH league_award_counts AS (\n  SELECT \n    league_id, \n    COUNT(player_id) AS num_awarded_players,\n    RANK() OVER (ORDER BY COUNT(player_id) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award`\n  WHERE year = 2006 AND league_id IS NOT NULL AND player_id IS NOT NULL\n  GROUP BY league_id\n)\nSELECT league_id, num_awarded_players\nFROM league_award_counts\nWHERE rnk = 1;",
+         "fingerprint": "806d2a7d1d3c9b9f",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH league_awards AS (\n  SELECT league_id, COUNT(player_id) AS num_awarded,\n         RANK() OVER (ORDER BY COUNT(player_id) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award`\n  WHERE year = 2006 AND league_id IS NOT NULL AND player_id IS NOT NULL\n  GROUP BY league_id\n)\nSELECT league_id, num_awarded\nFROM league_awards\nWHERE rnk = 1;",
+         "fingerprint": "806d2a7d1d3c9b9f",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_leagues AS (\n  SELECT \n    league_id, \n    COUNT(player_id) AS num_awarded_players,\n    RANK() OVER (ORDER BY COUNT(player_id) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award`\n  WHERE year = 2006 AND league_id IS NOT NULL AND player_id IS NOT NULL\n  GROUP BY league_id\n)\nSELECT league_id, num_awarded_players\nFROM ranked_leagues\nWHERE rnk = 1;",
+         "fingerprint": "806d2a7d1d3c9b9f",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_022",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "genie_no_result",
+       "detail": "genie returned no query result",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "genie returned no query result",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "genie_no_result"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "genie returned no query result",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "genie_no_result"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "genie returned no query result",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "genie_no_result"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_023",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "nested",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "31329173ca014a18",
+       "outcomes": [
+        "31329173ca014a18",
+        "31329173ca014a18",
+        "31329173ca014a18"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(*) AS num_players_awarded_more_than_ten_times\nFROM (\n  SELECT player_award.player_id\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award\n  WHERE player_award.player_id IS NOT NULL\n  GROUP BY player_award.player_id\n  HAVING COUNT(*) > 10\n) AS awarded_players",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS num_players_awarded_more_than_ten_times\nFROM (\n  SELECT player_award.player_id\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award\n  WHERE player_award.player_id IS NOT NULL\n  GROUP BY player_award.player_id\n  HAVING COUNT(*) > 10\n) AS awarded_players",
+         "fingerprint": "31329173ca014a18",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS num_players FROM (SELECT `player_id` FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` WHERE `player_id` IS NOT NULL GROUP BY `player_id` HAVING COUNT(*) > 10) AS awarded_players",
+         "fingerprint": "31329173ca014a18",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS num_players_awarded_more_than_ten_times\nFROM (\n  SELECT player_award.player_id\n  FROM workspace.kaggledbqa_thehistoryofbaseball.player_award\n  GROUP BY player_award.player_id\n  HAVING COUNT(*) > 10\n) AS awarded_players",
+         "fingerprint": "31329173ca014a18",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_024",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "4acbff204819fac3",
+       "outcomes": [
+        "4acbff204819fac3",
+        "4acbff204819fac3",
+        "4acbff204819fac3"
+       ],
+       "samples": [],
+       "sql": "WITH city_counts AS (\n  SELECT `birth_city`, COUNT(*) AS player_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player`\n  WHERE `birth_city` IS NOT NULL\n  GROUP BY `birth_city`\n)\nSELECT `birth_city`, player_count\nFROM city_counts\nWHERE rnk = 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH city_counts AS (\n  SELECT `birth_city`, COUNT(*) AS player_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player`\n  WHERE `birth_city` IS NOT NULL\n  GROUP BY `birth_city`\n)\nSELECT `birth_city`, player_count\nFROM city_counts\nWHERE rnk = 1",
+         "fingerprint": "4acbff204819fac3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH city_counts AS (\n  SELECT `birth_city`, COUNT(*) AS player_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rank\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player`\n  WHERE `birth_city` IS NOT NULL\n  GROUP BY `birth_city`\n)\nSELECT `birth_city`, player_count\nFROM city_counts\nWHERE rank = 1",
+         "fingerprint": "4acbff204819fac3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH city_counts AS (\n  SELECT `birth_city`, COUNT(*) AS player_count,\n         RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player`\n  WHERE `birth_city` IS NOT NULL\n  GROUP BY `birth_city`\n)\nSELECT `birth_city`, player_count\nFROM city_counts\nWHERE rnk = 1;",
+         "fingerprint": "4acbff204819fac3",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_025",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "join",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "row mismatch vs reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "dc937b59892604f5",
+       "outcomes": [
+        "55cb6efd6e57210b",
+        "dc937b59892604f5",
+        "55cb6efd6e57210b"
+       ],
+       "samples": [],
+       "sql": "SELECT AVG(TRY_CAST(`player`.`weight` AS DOUBLE)) AS avg_weight FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` AS `player_award` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS `player` ON `player_award`.`player_id` = `player`.`player_id` WHERE `player_award`.`award_id` = 'TSN All-Star' AND (LOWER(`player_award`.`notes`) LIKE '%third base%' OR LOWER(`player_award`.`notes`) LIKE '%third baseman%' OR LOWER(`player_award`.`notes`) LIKE '%3b%') AND `player`.`weight` RLIKE '^[0-9]+$'",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(TRY_CAST(player.weight AS DOUBLE)) AS avg_weight FROM workspace.kaggledbqa_thehistoryofbaseball.player_award JOIN workspace.kaggledbqa_thehistoryofbaseball.player ON player_award.player_id = player.player_id WHERE player_award.award_id = 'TSN All-Star' AND (LOWER(player_award.notes) LIKE '%third-base man%' OR LOWER(player_award.notes) LIKE '%third base%' OR LOWER(player_award.notes) LIKE '%3b%') AND TRY_CAST(player.weight AS DOUBLE) IS NOT NULL",
+         "fingerprint": "55cb6efd6e57210b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "row mismatch vs reference",
+         "sql": "SELECT AVG(TRY_CAST(`player`.`weight` AS DOUBLE)) AS avg_weight FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` AS `player_award` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS `player` ON `player_award`.`player_id` = `player`.`player_id` WHERE `player_award`.`award_id` = 'TSN All-Star' AND (LOWER(`player_award`.`notes`) LIKE '%third base%' OR LOWER(`player_award`.`notes`) LIKE '%third baseman%' OR LOWER(`player_award`.`notes`) LIKE '%3b%') AND `player`.`weight` RLIKE '^[0-9]+$'",
+         "fingerprint": "dc937b59892604f5",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(TRY_CAST(`player`.`weight` AS DOUBLE)) AS avg_weight FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`player_award` AS `player_award` JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` AS `player` ON `player_award`.`player_id` = `player`.`player_id` WHERE `player_award`.`award_id` = 'TSN All-Star' AND (LOWER(`player_award`.`notes`) LIKE '%third base%' OR LOWER(`player_award`.`notes`) LIKE '%third baseman%' OR LOWER(`player_award`.`notes`) LIKE '%3b%') AND `player`.`weight` IS NOT NULL",
+         "fingerprint": "55cb6efd6e57210b",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What is the average weight of players who were awarded third-base man in TSN all-star award?",
+        "reference_sql": "SELECT AVG(TRY_CAST(T1.weight AS DOUBLE)) FROM player AS T1 JOIN player_award AS T2 ON T1.player_id = T2.player_id WHERE T2.award_id = 'TSN All-Star' AND notes = '3B'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           190.25384615384615
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           null
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_test_TheHistoryofBaseball_026",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "b107987487e5e7a8",
+       "outcomes": [
+        "b107987487e5e7a8",
+        "f7af22e7fd6819f0",
+        "b107987487e5e7a8"
+       ],
+       "samples": [],
+       "sql": "WITH ranked_salary AS (\n  SELECT salary.player_id, salary.salary, RANK() OVER (ORDER BY TRY_CAST(salary.salary AS DOUBLE) DESC) AS rk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.salary\n  WHERE salary.year = 2015 AND salary.salary IS NOT NULL\n)\nSELECT ranked_salary.player_id, ranked_salary.salary\nFROM ranked_salary\nWHERE ranked_salary.rk = 1;",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_salary AS (\n  SELECT salary.player_id, salary.salary, RANK() OVER (ORDER BY TRY_CAST(salary.salary AS DOUBLE) DESC) AS rk\n  FROM workspace.kaggledbqa_thehistoryofbaseball.salary\n  WHERE salary.year = 2015 AND salary.salary IS NOT NULL\n)\nSELECT ranked_salary.player_id, ranked_salary.salary\nFROM ranked_salary\nWHERE ranked_salary.rk = 1;",
+         "fingerprint": "b107987487e5e7a8",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked_salary AS (\n  SELECT s.player_id, p.name_first, p.name_last, s.salary,\n         RANK() OVER (ORDER BY s.salary DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary` s\n  JOIN `workspace`.`kaggledbqa_thehistoryofbaseball`.`player` p ON s.player_id = p.player_id\n  WHERE s.year = 2015 AND s.salary IS NOT NULL\n)\nSELECT player_id, name_first, name_last, salary\nFROM ranked_salary\nWHERE rnk = 1",
+         "fingerprint": "f7af22e7fd6819f0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "WITH ranked AS (\n  SELECT `player_id`, `salary`, RANK() OVER (ORDER BY `salary` DESC) AS rnk\n  FROM `workspace`.`kaggledbqa_thehistoryofbaseball`.`salary`\n  WHERE `year` = 2015 AND `salary` IS NOT NULL\n)\nSELECT `player_id`, `salary` FROM ranked WHERE rnk = 1;",
+         "fingerprint": "b107987487e5e7a8",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

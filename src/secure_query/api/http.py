@@ -151,6 +151,13 @@ class AskResponse(BaseModel):
         description="Signed Evidence Bundle: why this answer or refusal was allowed",
     )
     trace_id: str | None = None
+    readings: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "When two readings disagree and SECURE_QUERY_OFFER_READINGS is on: each reading's SQL, "
+            "first rows and review. Send the chosen one's review to /ask/execute to run it"
+        ),
+    )
 
 
 class ExecuteRequest(BaseModel):
@@ -165,6 +172,12 @@ class ExecuteRequest(BaseModel):
     signature: str = ""
     question: str = ""
     domain: str | None = None
+    chosen_from: str | None = Field(
+        default=None, description="Part of a reading's signed review; return it unchanged"
+    )
+    model_id: str | None = Field(
+        default=None, description="Part of a reading's signed review; return it unchanged"
+    )
 
 
 def _outcome_to_response(outcome) -> AskResponse:
@@ -188,6 +201,7 @@ def _outcome_to_response(outcome) -> AskResponse:
         review=outcome.review,
         evidence=outcome.evidence,
         trace_id=outcome.trace_id,
+        readings=outcome.readings,
     )
 
 
@@ -364,7 +378,9 @@ def ask_review(
     """Plan and check a question for review; the answer comes from /ask/execute.
 
     Not a dry run: the gate compares the results of two readings, so read-only queries run
-    on the warehouse as the caller. Only the answer rows are withheld.
+    on the warehouse as the caller. Only the answer rows are withheld; when the readings
+    disagree and SECURE_QUERY_OFFER_READINGS is on, each one's first rows are shown so the
+    person can choose.
     """
     req = req.model_copy(update={"review_only": True, "execute": False})
     return _run_ask(
@@ -407,6 +423,8 @@ def ask_execute(
             metric_id=req.metric_id,
             signature=req.signature,
             options=ExecuteOptions(audit_path=config.audit_path),
+            chosen_from=req.chosen_from,
+            model_id=req.model_id,
         )
     except ReviewForbidden as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc

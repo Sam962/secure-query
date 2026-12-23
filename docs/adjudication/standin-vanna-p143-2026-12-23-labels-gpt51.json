@@ -1,0 +1,114 @@
+{
+ "s033:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question refers to the specific status 'Under investigation', while the system query counts all outcomes containing the word 'investigation', so it does not accurately answer the question."
+ },
+ "s034:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question clearly intends all outcomes containing the phrase \"Investigation complete\", so restricting to Outcome = 'Investigation complete' yields no rows and misses the correct crime type."
+ },
+ "s032:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks about crimes in Salford (a geographic area), which is correctly represented by LSOA containing 'Salford', while the system instead filters on Location text, yielding a different and misleading subset of crimes."
+ },
+ "s037:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question does not specify whether “state” refers to origin, grow, pack, or distribution state, so using either state or distst is a reasonable interpretation."
+ },
+ "s031:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for where the first BWR plant is located, which is reasonably answered by its name and country, so the system query is correct while the gold query’s choice of coordinates is just one arbitrary representation of location."
+ },
+ "s038:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question “Which lab has analyzed the most sample?” can reasonably mean either the lab with the most total test records (COUNT(*), as in the gold) or the lab with the most distinct samples analyzed (COUNT(DISTINCT sample_pk), as in the system), so the system’s interpretation is a valid reading of the question."
+ },
+ "s039:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the country from which the US imports the most food (a frequency/count-based question), while the gold query just takes MAX(country) lexicographically; the system query, grouping by country and ordering by COUNT(*), correctly reflects the intent, so the benchmark is at fault."
+ },
+ "s035:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system’s query filters on Outcome containing the word 'prosecution' and returns no rows, which misinterprets the intended mapping of prosecution cases to the 'Awaiting court outcome' outcome used in the data and thus fails to answer the question."
+ },
+ "s040:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query just returns the lexicographically largest commodity instead of the most-tested one, while the system query at least counts occurrences by commodity (even if at the sample rather than test level), so the discrepancy is due to the gold SQL not matching the question."
+ },
+ "s036:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question’s phrase “typically have higher pesticide levels” can reasonably be interpreted as either higher total residues (gold: SUM) or higher average residues per sample (system: AVG), so the system’s different aggregation choice is a plausible reading of the question."
+ },
+ "s042:answered_wrong": {
+  "label": "real_error",
+  "reason": "The table stores the state name as 'California', not 'CA', so filtering on 'CA' returns no rows and yields NULL instead of the correct score 277."
+ },
+ "s044:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query filters on non-existent state codes 'NC' and 'NY' instead of the full state names, yielding no rows and failing to answer the question about North Carolina and New York."
+ },
+ "s041:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query just returns the lexicographically maximum pesticide code, which has no clear relation to being easiest to test, whereas the system’s query at least uses test frequency as a plausible (if imperfect) interpretation of 'easiest to be tested', so the benchmark is at fault."
+ },
+ "s045:answered_wrong": {
+  "label": "real_error",
+  "reason": "There were two Rookie of the Year winners in 2010 (one per league), but the system query arbitrarily limits to one, omitting the other and thus giving an incomplete, misleading answer."
+ },
+ "s048:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query groups by hall_of_fame.category (Player/Manager/etc.), which is not a playing position, so it does not answer which position has the most Hall of Fame players among award winners."
+ },
+ "s046:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question’s phrase 'birth place' could reasonably mean either country (as in the gold query) or full city/state/country (as in the system query), so the system’s answer is correct under a valid interpretation."
+ },
+ "s043:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system’s query uses an exact string that does not match the district name in the data, returning no rows where the question clearly refers to the existing Pecatonia Area School District record that the gold query retrieves."
+ },
+ "s047:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question does not specify whether to compare awards by average salary or by the single highest salary for any recipient, so both the gold (AVG) and system (MAX) interpretations are reasonable."
+ },
+ "s052:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The system query correctly finds the county with the most fires in 2000, while the gold query ignores the 2000 filter, orders in the wrong direction, and does not limit to one county, so the benchmark is inconsistent with the question."
+ },
+ "s050:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question can reasonably mean either the league with the most awards (gold’s COUNT(*)) or the most distinct players receiving awards (system’s COUNT(DISTINCT player_id)), so the system’s interpretation is valid under one natural reading."
+ },
+ "s051:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the year with the largest number of acres burned (total fire area in that year), which corresponds to SUM(FIRE_SIZE) by year, whereas the gold query returns the year of the single largest individual fire, so the system’s grouped SUM query matches the natural interpretation better than the benchmark."
+ },
+ "s055:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system query only returns a single most popular release (and includes the snatch count) instead of returning both the most and least popular releases as requested."
+ },
+ "s049:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question asks for the month with the highest likelihood (a proportion), whereas the gold SQL only finds the month with the most inducted players by count; the system query actually computes a rate of induction per month among Hall of Fame candidates, which is a reasonable interpretation of 'likelihood to be elected', so the gold query does not match the question’s intent."
+ },
+ "s057:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for a single count of duplicated titles, but the system query returns the list of duplicated titles with their counts instead of the number of such titles."
+ },
+ "s053:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold query ignores the public-vs-private distinction and just returns the single most common OWNER_DESCR ('MISSING/NOT SPECIFIED'), which does not answer whether more wildfires occur on public or private land."
+ },
+ "s054:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The question explicitly asks for a 'latitudinal band', so aggregating by a degree band (FLOOR(LATITUDE)) matches the question better than the gold query, which incorrectly treats each exact latitude as its own band."
+ },
+ "s058:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question only asks whether such records exist, so both counting qualifying rows and listing the distinct leagues outside Scotland and England satisfy the query under reasonable interpretations."
+ },
+ "s056:answered_wrong": {
+  "label": "real_error",
+  "reason": "The system includes all years >= 2000 instead of restricting to the 2000s range implied by the question (and used in the gold query), so its summed downloads for the 2000s do not match the intended time period."
+ }
+}

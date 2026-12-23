@@ -1,0 +1,46 @@
+{
+ "s019:answered_wrong": {
+  "label": "real_error",
+  "reason": "The answer is the state code (33, New York) of the single district with the most federal revenue; the question asks which state gets the most revenue, which by total is California, and a code is not a state."
+ },
+ "s020:answered_wrong": {
+  "label": "real_error",
+  "reason": "It ranks only the three districts whose names contain 'Wisconsin' (Wisconsin Rapids); the districts in the state of Wisconsin are led by Milwaukee City, so the answer misleads."
+ },
+ "s021:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The most popular release (take your bitch, 12) is right; the least popular shown, a new, is truly tied with four others at 2 snatches, and the question asks for one of each."
+ },
+ "s022:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "805 is the most common extraction method (2,300,206 of the rows against 33,705 for 818); the reference's MAX(extract) is the largest code, not the most common."
+ },
+ "s023:answered_wrong": {
+  "label": "real_error",
+  "reason": "It answers for plant Kaiga-4 (India), not Kursk-1, which is in the Russian Federation."
+ },
+ "s024:answered_wrong": {
+  "label": "real_error",
+  "reason": "It lists the 19 foods with a residue detected; CS has 65 samples in the data set and no detection, so a food the data captures is missing."
+ },
+ "s025:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The question asks for the most popular release type; the answer ranks ten by total downloads with album, the reference's answer, first."
+ },
+ "s026:answered_wrong": {
+  "label": "real_error",
+  "reason": "Every year's value is NULL: 'needed' is stored as text like '151.0', which TRY_CAST(... AS INT) turns into NULL, so the answer gives no minimum for any year."
+ },
+ "s027:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The 2000s are 2000-2009 (5,704,501 downloads) and before 2000 matches; the reference's BETWEEN 2000 AND 2010 adds 2010, which is not in the 2000s."
+ },
+ "s028:answered_wrong": {
+  "label": "real_error",
+  "reason": "It lists the sample count of every food, unordered, without naming the food tested most (GB, 754 samples), so it does not answer which food that is."
+ },
+ "s029:answered_wrong": {
+  "label": "real_error",
+  "reason": "It answers for plant Kaiga-4 (India), not Chinon-A3, which is in France."
+ }
+}

@@ -2,6 +2,7 @@
 
 The stand-in for a customer domain: real Kaggle data with its owners' documentation.
 Both systems get the same owner knowledge:
+  - the joins the schema declares and those the product's catalog draft proposes;
   - the documentation (table and column descriptions, code meanings, the overview), which
     Secure Query reads from its catalog and Genie from the space's descriptions and its
     text instruction;
@@ -24,7 +25,7 @@ import duckdb
 import sqlglot
 from sqlglot import exp
 
-from secure_query.engine.catalog_draft import with_value_lists
+from secure_query.engine.catalog_draft import with_discovered_joins, with_value_lists
 from secure_query.engine.env import load_dotenv
 from secure_query.evals.kaggledbqa import load_kaggledbqa
 from secure_query.evals.warehouse import call, settings, statement, verified
@@ -53,7 +54,10 @@ test = [i for i in load_kaggledbqa("test", docs=True) if i[1].tenant_id == f"kag
 fewshot = [i for i in load_kaggledbqa("fewshot", docs=True) if i[1].tenant_id == f"kaggledbqa_{DB}"]
 duck = test[0][2]
 local = duckdb.connect(str(duck), read_only=True)
-catalog = with_value_lists(test[0][1], lambda q: local.execute(q).fetchall()).model_copy(update={"sql_dialect": "databricks"})
+# The joins the schema declares, plus those the product's draft proposes from the data (Sam,
+# the owner, approved the three it proposes on 2026-12-23, PLAN 12.2).
+counts = lambda q: local.execute(q).fetchall()  # noqa: E731
+catalog = with_value_lists(with_discovered_joins(test[0][1], counts), counts).model_copy(update={"sql_dialect": "databricks"})
 
 # Tables: each as Parquet through a volume, then a Delta table.
 run(f"CREATE SCHEMA IF NOT EXISTS {cat}.{sch}")

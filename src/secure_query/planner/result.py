@@ -31,7 +31,10 @@ class PlannerResult:
     """The model declined. clarify_code is inferred from its wording (for the UI),
     so it must not be credited to a deterministic guard in eval scorecards."""
     source_sql: str | None = None
-    """The model's SQL that validated (re-validated by /ask/execute)."""
+    """The model's SQL that validated (re-validated by /ask/execute); on an `unstable_answer`
+    refusal, the first reading's."""
+    second_source_sql: str | None = None
+    """On an `unstable_answer` refusal, the second reading's SQL, so the person can run either."""
     blocked: CompiledQuery | None = None
     """A valid query a guard refused. Never executed by the product; the eval harness
     runs it to score whether the guard blocked a right or wrong answer."""
@@ -42,3 +45,6 @@ class PlannerResult:
     """Execution fingerprints from the self-consistency gate."""
     certified_id: str | None = None
     """The analyst-approved answer the question was routed to, if any."""
+    from_second_reading: bool = False
+    """The query served is the second reading's: it shows what the first does and more, so
+    the trace names the second reader's model."""

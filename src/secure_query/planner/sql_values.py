@@ -11,12 +11,14 @@ the literal is not stored and exactly one stored value equals it ignoring case,
 spacing and punctuation, the literal is replaced. Stored values are never sent
 to the model; any other outcome leaves the SQL as written.
 
-`unmatched_literals` reports literals no stored value equals. On Spider dev and
+`unmatched_literals` reports literals no stored value equals, and `unmatched_filters` LIKE
+patterns and numbers no row meets. On Spider dev and
 test (about 860 answers) every such answer was a real error, so the planner
 spends its repair round on them and refuses if one is left. The model is told
 only which other column of the table stores its own literal (`stored_elsewhere`);
 the person asking is shown close stored values (`similar_stored`).
 `case_insensitive_like` makes LIKE patterns ignore case, as users mean "contains".
+`missing_as_null` reads a text column's 'null' or '' as missing when it is cast to a number.
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ from sqlglot.optimizer.scope import traverse_scope
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
 from secure_query.kernel.logical_plan import Filter
-from secure_query.kernel.sql_validate import validate_sql
+from secure_query.kernel.sql_validate import _join_column, validate_sql
 
 ValueProbe = Callable[[CompiledQuery], Sequence[tuple[Any, ...]]]
 """Runs a compiled lookup query read-only and returns its rows."""
@@ -48,12 +50,11 @@ def ground_literals(
     """`sql` with mis-spelled string literals replaced by the one stored value they name."""
     replacements: dict[str, str | None] = {}
     for table, column, value, folded in _string_literals(sql, catalog)[:_MAX_LITERALS]:
-        stored = _lookup(table, column, value, catalog, probe, row_filters)
-        if folded or stored is None or value in stored:
-            continue
-        same = {s for s in stored if _norm(s) == _norm(value)}
-        target = same.pop() if len(same) == 1 else None
-        # The same literal grounded two ways (two columns) is ambiguous: leave it.
+        stored = None if folded else _lookup(table, column, value, catalog, probe, row_filters)
+        same = {s for s in stored or () if _norm(s) == _norm(value)}
+        target = same.pop() if stored is not None and value not in stored and len(same) == 1 else None
+        # A literal is replaced wherever it occurs, so every column it is compared with has to
+        # ground it the same way; stored as written in one of them, it stays.
         replacements[value] = target if replacements.get(value, target) == target else None
     replacements = {k: v for k, v in replacements.items() if v is not None}
     if not replacements:
@@ -78,6 +79,62 @@ def unmatched_literals(
         if (stored := _lookup(table, column, value, catalog, probe, row_filters)) is not None
         and value not in ({s.strip().lower() for s in stored} if folded else stored)
     ]
+
+
+def unmatched_filters(
+    sql: str, catalog: Catalog, probe: ValueProbe, *, row_filters: Sequence[Filter] = ()
+) -> list[tuple[str, str, str, str]]:
+    """(table, column, operator, value) for a LIKE pattern or a number that no row meets.
+
+    A pattern on a text column that matches nothing ('%Fairfax County%' where 'FAIRFAX CO
+    SCHS' is stored), or a number no row of a numeric column holds (2017 where years are
+    stored as 17), filters to a confidently empty answer, as an unstored literal does. Only
+    a WHERE condition joined by AND counts: under OR or NOT, or in a CASE, a value nothing
+    has empties nothing. One bounded lookup each, through validate_sql.
+    """
+    found: list[tuple[str, str, str, str]] = []
+    qualified = sqlglot.parse_one(validate_sql(sql, catalog).compiled.sql, read=catalog.sql_dialect)
+    for scope in traverse_scope(qualified):
+        tables = {alias: source.name for alias, source in scope.sources.items() if isinstance(source, exp.Table)}
+        for node in scope.expression.find_all(exp.Like, exp.ILike, exp.EQ):
+            if not _conjunct_of_where(node):
+                continue
+            col, lit = node.this, node.expression
+            if isinstance(node, exp.EQ) and isinstance(lit, exp.Column):
+                col, lit = lit, col
+            if not (isinstance(col, exp.Column) and isinstance(lit, exp.Literal)) or col.table not in tables:
+                continue
+            spec = catalog.get_column(tables[col.table], col.name)
+            text = isinstance(node, (exp.Like, exp.ILike))
+            if spec is None or (spec.dtype == "str") != text or lit.is_string != text or not lit.this.strip():
+                continue
+            key = (tables[col.table], spec.name, "=" if not text else node.key.upper(), lit.this)
+            if key not in found:
+                found.append(key)
+    return [f for f in found[:_MAX_LITERALS] if _no_row_meets(*f, catalog, probe, row_filters)]
+
+
+def _conjunct_of_where(node: exp.Expression) -> bool:
+    """Does no row meeting `node` empty the answer? A WHERE condition joined by AND only, in a
+    query that is not under NOT, OR or CASE, nor one side of a UNION, INTERSECT or EXCEPT."""
+    parent = node.parent
+    while isinstance(parent, (exp.And, exp.Paren)):
+        parent = parent.parent
+    return isinstance(parent, exp.Where) and parent.find_ancestor(exp.Not, exp.Or, exp.Case, exp.SetOperation) is None
+
+
+def _no_row_meets(
+    table: str, column: str, operator: str, value: str, catalog: Catalog, probe: ValueProbe, row_filters: Sequence[Filter]
+) -> bool:
+    col = exp.column(column, table=table, quoted=True)
+    lit = exp.Literal.number(value) if operator == "=" else exp.Literal.string(value)
+    test = {"=": exp.EQ, "LIKE": exp.Like, "ILIKE": exp.ILike}[operator](this=col.copy(), expression=lit)
+    query = exp.select(col).from_(exp.table_(table, quoted=True)).where(test).limit(1)
+    try:
+        compiled = validate_sql(query.sql(dialect=catalog.sql_dialect), catalog, row_filters=row_filters).compiled
+        return not probe(compiled)
+    except Exception:  # noqa: BLE001 — a failed lookup leaves the filter as written
+        return False
 
 
 def stored_elsewhere(
@@ -112,6 +169,84 @@ def case_insensitive_like(sql: str, catalog: Catalog) -> str:
 
 
 _NULLS_FIRST = re.compile(r"\bNULLS\s+FIRST\b", re.IGNORECASE)
+
+# How exported text commonly writes "no value" (pandas reads the same strings as missing).
+_MISSING_MARKERS = ("", "null", "none", "nan", "n/a", "na")
+_READ_AS = (*exp.DataType.NUMERIC_TYPES, *exp.DataType.TEMPORAL_TYPES)
+
+
+def missing_as_null(sql: str, catalog: Catalog) -> str:
+    """A text column read as a number or a date reads a missing-value marker as missing.
+
+    Text columns often hold numbers and write a missing one as 'null', '' or 'N/A'. A CAST
+    then fails on the first marker and the question is refused, although every other row is
+    readable. Before such a cast a marker becomes NULL, as it would be in a numeric column;
+    any other text that is not a number still fails, so nothing is guessed. In a join's ON
+    the cast becomes TRY_CAST instead: text that is not a number can equal no number key, so
+    its row joins nothing, as a missing key would.
+    """
+    tree = sqlglot.parse_one(sql, read=catalog.sql_dialect)
+    changed = False
+    for scope in traverse_scope(tree):
+        tables = {
+            alias.lower(): source.name
+            for alias, source in scope.sources.items()
+            if isinstance(source, exp.Table)
+        }
+        for col in scope.columns:
+            cast = col.parent
+            if type(cast) is not exp.Cast or cast.this is not col or not cast.to.is_type(*_READ_AS):
+                continue
+            if _dtype(col, tables, catalog) != "str":
+                continue
+            if _join_key_side(cast):
+                cast.replace(exp.TryCast(this=col.copy(), to=cast.to.copy()))
+            else:
+                text = exp.Cast(this=col.copy(), to=exp.DataType.build("VARCHAR"))  # a TIME catalogued as text
+                col.replace(
+                    exp.Case(
+                        this=exp.Lower(this=exp.Trim(this=text)),
+                        ifs=[exp.If(this=exp.Literal.string(m), true=exp.Null()) for m in _MISSING_MARKERS],
+                        default=col.copy(),
+                    )
+                )
+            changed = True
+    return tree.sql(dialect=catalog.sql_dialect) if changed else sql
+
+
+def _dtype(col: exp.Column, tables: dict[str, str], catalog: Catalog) -> str | None:
+    """The catalog type of a column of this scope's tables; None when it cannot be told."""
+    names = [tables.get(col.table.lower())] if col.table else list(tables.values())
+    specs = {t.name.lower(): t for t in catalog.tables}
+    found = [
+        c.dtype
+        for name in names
+        if name and (spec := specs.get(name.lower()))
+        for c in spec.columns
+        if c.name.lower() == col.name.lower()
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def _join_key_side(cast: exp.Expression) -> bool:
+    """`cast` is one side of an equality the validator takes for a join key.
+
+    That is an integer cast compared with a column of another table, AND-ed into a JOIN's ON;
+    the validator approves it only on a catalog join key. A filter in the ON (`CAST(level AS
+    DOUBLE) = 12`), or a comparison it does not take for a key (`CAST(level AS DOUBLE) =
+    s.threshold`, two columns of one table), is not one: its text that is not a number should
+    still fail, not drop rows.
+    """
+    eq = cast.parent
+    if not isinstance(eq, exp.EQ) or _join_column(cast) is cast:
+        return False
+    other = _join_column(eq.expression if eq.this is cast else eq.this)
+    if not isinstance(other, exp.Column) or (other.table and other.table == cast.this.table):
+        return False
+    node = eq
+    while isinstance(node.parent, (exp.And, exp.Paren)):
+        node = node.parent
+    return node.arg_key == "on" and isinstance(node.parent, exp.Join)
 
 
 def nulls_last(sql: str, catalog: Catalog) -> str:

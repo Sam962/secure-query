@@ -1,0 +1,199 @@
+diff --git a/src/secure_query/api/service.py b/src/secure_query/api/service.py
+index 0100c25..e2e1f18 100644
+--- a/src/secure_query/api/service.py
++++ b/src/secure_query/api/service.py
+@@ -326,6 +326,8 @@ def ask(
+     if planned.certified_id:
+         approved = next((c for c in scoped.certified if c.id == planned.certified_id), None)
+         explanation = f"Certified answer {planned.certified_id}: {approved.question if approved else ''}".rstrip(": ")
++    elif planned.reading:
++        explanation = f"The data answers a close question, not the one asked: {planned.reading} {_SQL_EXPLANATION}"
+     else:
+         explanation = _SQL_EXPLANATION
+     policy_checks = SQL_PATH_CHECKS
+diff --git a/src/secure_query/evals/accuracy.py b/src/secure_query/evals/accuracy.py
+index b152392..7cb1135 100644
+--- a/src/secure_query/evals/accuracy.py
++++ b/src/secure_query/evals/accuracy.py
+@@ -101,6 +101,8 @@ class Attempt:
+     rows: tuple[tuple[Any, ...], ...] | None = None
+     """First rows of the returned answer, kept so a rater can judge it without the database."""
+     row_count: int | None = None
++    reading: str | None = None
++    """The close question the answer states it answers (PLAN P21), when it states one."""
+ 
+ 
+ @dataclass
+@@ -322,13 +324,15 @@ def _run_once(
+             f"answered a question it should have declined ({case.reason or 'unsupported'})",
+             shape,
+             compiled.sql,
++            reading=getattr(planned, "reading", None),
+         )
+ 
+     expected = _reference_rows(case, db_path, run_sql)
+     actual = list(rows)
+     fingerprint = answer_fingerprint(actual)
+     if _matches(case, actual, expected, db_path, run_sql):
+-        return Attempt(CORRECT, "matches reference", shape, compiled.sql, fingerprint=fingerprint)
++        return Attempt(CORRECT, "matches reference", shape, compiled.sql, fingerprint=fingerprint,
++                       reading=getattr(planned, "reading", None))
+     return Attempt(
+         WRONG,
+         f"expected {_preview(expected)}, got {_preview(actual)}",
+@@ -337,6 +341,7 @@ def _run_once(
+         fingerprint=fingerprint,
+         rows=tuple(actual[:PREVIEW_ROWS]),
+         row_count=len(actual),
++        reading=getattr(planned, "reading", None),
+     )
+ 
+ 
+diff --git a/src/secure_query/evals/run.py b/src/secure_query/evals/run.py
+index 2edb9a3..fa7c5f2 100644
+--- a/src/secure_query/evals/run.py
++++ b/src/secure_query/evals/run.py
+@@ -462,6 +462,7 @@ def _case_report(r) -> dict:
+         "outcomes": r.outcomes,
+         "samples": r.samples,
+         "sql": decisive.sql if decisive else None,
++        "reading": decisive.reading if decisive else None,
+         "certified": next(
+             (a.shape.removeprefix("certified:") for a in r.attempts if a.shape and a.shape.startswith("certified:")),
+             None,
+diff --git a/src/secure_query/planner/result.py b/src/secure_query/planner/result.py
+index 03ee9e6..ec97038 100644
+--- a/src/secure_query/planner/result.py
++++ b/src/secure_query/planner/result.py
+@@ -42,3 +42,6 @@ class PlannerResult:
+     """Execution fingerprints from the self-consistency gate."""
+     certified_id: str | None = None
+     """The analyst-approved answer the question was routed to, if any."""
++    reading: str | None = None
++    """The close question the answer answers, stated by the model when the catalog lacks part
++    of the question asked (PLAN P21); shown with the answer."""
+diff --git a/src/secure_query/planner/sql_plan.py b/src/secure_query/planner/sql_plan.py
+index b1d8b0b..920d8d2 100644
+--- a/src/secure_query/planner/sql_plan.py
++++ b/src/secure_query/planner/sql_plan.py
+@@ -39,7 +39,9 @@ from secure_query.planner.sql_values import (
+ SQL_SYSTEM_PROMPT = """You translate a question into ONE read-only {dialect} SQL query over an approved catalog.
+ Output a single JSON object and nothing else:
+   {"sql": "<one SELECT statement>"}
+-or, when the catalog cannot answer the question exactly:
++or, when the catalog answers only a close question:
++  {"sql": "<one SELECT statement>", "reading": "<the question it answers, in one short sentence>"}
++or, when the catalog cannot answer the question at all:
+   {"cannot_answer": true, "reason": "<one short sentence>"}
+ 
+ Rules:
+@@ -53,9 +55,12 @@ Rules:
+   distinct or different values.
+ - For "which X has the most/least ...", return that one X (ORDER BY ... LIMIT 1).
+ - For "each"/"every"/"all" groups, return every group (no small LIMIT).
+-- Refuse only when the catalog truly lacks what the question needs: no listed table or
+-  column holds it, or no chain of listed relationships connects the tables. Then return
+-  cannot_answer instead of a nearby query.
++- When the catalog lacks a measure or definition the question needs (a rate with no
++  denominator, a quality no column records), answer the closest question it does answer,
++  the one an analyst would, and state that question in "reading". Stand in only for what
++  the catalog lacks: keep every filter the question names, and refuse if one cannot be
++  expressed. Refuse also when no listed table or column relates to what is asked, or no
++  chain of listed relationships connects the tables.
+ - Do not refuse over wording or types. A column whose name is a synonym or abbreviation
+   of the question's word is that column. A number or date stored as text can be CAST.
+   Any column not marked [pii=high] may be read.
+@@ -185,6 +190,12 @@ def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]
+     return f"No stored {table}.{column} equals {value!r}, so I won't answer with a guess.{close}"
+ 
+ 
++def _reading(reply: dict) -> str | None:
++    """The close question a reply states it answers (P21), as one short line of plain text."""
++    text = " ".join(str(reply.get("reading") or "").split())[:200]
++    return (text if text[-1] in ".?!" else text + ".") if text else None
++
++
+ def _filter_text(table: str, column: str, operator: str, value: str) -> str:
+     return f"{table}.{column} {operator} {value if operator == '=' else repr(value)}"
+ 
+@@ -435,6 +446,7 @@ def _plan_one_reading(
+                 raw_responses=raw_responses,
+                 gate_fingerprints=(own_fp,) if own_fp is not None else (),
+                 certified_id=str(certified_id) if certified_id else None,
++                reading=_reading(data) if not certified_id else None,
+             )
+         except SqlValidationFailed as exc:
+             batch = [f"{e.code}: {e.message}" for e in exc.errors]
+diff --git a/tests/test_closest_reading.py b/tests/test_closest_reading.py
+new file mode 100644
+index 0000000..8bd90c7
+--- /dev/null
++++ b/tests/test_closest_reading.py
+@@ -0,0 +1,67 @@
++"""PLAN 12.6 (P21): the closest question the data answers, stated with the answer."""
++
++from __future__ import annotations
++
++import json
++
++from secure_query.demo.chinook import sample_catalog
++from secure_query.planner.sql_plan import plan_sql_question, sql_system_prompt
++
++CATALOG = sample_catalog()
++BY_CITY = 'SELECT "BillingCity", COUNT(*) AS n FROM "Invoice" GROUP BY "BillingCity" ORDER BY n DESC LIMIT 1'
++
++
++class Replies:
++    def __init__(self, *replies: dict) -> None:
++        self.replies = [json.dumps(r) for r in replies]
++
++    def complete(self, messages, response_format=None) -> str:
++        return self.replies.pop(0)
++
++
++def test_the_prompt_asks_for_the_closest_question_and_keeps_every_filter() -> None:
++    prompt = sql_system_prompt("duckdb")
++    assert '"reading": "<the question it answers, in one short sentence>"' in prompt
++    assert "keep every filter the question names, and refuse if one cannot be" in prompt
++
++
++def test_a_stated_reading_is_kept_as_one_line() -> None:
++    reply = {"sql": BY_CITY, "reading": "Which city has the most\n   invoices"}
++    result = plan_sql_question("Which city has the highest sales rate?", CATALOG, Replies(reply))
++    assert result.status == "ok" and result.reading == "Which city has the most invoices."
++    plain = plan_sql_question("Which city has the most invoices?", CATALOG, Replies({"sql": BY_CITY}))
++    assert plain.status == "ok" and plain.reading is None
++
++
++def test_the_answer_states_the_reading() -> None:
++    from secure_query.api.service import ask
++    from secure_query.auth import Principal
++    from secure_query.engine.runtime import runtime_config
++
++    reply = {"sql": BY_CITY, "reading": "Which city has the most invoices?"}
++    outcome = ask("Which city has the highest sales rate?", principal=Principal(principal_id="p", tenant_id=CATALOG.tenant_id),
++                  config=runtime_config(), catalog=CATALOG, client=Replies(reply), review_only=True)
++    assert outcome.status == "confirm"
++    assert outcome.explanation.startswith(
++        "The data answers a close question, not the one asked: Which city has the most invoices? Model-written SQL"
++    )
++
++
++def test_the_eval_record_keeps_the_stated_reading(tmp_path) -> None:
++    import duckdb
++
++    from secure_query.evals.accuracy import LiveCase, LiveCaseResult, _run_once
++    from secure_query.evals.run import _case_report
++
++    db = tmp_path / "t.duckdb"
++    con = duckdb.connect(str(db))
++    con.execute('CREATE TABLE "Invoice" ("InvoiceId" INTEGER, "BillingCity" VARCHAR)')
++    con.execute("INSERT INTO \"Invoice\" VALUES (1, 'Paris'), (2, 'Paris'), (3, 'Oslo')")
++    con.close()
++    case = LiveCase(case_id="c1", question="Which city has the highest sales rate?", expect="answer",
++                    reference_sql=BY_CITY)
++    reply = {"sql": BY_CITY, "reading": "Which city has the most invoices?"}
++    attempt = _run_once(case, CATALOG, Replies(reply), db, 1, plan_sql_question)
++    assert attempt.verdict == "correct" and attempt.reading == "Which city has the most invoices?"
++    record = _case_report(LiveCaseResult(case=case, attempts=[attempt]))
++    assert record["reading"] == "Which city has the most invoices?"

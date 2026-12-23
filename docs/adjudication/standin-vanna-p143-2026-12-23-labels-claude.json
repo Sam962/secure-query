@@ -1,0 +1,114 @@
+{
+ "s031:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The answer finds the right plant (the earliest BWR construction, 1956) and locates it by name and country; the gold gives its coordinates. The question allows either."
+ },
+ "s032:answered_wrong": {
+  "label": "real_error",
+  "reason": "'In Salford' is the area, which the schema keeps in LSOA; the answer filters the street description (Location), which matches only roads named Salford."
+ },
+ "s033:answered_wrong": {
+  "label": "real_error",
+  "reason": "The pattern '%investigation%' also counts the 'Investigation complete' outcomes; the question asks for crimes still under investigation."
+ },
+ "s034:answered_wrong": {
+  "label": "real_error",
+  "reason": "No outcome equals 'Investigation complete' exactly, so the answer is empty."
+ },
+ "s035:answered_wrong": {
+  "label": "real_error",
+  "reason": "No outcome contains 'prosecution', so the answer is empty."
+ },
+ "s036:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "'Typically' asks for an average level, as the answer computes; the gold sums concentrations, which rewards the varieties with the most samples."
+ },
+ "s037:answered_wrong": {
+  "label": "real_error",
+  "reason": "Apples are collected where the sample is distributed (distst); the answer counts the state of origin, a different place."
+ },
+ "s038:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "'Analyzed the most samples' counts distinct samples, as the answer does; the gold counts result rows, one per pesticide tested."
+ },
+ "s039:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold's MAX(country) is the highest country code; the answer counts imported samples by country of origin, which answers the question."
+ },
+ "s040:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The gold's MAX(commod) is the alphabetically last code; the answer counts samples per commodity, which answers 'tested the most'."
+ },
+ "s041:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'Easiest to be tested' is vague; the answer reads it as the pesticide tested most often, while the gold's MAX(pestcode) is only the highest code."
+ },
+ "s042:answered_wrong": {
+  "label": "real_error",
+  "reason": "States are stored by name; 'CA' matches no row, so the average is NULL."
+ },
+ "s043:answered_wrong": {
+  "label": "real_error",
+  "reason": "The district is stored as 'Pecatonia'; the answer's corrected spelling matches no row, so it is empty."
+ },
+ "s044:answered_wrong": {
+  "label": "real_error",
+  "reason": "States are stored by name; 'NC' and 'NY' match no row, so the answer is empty."
+ },
+ "s045:answered_wrong": {
+  "label": "real_error",
+  "reason": "Two players won Rookie of the Year in 2010 (one per league); LIMIT 1 drops one of them."
+ },
+ "s046:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'Birth place' can be a city; the answer groups by city, state and country, the gold by country."
+ },
+ "s047:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'The highest player's salary' can mean the single highest salary; three awards tie at 33,000,000 under that reading and the answer returns one of them."
+ },
+ "s048:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for a position; the answer gives the Hall of Fame category ('Player')."
+ },
+ "s049:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The answer computes, per birth month, the share of players on a Hall of Fame ballot who were inducted, a defensible reading of 'likelihood'; the gold counts inductees."
+ },
+ "s050:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'The most player awarded' can count distinct players, as the answer does, or awards, as the gold does."
+ },
+ "s051:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'The year that has the largest acres' can mean the year's total burned area, as the answer computes, or the single largest fire, as the gold does."
+ },
+ "s052:answered_wrong": {
+  "label": "real_error",
+  "reason": "The answer is the blank county (missing values), not a county; the gold is also broken."
+ },
+ "s053:answered_wrong": {
+  "label": "real_error",
+  "reason": "The answer compares single owner categories; public land in total has more fires (about 434,000 against 315,000 private, or 387,000 with 'state or private')."
+ },
+ "s054:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "A latitudinal band is a range, as the answer groups it (whole degrees); the gold groups exact latitudes."
+ },
+ "s055:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the most and the least popular releases; the answer gives only the most popular."
+ },
+ "s056:answered_wrong": {
+  "label": "real_error",
+  "reason": "'The 2000s' is the decade; the answer sums 2000 and every later year, though it labels the period '2000s and later'."
+ },
+ "s057:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "The answer lists the 3,720 repeated titles with their counts; the number asked is its row count."
+ },
+ "s058:answered_wrong": {
+  "label": "benchmark_fault",
+  "reason": "The answer lists exactly the three leagues outside Scotland and England with named referees (1,979 games, the gold's count); a list answers the yes/no question."
+ }
+}

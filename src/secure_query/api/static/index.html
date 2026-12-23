@@ -418,6 +418,56 @@
       return String(n);
     }
 
+    function resultsTable(cols, rows, units) {
+      if (!cols.length) return `<p class="hint">No columns returned.</p>`;
+      const numIdx = cols.map((_, i) => rows.length && rows.every((r) => isNum(r[i])));
+      return `<div style="overflow-x:auto"><table class="results"><thead><tr>${
+        cols.map((c, i) => {
+          const label = units[i] ? `${c} (${units[i]})` : c;
+          return `<th class="${numIdx[i] ? "num" : ""}">${esc(label)}</th>`;
+        }).join("")
+      }</tr></thead><tbody>${
+        rows.map((row) => `<tr>${
+          cols.map((_, i) => `<td class="${numIdx[i] ? "num" : ""}">${numIdx[i] ? formatNum(row[i], units[i]) : esc(row[i])}</td>`).join("")
+        }</tr>`).join("")
+      }</tbody></table></div>`;
+    }
+
+    function readingsHtml(readings) {
+      // Two readings disagreed: the person picks one; /ask/execute records the pick in the audit.
+      if (!readings.length) return "";
+      return `
+        <article class="card">
+          <h2>The readings that disagreed</h2>
+          <p class="hint" style="margin-top:0">Run the one that answers what you meant. Your choice is recorded in the audit with this refusal's trace.</p>
+        </article>` + readings.map((r, i) => {
+          const shown = (r.rows || []).length;
+          const total = r.row_count == null ? "" : ` of ${r.row_count}${r.truncated ? "+" : ""}`;
+          return `
+        <article class="card">
+          <div class="sql-head">
+            <h2 style="margin:0">Reading ${i + 1}${r.model_id ? ` · ${esc(r.model_id)}` : ""}</h2>
+            <button class="btn ghost" type="button" data-reading="${i}">Run this reading</button>
+          </div>
+          <pre class="sql">${esc(r.sql)}</pre>
+          <p class="hint">First ${shown}${total} row${r.row_count === 1 ? "" : "s"}</p>
+          ${resultsTable(r.columns || [], r.rows || [], [])}
+        </article>`;
+        }).join("");
+    }
+
+    async function runReview(review) {
+      runBtn.disabled = true;
+      showLoading("Executing read-only query…");
+      try {
+        const data = await call("/ask/execute", { ...review, question: pendingQuestion });
+        pendingReview = data.review || review;
+        render(data);
+      } catch (err) {
+        showError(err);
+      }
+    }
+
     function render(data) {
       if (data.status === "clarify") {
         runBtn.disabled = true;
@@ -442,7 +492,10 @@
             </div>
             <p class="explain">${esc(data.clarify_message || "Could not answer this question.")}</p>
             ${suggestHtml}
-          </article>`;
+          </article>` + readingsHtml(data.readings || []);
+        stage.querySelectorAll("[data-reading]").forEach((el) => {
+          el.addEventListener("click", () => runReview(data.readings[Number(el.getAttribute("data-reading"))].review));
+        });
         stage.querySelectorAll("[data-suggest]").forEach((el) => {
           el.addEventListener("click", () => {
             q.value = el.getAttribute("data-suggest") || "";
@@ -487,22 +540,7 @@
         if (data.answer) {
           html += `<p class="hint" style="margin-top:0">${esc(data.answer).replace(/\n/g, "<br>")}</p>`;
         }
-        if (!cols.length) {
-          html += `<p class="hint">No columns returned.</p>`;
-        } else {
-          const numIdx = cols.map((_, i) => rows.length && rows.every((r) => isNum(r[i])));
-          html += `<div style="overflow-x:auto"><table class="results"><thead><tr>${
-            cols.map((c, i) => {
-              const label = units[i] ? `${c} (${units[i]})` : c;
-              return `<th class="${numIdx[i] ? "num" : ""}">${esc(label)}</th>`;
-            }).join("")
-          }</tr></thead><tbody>${
-            rows.map((row) => `<tr>${
-              cols.map((_, i) => `<td class="${numIdx[i] ? "num" : ""}">${numIdx[i] ? formatNum(row[i], units[i]) : esc(row[i])}</td>`).join("")
-            }</tr>`).join("")
-          }</tbody></table></div>`;
-        }
-        html += `</article>`;
+        html += resultsTable(cols, rows, units) + `</article>`;
       }
 
       const audit = data.audit || {};
@@ -520,6 +558,7 @@
             <div><dt>Trace</dt><dd>${esc(data.trace_id || evidence.trace_id || "—")}</dd></div>
             <div><dt>Catalog</dt><dd>${esc(evidence.catalog_hash || audit.catalog_hash || "—")}</dd></div>
             <div><dt>Policy</dt><dd>${esc((evidence.policy_checks || []).join(", ") || "—")}</dd></div>
+            ${evidence.chosen_from ? `<div><dt>Chosen from</dt><dd>${esc(evidence.chosen_from)}</dd></div>` : ""}
             <div><dt>Signature</dt><dd>${esc((evidence.signature || "").slice(0, 16) || "—")}${evidence.signature ? "…" : ""}</dd></div>
           </dl>
         </article>
@@ -571,19 +610,10 @@
       }
     });
 
-    runBtn.addEventListener("click", async () => {
+    runBtn.addEventListener("click", () => {
       // Run executes the reviewed query itself (no re-plan); the server answers 409
       // if it no longer compiles to the reviewed plan hash.
-      if (!pendingReview) return;
-      runBtn.disabled = true;
-      showLoading("Executing read-only query…");
-      try {
-        const data = await call("/ask/execute", { ...pendingReview, question: pendingQuestion });
-        pendingReview = data.review || pendingReview;
-        render(data);
-      } catch (err) {
-        showError(err);
-      }
+      if (pendingReview) runReview(pendingReview);
     });
 
     q.addEventListener("keydown", (e) => {

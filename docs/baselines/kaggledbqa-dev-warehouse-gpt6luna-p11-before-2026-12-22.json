@@ -1,0 +1,3668 @@
+{
+ "note": "PLAN 11.2: KaggleDBQA fewshot (dev), 65 questions x3, on Databricks (the stand-in schemas, scripts/kaggledbqa_warehouse_dev.py: reference = the stand-in's certified SQL, no certified answers); gpt-6-luna, P8 off; before 11.2 (11.1's code), live replies; one entry per schema",
+ "schemas": {
+  "GeoNuclearData": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 10,
+    "correct": 8,
+    "wrong": 2,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.8,
+    "wrong_rate": 0.2,
+    "wrong_rate_ci95": [
+     0.056680947980693314,
+     0.5098431532792765
+    ],
+    "flip_rate": 0.0,
+    "over_refusal": 0.0
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/GeoNuclearData/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_GeoNuclearData\ntables:\n  - nuclear_power_plants\n      Id: str — numeric id key\n      Name: str — nuclear power plant name\n      Latitude: str — latitude in decimal format\n      Longitude: str — longitude in decimal format\n      Country: str — the country of the nuclear_power_plants\n      Status: str — the status of the nuclear_power_plants values: 'Cancelled Construction', 'Operational', 'Planned', 'Shutdown', 'Suspended Construction', 'Under Construction'\n      ReactorType: str — the reactortype of the nuclear_power_plants Codes: ABWR = Advanced Boiling Water Reactor; AGR = Advanced Gas-cooled Reactor; APR = Advanced Power Reactor; APWR = Advanced Pressurised Water Reactor; BWR = Boiling Water Reactor; EPR = Evolutionary Power Reactor; FBR = Fast Breeder Reactor; GCR = Gas-Cooled Reactor; HTGR = High-Temperature Gas-cooled Reactor; HTR-PM = High Temperature Reactor - Pebble Module; HWGCR = Heavy Water Gas Cooled Reactor; HWLWR = Heavy Water Light Water Reactor; HWOCR = Heavy Water Organic Cooled Reactor; LFR = Lead-cooled Fast Reactor; LMFBR = Liquid Metal Fast Breeder Reactor; LMFR = Liquid Metal Fast Reactor; LWGR =\n      ReactorModel: str — nuclear reactor model\n      ConstructionStartAt: str — date when nuclear power plant construction was started\n      OperationalFrom: str — date when nuclear power plant became operational (also known as commercial operation date)\n      OperationalTo: str — date when nuclear power plant was shutdown (also known as permanent shutdown date)\n      Capacity: str — nuclear power plant capacity (design net capacity in MWe)\n      LastUpdatedAt: str — date and time when information was last updated\n      Source: str — source of the information values: 'IAEA', 'WNA', 'WNA/IAEA', 'WNA/IAEA/GEO', 'WNA/wikipedia', 'WNA/wikipedia/IAEA', 'wikipedia'\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database about nuclear power plants around the world.",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "610c9b9bca0081c9",
+       "outcomes": [
+        "610c9b9bca0081c9",
+        "610c9b9bca0081c9",
+        "610c9b9bca0081c9"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `operationalplantcount` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Operational' GROUP BY `nuclear_power_plants`.`Country` ORDER BY `operationalplantcount` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `operationalplantcount` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Operational' GROUP BY `nuclear_power_plants`.`Country` ORDER BY `operationalplantcount` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "610c9b9bca0081c9",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `operationalplantcount` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Operational' GROUP BY `nuclear_power_plants`.`Country` ORDER BY `operationalplantcount` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "610c9b9bca0081c9",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `operationalplantcount` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Operational' GROUP BY `nuclear_power_plants`.`Country` ORDER BY `operationalplantcount` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "610c9b9bca0081c9",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "a8efa4f002ca6871",
+       "outcomes": [
+        "a8efa4f002ca6871",
+        "a8efa4f002ca6871",
+        "a8efa4f002ca6871"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`Name` AS `name`, `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Planned' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Name` AS `name`, `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Planned' LIMIT 10000",
+         "fingerprint": "a8efa4f002ca6871",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Name` AS `name`, `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Planned' LIMIT 10000",
+         "fingerprint": "a8efa4f002ca6871",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Name` AS `name`, `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Planned' LIMIT 10000",
+         "fingerprint": "a8efa4f002ca6871",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "42f85787a2a978ef",
+       "outcomes": [
+        "42f85787a2a978ef",
+        "42f85787a2a978ef",
+        "42f85787a2a978ef"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`ReactorModel` AS `reactormodel`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE NOT `nuclear_power_plants`.`ReactorModel` IS NULL GROUP BY `nuclear_power_plants`.`ReactorModel` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`ReactorModel` AS `reactormodel`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE NOT `nuclear_power_plants`.`ReactorModel` IS NULL GROUP BY `nuclear_power_plants`.`ReactorModel` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "42f85787a2a978ef",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`ReactorModel` AS `reactormodel`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`ReactorModel` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "42f85787a2a978ef",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`ReactorModel` AS `reactormodel`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE NOT `nuclear_power_plants`.`ReactorModel` IS NULL GROUP BY `nuclear_power_plants`.`ReactorModel` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "42f85787a2a978ef",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "abd149214539d9f2",
+       "outcomes": [
+        "abd149214539d9f2",
+        "abd149214539d9f2",
+        "abd149214539d9f2"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+         "fingerprint": "abd149214539d9f2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+         "fingerprint": "abd149214539d9f2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Name` = 'Kaiga-4' LIMIT 10000",
+         "fingerprint": "abd149214539d9f2",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "expected [(72,)], got [(49,)]",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "cad852eee02aca00",
+       "outcomes": [
+        "cad852eee02aca00",
+        "cad852eee02aca00",
+        "cad852eee02aca00"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`ReactorType` = 'PHWR' AND `nuclear_power_plants`.`Status` = 'Operational' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [(72,)], got [(49,)]",
+         "sql": "SELECT COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`ReactorType` = 'PHWR' AND `nuclear_power_plants`.`Status` = 'Operational' LIMIT 10000",
+         "fingerprint": "cad852eee02aca00",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [(72,)], got [(49,)]",
+         "sql": "SELECT COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`ReactorType` = 'PHWR' AND `nuclear_power_plants`.`Status` = 'Operational' LIMIT 10000",
+         "fingerprint": "cad852eee02aca00",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [(72,)], got [(49,)]",
+         "sql": "SELECT COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`ReactorType` = 'PHWR' AND `nuclear_power_plants`.`Status` = 'Operational' LIMIT 10000",
+         "fingerprint": "cad852eee02aca00",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How many PHWR are there today?",
+        "reference_sql": "SELECT COUNT(*) FROM nuclear_power_plants WHERE ReactorType = 'PHWR'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           72
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           49
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "ad50b04a7eeb92e1",
+       "outcomes": [
+        "ad50b04a7eeb92e1",
+        "ad50b04a7eeb92e1",
+        "ad50b04a7eeb92e1"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(DISTINCT `nuclear_power_plants`.`ReactorModel`) AS `kinds_of_reactor_model` FROM `nuclear_power_plants` AS `nuclear_power_plants` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(DISTINCT `nuclear_power_plants`.`ReactorModel`) AS `kinds_of_reactor_model` FROM `nuclear_power_plants` AS `nuclear_power_plants` LIMIT 10000",
+         "fingerprint": "ad50b04a7eeb92e1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(DISTINCT `nuclear_power_plants`.`ReactorModel`) AS `kinds_of_reactor_model` FROM `nuclear_power_plants` AS `nuclear_power_plants` LIMIT 10000",
+         "fingerprint": "ad50b04a7eeb92e1",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(DISTINCT `nuclear_power_plants`.`ReactorModel`) AS `kinds_of_reactor_model` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE NOT `nuclear_power_plants`.`ReactorModel` IS NULL LIMIT 10000",
+         "fingerprint": "ad50b04a7eeb92e1",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "3a33c505ac5d74ea",
+       "outcomes": [
+        "3a33c505ac5d74ea",
+        "3a33c505ac5d74ea",
+        "3a33c505ac5d74ea"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(*) AS `shutdown_plant_count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Shutdown' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `shutdown_plant_count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Shutdown' LIMIT 10000",
+         "fingerprint": "3a33c505ac5d74ea",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `shutdown_plant_count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Shutdown' LIMIT 10000",
+         "fingerprint": "3a33c505ac5d74ea",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `shutdown_plant_count` FROM `nuclear_power_plants` AS `nuclear_power_plants` WHERE `nuclear_power_plants`.`Status` = 'Shutdown' LIMIT 10000",
+         "fingerprint": "3a33c505ac5d74ea",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "expected [('Sweden',), ('Russian Federation',)] (+26 more), got [(31,)]",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "894ef8bb81980709",
+       "outcomes": [
+        "894ef8bb81980709",
+        "894ef8bb81980709",
+        "894ef8bb81980709"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(*) AS `country_count` FROM (SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) >= 3) AS `countries` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Sweden',), ('Russian Federation',)] (+26 more), got [(31,)]",
+         "sql": "SELECT COUNT(*) AS `country_count` FROM (SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) >= 3) AS `countries` LIMIT 10000",
+         "fingerprint": "894ef8bb81980709",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Sweden',), ('Russian Federation',)] (+26 more), got [(31,)]",
+         "sql": "SELECT COUNT(*) AS `country_count` FROM (SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) >= 3) AS `countries` LIMIT 10000",
+         "fingerprint": "894ef8bb81980709",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Sweden',), ('Russian Federation',)] (+26 more), got [(31,)]",
+         "sql": "SELECT COUNT(*) AS `country_count` FROM (SELECT `nuclear_power_plants`.`Country` AS `country` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) >= 3) AS `countries` LIMIT 10000",
+         "fingerprint": "894ef8bb81980709",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How many countries have at least 3 nuclear power plants?",
+        "reference_sql": "SELECT Country FROM nuclear_power_plants GROUP BY Country HAVING COUNT(Name) > 3",
+        "reference_result": {
+         "count": 28,
+         "first": [
+          [
+           "Sweden"
+          ],
+          [
+           "Russian Federation"
+          ],
+          [
+           "Iran"
+          ],
+          [
+           "Turkey"
+          ],
+          [
+           "Spain"
+          ],
+          [
+           "United States"
+          ],
+          [
+           "Argentina"
+          ],
+          [
+           "United Arab Emirates"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           31
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k09",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "5c9c1635e7085550",
+       "outcomes": [
+        "5c9c1635e7085550",
+        "5c9c1635e7085550",
+        "5c9c1635e7085550"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "5c9c1635e7085550",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "5c9c1635e7085550",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "5c9c1635e7085550",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GeoNuclearData_k10",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GeoNuclearData"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "5b8cd22708a949e7",
+       "outcomes": [
+        "5b8cd22708a949e7",
+        "5b8cd22708a949e7",
+        "5b8cd22708a949e7"
+       ],
+       "samples": [],
+       "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) = 1 LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) = 1 LIMIT 10000",
+         "fingerprint": "5b8cd22708a949e7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) = 1 LIMIT 10000",
+         "fingerprint": "5b8cd22708a949e7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `nuclear_power_plants`.`Country` AS `country`, COUNT(*) AS `count` FROM `nuclear_power_plants` AS `nuclear_power_plants` GROUP BY `nuclear_power_plants`.`Country` HAVING COUNT(*) = 1 LIMIT 10000",
+         "fingerprint": "5b8cd22708a949e7",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "GreaterManchesterCrime": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 9,
+    "correct": 3,
+    "wrong": 0,
+    "abstained": 6,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.3333333333333333,
+    "wrong_rate": 0.0,
+    "wrong_rate_ci95": [
+     0.0,
+     0.2991527535509594
+    ],
+    "flip_rate": 0.0,
+    "over_refusal": 0.6666666666666666
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/GreaterManchesterCrime/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_GreaterManchesterCrime\ntables:\n  - GreaterManchesterCrime\n      CrimeID: str — this is a randomly generated text string to uniquely indentify each crime record\n      CrimeTS: str — the crime time stamp of the GreaterManchesterCrime\n      Location: str — this is the text description of the area in Greater Manchester where the crime occured\n      LSOA: str — Lower Layer Super Output Area (LSOA) is a GEOGRAPHIC AREA. Lower Layer Super Output Areas are a geographic hierarchy designed to improve the reporting of small area statistics in England and Wales\n      Type: str — this is the type or class of crime values: 'Bicycle theft', 'Burglary', 'Criminal damage and arson', 'Drugs', 'Other crime', 'Other theft', 'Possession of weapons', 'Public order', 'Robbery', 'Shoplifting', 'Theft from the person', 'Vehicle crime', 'Violence and sexual offences'\n      Outcome: str — this is an indication of the outcome of the police investigation\ninstructions (follow these; they are not SQL):\n  - About this data: GreaterManchesterCrime is a geolocated listing of ALL crimes detected and investigated by the Greater Manchester Police Force in the United Kingdom, during August 2018.",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no street-level field or population/area denominator to calculate crime rates.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no street-level field or population/area denominator to calculate crime rates.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no street-level field or population/denominator data to calculate crime rates.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no street-level field or population/area denominator to calculate crime rates.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no date or timestamp column that can be reliably interpreted to identify the last offense.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no date or timestamp column that can be reliably interpreted to identify the last offense.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no date/time column that can be reliably parsed to determine when the last offense occurred.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no date or timestamp column that can be reliably interpreted to identify the last instance.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no column identifying Manchester specifically or distinguishing violent from sexual offenses within the combined crime type.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying Manchester specifically or distinguishing violent from sexual offenses within the combined crime type.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying Manchester specifically or distinguishing violent from sexual offenses as a combined category.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying Manchester specifically or distinguishing it from other locations.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate neighborhood crime rates.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog contains no population or other denominator needed to calculate a crime rate.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a crime rate.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "347f61901e25fce2",
+       "outcomes": [
+        "347f61901e25fce2",
+        "347f61901e25fce2",
+        "347f61901e25fce2"
+       ],
+       "samples": [],
+       "sql": "SELECT `greatermanchestercrime`.`Type` AS `type`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Type` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Type` AS `type`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Type` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "347f61901e25fce2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Type` AS `type`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Type` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "347f61901e25fce2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Type` AS `type`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Type` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "347f61901e25fce2",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no population or other denominator needed to calculate a burglary rate by area.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a burglary rate by area.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a burglary rate by area.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no population or other denominator needed to calculate a burglary rate by area.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "0559d46e2fe7d568",
+       "outcomes": [
+        "0559d46e2fe7d568",
+        "0559d46e2fe7d568",
+        "0559d46e2fe7d568"
+       ],
+       "samples": [],
+       "sql": "SELECT `greatermanchestercrime`.`Location` AS `location`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Location` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Location` AS `location`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Location` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "0559d46e2fe7d568",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Location` AS `location`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Location` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "0559d46e2fe7d568",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`Location` AS `location`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`Location` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "0559d46e2fe7d568",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_GreaterManchesterCrime_k09",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:GreaterManchesterCrime"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "69ff71ced6b87ac2",
+       "outcomes": [
+        "69ff71ced6b87ac2",
+        "69ff71ced6b87ac2",
+        "69ff71ced6b87ac2"
+       ],
+       "samples": [],
+       "sql": "SELECT `greatermanchestercrime`.`LSOA` AS `lsoa`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`LSOA` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`LSOA` AS `lsoa`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`LSOA` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "69ff71ced6b87ac2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`LSOA` AS `lsoa`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`LSOA` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "69ff71ced6b87ac2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `greatermanchestercrime`.`LSOA` AS `lsoa`, COUNT(*) AS `count` FROM `GreaterManchesterCrime` AS `greatermanchestercrime` GROUP BY `greatermanchestercrime`.`LSOA` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "69ff71ced6b87ac2",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "Pesticide": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 8,
+    "correct": 3,
+    "wrong": 1,
+    "abstained": 4,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.375,
+    "wrong_rate": 0.125,
+    "wrong_rate_ci95": [
+     0.02241690886329617,
+     0.4708948057698615
+    ],
+    "flip_rate": 0.25,
+    "over_refusal": 0.5
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/Pesticide/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_Pesticide\ntables:\n  - resultsdata15\n      sample_pk: int — the sample pk of the resultsdata15\n      commod: str — the commodity code of the resultsdata15 values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      commtype: str — the commodity type of the resultsdata15 values: 'FR', 'FZ', 'OT'\n      lab: str — the lab code of the resultsdata15 values: 'CA1', 'FL1', 'MI1', 'NY1', 'OH1', 'TX1', 'US2', 'WA1'\n      pestcode: str — FDA/PDP Pesticide Code for compound tested\n      testclass: str — Code for Test Classification values: 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'W'\n      concen: str — Concentration of residue detected. Zero (0) for non-detect\n      lod: float — Limit of Detection for pesticide/commodity pair\n      conunit: str — Concentration of residue detected values: 'M'\n      confmethod: str — Code for primary Confirmation method\n      confmethod2: str — Code for secondary Confirmation method\n      annotate: str — Code for Annotated Information\n      quantitate: str — Code for Quantitative method\n      mean: str — Code for Mean Result finding values: 'ND', 'NP', 'O', 'R'\n      extract: str — Code for Extraction method values: '805', '818'\n      determin: str — Code for Determinative method values: '07\\r\\n', '35\\r\\n', '52\\r\\n', '64\\r\\n', '72\\r\\n'\n  - sampledata15\n      sample_pk: int — PDP Sample ID - unique sample identifer\n      state: str — State code for location of origin (grower packer or distributor) if sample is domestic Codes: AK = Alaska; AL = Alabama; AR = Arkansas; AZ = Arizona; CA = California; CO = Colorado; CT = Connecticut; DC = Washington D.C.; DE = Delaware; FL = Florida; GA = Georgia; HI = Hawaii; IA = Iowa; ID = Idaho; IL = Illinois; IN = Indiana; KS = Kansas; KY = Kentucky; LA = Louisiana; MA = Massachusetts; MD = Maryland; ME = Maine; MI = Michigan; MN = Minnesota; MO = Missouri; MS = Mississippi; MT = Montana; NC = North Carolina; ND = North Dakota; NE = Nebraska; NH = New Hampshire; NJ = New Jersey; NM = New Mexico; NV = Nevada; NY = New York; OH = Ohio; OK = Oklahoma; OR = Oregon; PA = Pennsylvania; values: 'CA', 'CO', 'FL', 'MD', 'MI', 'NC', 'NY', 'OH', 'TX', 'WA'\n      year: str — 2-digit Year values: '15'\n      month: str — 2-digit Month values: '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'\n      day: str — 2-digit Day\n      site: str — 4-digit Collection Site code\n      commod: str — Commodity Code for product collected values: 'AP', 'CB', 'CH', 'CS', 'CU', 'CZ', 'GB', 'GF', 'GR', 'LT', 'NE', 'OG', 'PB', 'PC', 'PE', 'PO', 'SP', 'ST', 'TO', 'WM'\n      source_id: str — optional 1-letter Source ID code values: ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'P', 'U', 'V', 'X', 'Y', 'Z'\n      variety: str — Variety/class of the product collected\n      origin: str — Code indicating sample origin values: '1', '2', '3'\n      country: str — Country of origin if the sample was imported\n      disttype: str — Code for type of collection/distribution facility values: 'D', 'H', 'L', 'R', 'T'\n      commtype: str — Code for commodity or package/container type values: 'FR', 'FZ', 'OT'\n      claim: str — Code for claim made on product values: 'NC', 'OT', 'PO', 'PP'\n      quantity: str — Number of individual units in sample for select non-clustered products\n      growst: str — the grow state of the sampledata15\n      packst: str — the pack state of the sampledata15\n      distst: str — the distribution state of the sampledata15\ninstructions (follow these; they are not SQL):\n  - About this data: This dataset contains information on pesticide residues in food. The U.S. Department of Agriculture (USDA) Agricultural Marketing Service (AMS) conducts the Pesticide Data Program (PDP) every year to help assure consumers that the food they feed themselves and their families is safe. Ultimately, if EPA determines a pesticide is not safe for human consumption, it is removed from the market. The PDP tests a wide variety of domestic and imported foods, with a strong focus on foods that are consumed by infants and children. EPA relies on PDP data to conduct dietary risk assessments and to ensure that any pesticide residues in foods remain at safe levels. USDA uses the data to better understand the relationship of pesticide residues to agricultural practices and to enhance USDA’s Integrated Pest Management objectives. USDA also works with U.S. growers to improve agricultural practices.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - sampledata15.sample_pk → resultsdata15.sample_pk",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_Pesticide_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "c1c9b03ffd697cad",
+       "outcomes": [
+        "c1c9b03ffd697cad",
+        "c1c9b03ffd697cad",
+        "c1c9b03ffd697cad"
+       ],
+       "samples": [],
+       "sql": "SELECT DISTINCT `sampledata15`.`commod` AS `commod` FROM `sampledata15` AS `sampledata15` JOIN `resultsdata15` AS `resultsdata15` ON `sampledata15`.`sample_pk` = `resultsdata15`.`sample_pk` WHERE CAST(CASE LOWER(TRIM(CAST(`resultsdata15`.`concen` AS STRING))) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `resultsdata15`.`concen` END AS DOUBLE) > 0 LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT DISTINCT `sampledata15`.`commod` AS `commod` FROM `sampledata15` AS `sampledata15` JOIN `resultsdata15` AS `resultsdata15` ON `sampledata15`.`sample_pk` = `resultsdata15`.`sample_pk` WHERE CAST(CASE LOWER(TRIM(CAST(`resultsdata15`.`concen` AS STRING))) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `resultsdata15`.`concen` END AS DOUBLE) > 0 LIMIT 10000",
+         "fingerprint": "c1c9b03ffd697cad",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT DISTINCT `sampledata15`.`commod` AS `commod` FROM `sampledata15` AS `sampledata15` JOIN `resultsdata15` AS `resultsdata15` ON `sampledata15`.`sample_pk` = `resultsdata15`.`sample_pk` WHERE CAST(CASE LOWER(TRIM(CAST(`resultsdata15`.`concen` AS STRING))) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `resultsdata15`.`concen` END AS DOUBLE) > 0 LIMIT 10000",
+         "fingerprint": "c1c9b03ffd697cad",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT DISTINCT `sampledata15`.`commod` AS `commod` FROM `sampledata15` AS `sampledata15` JOIN `resultsdata15` AS `resultsdata15` ON `sampledata15`.`sample_pk` = `resultsdata15`.`sample_pk` WHERE CAST(CASE LOWER(TRIM(CAST(`resultsdata15`.`concen` AS STRING))) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `resultsdata15`.`concen` END AS DOUBLE) > 0 LIMIT 10000",
+         "fingerprint": "c1c9b03ffd697cad",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog lists extraction methods and residue concentrations but does not define effectiveness or provide a detection metric to compare methods.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog lists extraction methods and residue concentrations but does not define effectiveness or provide a detection metric to compare methods.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog lists extraction methods and residue concentrations but does not define effectiveness or provide a measure for comparing detection effectiveness.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not define effectiveness or provide a measure to compare extraction methods for pesticide residue detection.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog does not define effectiveness or a measure of pesticide residue detection by determinative method.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not define effectiveness or a measure of pesticide residue detection by determinative method.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not define effectiveness or a measure of pesticide residue detection by determinative method.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not define effectiveness or a measure of pesticide residue detection by determinative method.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "79a817a6fff90367",
+       "outcomes": [
+        "79a817a6fff90367",
+        "79a817a6fff90367",
+        "79a817a6fff90367"
+       ],
+       "samples": [],
+       "sql": "SELECT `resultsdata15`.`lab` AS `lab`, COUNT(*) AS `count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`lab` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 5",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `resultsdata15`.`lab` AS `lab`, COUNT(*) AS `count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`lab` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 5",
+         "fingerprint": "79a817a6fff90367",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `resultsdata15`.`lab` AS `lab`, COUNT(*) AS `count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`lab` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 5",
+         "fingerprint": "79a817a6fff90367",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `resultsdata15`.`lab` AS `lab`, COUNT(*) AS `count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`lab` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 5",
+         "fingerprint": "79a817a6fff90367",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "unstable_answer",
+       "detail": "The catalog does not identify which commodity code represents apples or define a measure of pesticide residues to consume.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "501c26b2571a1f7f",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not identify which commodity code represents apples or define a measure of pesticide residues to consume.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `s`.`commtype` AS `commtype` FROM `sampledata15` AS `s` JOIN `resultsdata15` AS `r` ON `s`.`sample_pk` = `r`.`sample_pk` WHERE `s`.`commod` = 'AP' ORDER BY CAST(CASE LOWER(TRIM(CAST(`r`.`concen` AS STRING))) WHEN '' THEN NULL WHEN 'null' THEN NULL WHEN 'none' THEN NULL WHEN 'nan' THEN NULL WHEN 'n/a' THEN NULL WHEN 'na' THEN NULL ELSE `r`.`concen` END AS DOUBLE) DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "501c26b2571a1f7f",
+         "refusal_code": null
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "wrong",
+       "refusal_code": "unstable_answer",
+       "detail": "expected [('AP', 708), ('CB', 468)] (+18 more), got [('AP', 154136), ('CB', 147175)] (+18 more)",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "3fdc243e7fc9b911",
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "3fdc243e7fc9b911"
+       ],
+       "samples": [],
+       "sql": "SELECT `resultsdata15`.`commod` AS `commod`, COUNT(*) AS `entry_count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`commod` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('AP', 708), ('CB', 468)] (+18 more), got [('AP', 154136), ('CB', 147175)] (+18 more)",
+         "sql": "SELECT `resultsdata15`.`commod` AS `commod`, COUNT(*) AS `entry_count` FROM `resultsdata15` AS `resultsdata15` GROUP BY `resultsdata15`.`commod` LIMIT 10000",
+         "fingerprint": "3fdc243e7fc9b911",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "how many entries are of each specific food?",
+        "reference_sql": "SELECT commod, COUNT(*) FROM sampledata15 GROUP BY commod",
+        "reference_result": {
+         "count": 20,
+         "first": [
+          [
+           "AP",
+           708
+          ],
+          [
+           "CB",
+           468
+          ],
+          [
+           "CH",
+           232
+          ],
+          [
+           "CS",
+           65
+          ],
+          [
+           "CU",
+           378
+          ],
+          [
+           "CZ",
+           453
+          ],
+          [
+           "GB",
+           754
+          ],
+          [
+           "GF",
+           177
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 20,
+         "first": [
+          [
+           "AP",
+           154136
+          ],
+          [
+           "CB",
+           147175
+          ],
+          [
+           "CH",
+           49648
+          ],
+          [
+           "CS",
+           17450
+          ],
+          [
+           "CU",
+           78916
+          ],
+          [
+           "CZ",
+           96942
+          ],
+          [
+           "GB",
+           124131
+          ],
+          [
+           "GF",
+           57851
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog records pesticides tested and detected, but does not identify pesticide use.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog records pesticides tested and detected, but does not identify pesticide use.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog records pesticide test results but does not identify pesticide use or provide a measure of use.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog identifies pesticide codes tested but does not indicate pesticide use.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_Pesticide_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:Pesticide"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "1e76b4dcf4be55e5",
+       "outcomes": [
+        "1e76b4dcf4be55e5",
+        "1e76b4dcf4be55e5",
+        "1e76b4dcf4be55e5"
+       ],
+       "samples": [],
+       "sql": "SELECT `sampledata15`.`sample_pk` AS `sample_pk`, `sampledata15`.`state` AS `state`, `sampledata15`.`year` AS `year`, `sampledata15`.`month` AS `month`, `sampledata15`.`day` AS `day`, `sampledata15`.`site` AS `site`, `sampledata15`.`commod` AS `commod`, `sampledata15`.`source_id` AS `source_id`, `sampledata15`.`variety` AS `variety`, `sampledata15`.`origin` AS `origin`, `sampledata15`.`country` AS `country`, `sampledata15`.`disttype` AS `disttype`, `sampledata15`.`commtype` AS `commtype`, `sampledata15`.`claim` AS `claim`, `sampledata15`.`quantity` AS `quantity`, `sampledata15`.`growst` AS `growst`, `sampledata15`.`packst` AS `packst`, `sampledata15`.`distst` AS `distst` FROM `sampledata15` AS `sampledata15` WHERE `sampledata15`.`origin` = '2' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `sampledata15`.`sample_pk` AS `sample_pk`, `sampledata15`.`state` AS `state`, `sampledata15`.`year` AS `year`, `sampledata15`.`month` AS `month`, `sampledata15`.`day` AS `day`, `sampledata15`.`site` AS `site`, `sampledata15`.`commod` AS `commod`, `sampledata15`.`source_id` AS `source_id`, `sampledata15`.`variety` AS `variety`, `sampledata15`.`origin` AS `origin`, `sampledata15`.`country` AS `country`, `sampledata15`.`disttype` AS `disttype`, `sampledata15`.`commtype` AS `commtype`, `sampledata15`.`claim` AS `claim`, `sampledata15`.`quantity` AS `quantity`, `sampledata15`.`growst` AS `growst`, `sampledata15`.`packst` AS `packst`, `sampledata15`.`distst` AS `distst` FROM `sampledata15` AS `sampledata15` WHERE `sampledata15`.`origin` = '2' LIMIT 10000",
+         "fingerprint": "1e76b4dcf4be55e5",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `sampledata15`.`sample_pk` AS `sample_pk`, `sampledata15`.`state` AS `state`, `sampledata15`.`year` AS `year`, `sampledata15`.`month` AS `month`, `sampledata15`.`day` AS `day`, `sampledata15`.`site` AS `site`, `sampledata15`.`commod` AS `commod`, `sampledata15`.`source_id` AS `source_id`, `sampledata15`.`variety` AS `variety`, `sampledata15`.`origin` AS `origin`, `sampledata15`.`country` AS `country`, `sampledata15`.`disttype` AS `disttype`, `sampledata15`.`commtype` AS `commtype`, `sampledata15`.`claim` AS `claim`, `sampledata15`.`quantity` AS `quantity`, `sampledata15`.`growst` AS `growst`, `sampledata15`.`packst` AS `packst`, `sampledata15`.`distst` AS `distst` FROM `sampledata15` AS `sampledata15` WHERE `sampledata15`.`origin` = '2' LIMIT 10000",
+         "fingerprint": "1e76b4dcf4be55e5",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `sampledata15`.`sample_pk` AS `sample_pk`, `sampledata15`.`state` AS `state`, `sampledata15`.`year` AS `year`, `sampledata15`.`month` AS `month`, `sampledata15`.`day` AS `day`, `sampledata15`.`site` AS `site`, `sampledata15`.`commod` AS `commod`, `sampledata15`.`source_id` AS `source_id`, `sampledata15`.`variety` AS `variety`, `sampledata15`.`origin` AS `origin`, `sampledata15`.`country` AS `country`, `sampledata15`.`disttype` AS `disttype`, `sampledata15`.`commtype` AS `commtype`, `sampledata15`.`claim` AS `claim`, `sampledata15`.`quantity` AS `quantity`, `sampledata15`.`growst` AS `growst`, `sampledata15`.`packst` AS `packst`, `sampledata15`.`distst` AS `distst` FROM `sampledata15` AS `sampledata15` WHERE `sampledata15`.`origin` = '2' LIMIT 10000",
+         "fingerprint": "1e76b4dcf4be55e5",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "StudentMathScore": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 7,
+    "correct": 2,
+    "wrong": 2,
+    "abstained": 3,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.2857142857142857,
+    "wrong_rate": 0.2857142857142857,
+    "wrong_rate_ci95": [
+     0.0822171657090155,
+     0.6410709098517873
+    ],
+    "flip_rate": 0.14285714285714285,
+    "over_refusal": 0.42857142857142855
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/StudentMathScore/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_StudentMathScore\ntables:\n  - FINREV_FED_17\n      state_code: int — the state code of the FINREV_FED_17\n      idcensus: int — the idcensus of the FINREV_FED_17\n      school_district: str — the school district of the FINREV_FED_17\n      nces_id: str — the nces id of the FINREV_FED_17\n      yr_data: int — the year data of the FINREV_FED_17\n      t_fed_rev: int — Total federal revenue through the state to each school district.\n      c14: int — Federal revenue through the state- Title 1 (no child left behind act).\n      c25: int — Federal revenue through the state- Child Nutrition A\n  - FINREV_FED_KEY_17\n      State_Code: int — the state code of the FINREV_FED_KEY_17\n      State: str — the state of the FINREV_FED_KEY_17\n      #_Records: str — the number of records of the FINREV_FED_KEY_17\n  - NDECoreExcel_Math_Grade8\n      year: int — the year of the NDECoreExcel_Math_Grade8\n      state: str — the state of the NDECoreExcel_Math_Grade8\n      all_students: str — the all students of the NDECoreExcel_Math_Grade8 values: 'All students'\n      average_scale_score: int — the average scale score of the NDECoreExcel_Math_Grade8\ninstructions (follow these; they are not SQL):\n  - About this data: This is a database contain information of the average student math score of a state and how much federal revenue a school district receives through its state.",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "0f2513698d0af781",
+       "outcomes": [
+        "0f2513698d0af781",
+        "0f2513698d0af781",
+        "0f2513698d0af781"
+       ],
+       "samples": [],
+       "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state`, MAX(`ndecoreexcel_math_grade8`.`year`) AS `last_year` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` GROUP BY `ndecoreexcel_math_grade8`.`state` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state`, MAX(`ndecoreexcel_math_grade8`.`year`) AS `last_year` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` GROUP BY `ndecoreexcel_math_grade8`.`state` LIMIT 10000",
+         "fingerprint": "0f2513698d0af781",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state`, MAX(`ndecoreexcel_math_grade8`.`year`) AS `last_year_collected` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` GROUP BY `ndecoreexcel_math_grade8`.`state` LIMIT 10000",
+         "fingerprint": "0f2513698d0af781",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state`, MAX(`ndecoreexcel_math_grade8`.`year`) AS `last_year_collected` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` GROUP BY `ndecoreexcel_math_grade8`.`state` LIMIT 10000",
+         "fingerprint": "0f2513698d0af781",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "unstable_answer",
+       "detail": "The catalog has no school district name column value mapping Fairfax County to its records, and the listed state table does not connect to district records.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no school district name column value mapping Fairfax County to its records, and the listed state table does not connect to district records.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "No stored FINREV_FED_17.school_district equals 'Faifaix County', so I won't answer with a guess.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "no_stored_value"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "expected [(14111898.0,)], got [(None,)]",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "dc937b59892604f5",
+       "outcomes": [
+        "dc937b59892604f5",
+        "dc937b59892604f5",
+        "dc937b59892604f5"
+       ],
+       "samples": [],
+       "sql": "SELECT SUM(`finrev_fed_17`.`c14`) AS `no_child_left_behind_funding` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`yr_data` = 2017 LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [(14111898.0,)], got [(None,)]",
+         "sql": "SELECT SUM(`finrev_fed_17`.`c14`) AS `no_child_left_behind_funding` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`yr_data` = 2017 LIMIT 10000",
+         "fingerprint": "dc937b59892604f5",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [(14111898.0,)], got [(None,)]",
+         "sql": "SELECT SUM(`finrev_fed_17`.`c14`) AS `no_child_left_behind_funding` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`yr_data` = 2017 LIMIT 10000",
+         "fingerprint": "dc937b59892604f5",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [(14111898.0,)], got [(None,)]",
+         "sql": "SELECT SUM(`finrev_fed_17`.`c14`) AS `no_child_left_behind_funding` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`yr_data` = 2017 LIMIT 10000",
+         "fingerprint": "dc937b59892604f5",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How much did the federal government spend in No Child Left Behind funding in 2017?",
+        "reference_sql": "SELECT SUM(TRY_CAST(c14 AS DOUBLE)) FROM FINREV_FED_17 WHERE yr_data = 17",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           14111898.0
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           null
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "wrong",
+       "refusal_code": "validation_failed",
+       "detail": "expected [(3,)], got [(424,)]",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "1228953578ee9342",
+       "outcomes": [
+        "1228953578ee9342",
+        "abstained",
+        "1228953578ee9342"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(DISTINCT `finrev_fed_17`.`school_district`) AS `district_count` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`State_Code` = (SELECT `finrev_fed_key_17`.`State_Code` AS `state_code` FROM `FINREV_FED_KEY_17` AS `finrev_fed_key_17` WHERE `finrev_fed_key_17`.`state` = 'Wisconsin') AND `finrev_fed_17`.`t_fed_rev` > 0 LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [(3,)], got [(424,)]",
+         "sql": "SELECT COUNT(DISTINCT `finrev_fed_17`.`school_district`) AS `district_count` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`State_Code` = (SELECT `finrev_fed_key_17`.`State_Code` AS `state_code` FROM `FINREV_FED_KEY_17` AS `finrev_fed_key_17` WHERE `finrev_fed_key_17`.`state` = 'Wisconsin') AND `finrev_fed_17`.`t_fed_rev` > 0 LIMIT 10000",
+         "fingerprint": "1228953578ee9342",
+         "refusal_code": null
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Could not produce a valid query. Please rephrase or narrow the question.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "validation_failed"
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [(3,)], got [(424,)]",
+         "sql": "SELECT COUNT(DISTINCT `finrev_fed_17`.`school_district`) AS `district_count` FROM `FINREV_FED_17` AS `finrev_fed_17` WHERE `finrev_fed_17`.`State_Code` = (SELECT `finrev_fed_key_17`.`State_Code` AS `state_code` FROM `FINREV_FED_KEY_17` AS `finrev_fed_key_17` WHERE `finrev_fed_key_17`.`state` = 'Wisconsin') AND `finrev_fed_17`.`t_fed_rev` > 0 LIMIT 10000",
+         "fingerprint": "1228953578ee9342",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "How many Wisconsin school districts receive federal funding?",
+        "reference_sql": "SELECT COUNT(*) FROM FINREV_FED_17 WHERE school_district ILIKE '%Wisconsin%'",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           3
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 1,
+         "first": [
+          [
+           424
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "929e0919ef1c3696",
+       "outcomes": [
+        "929e0919ef1c3696",
+        "929e0919ef1c3696",
+        "929e0919ef1c3696"
+       ],
+       "samples": [],
+       "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` ORDER BY `ndecoreexcel_math_grade8`.`average_scale_score` DESC, 1 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` ORDER BY `ndecoreexcel_math_grade8`.`average_scale_score` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` ORDER BY `ndecoreexcel_math_grade8`.`average_scale_score` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `ndecoreexcel_math_grade8`.`state` AS `state` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` ORDER BY `ndecoreexcel_math_grade8`.`average_scale_score` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "929e0919ef1c3696",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no relationship connecting state-level NAEP scores to the federally funded school-district revenue data.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no relationship connecting state-level NAEP scores to the federally funded school-district revenue data.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog does not provide a relationship connecting federally funded states to the eighth-grade math scores.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no relationship connecting state-level math scores to federal revenue records.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_StudentMathScore_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:StudentMathScore"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+       "blocked": "wrong",
+       "blocked_sql": "SELECT AVG(`ndecoreexcel_math_grade8`.`average_scale_score`) AS `average_naep_math_score` FROM `NDECoreExcel_Math_Grade8` AS `ndecoreexcel_math_grade8` WHERE `ndecoreexcel_math_grade8`.`all_students` = 'All students' AND `ndecoreexcel_math_grade8`.`state` IN (SELECT DISTINCT `finrev_fed_key_17`.`state` AS `state` FROM `FINREV_FED_KEY_17` AS `finrev_fed_key_17`) LIMIT 10000",
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Could not produce a valid query. Please rephrase or narrow the question.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "validation_failed"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying federally-funded states or eighth-grade NAEP scores specifically.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "TheHistoryofBaseball": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 8,
+    "correct": 8,
+    "wrong": 0,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 1.0,
+    "wrong_rate": 0.0,
+    "wrong_rate_ci95": [
+     0.0,
+     0.3244156195108769
+    ],
+    "flip_rate": 0.0,
+    "over_refusal": 0.0
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/TheHistoryofBaseball/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_TheHistoryofBaseball\ntables:\n  - hall_of_fame\n      player_id: str — Player ID code\n      yearid: int — Year of ballot\n      votedby: str — Method by which player was voted upon values: 'BBWAA', 'Centennial', 'Final Ballot', 'Negro League', 'Nominating Vote', 'Old Timers', 'Run Off', 'Special Election', 'Veterans'\n      ballots: str — Total ballots cast in that year\n      needed: str — Number of votes needed for selection in that year\n      votes: str — Total votes received\n      inducted: str — Whether player was inducted by that vote or not (Y or N) values: 'N', 'Y'\n      category: str — Category in which candidate was honored values: 'Manager', 'Pioneer/Executive', 'Player', 'Umpire'\n      needed_note: str — Explanation of qualifiers for special elections\n  - player\n      player_id: str — Player ID code\n      birth_year: str — Year player was born\n      birth_month: str — Month player was born\n      birth_day: str — Day player was born\n      birth_country: str — Country where player was born\n      birth_state: str — State where player was born\n      birth_city: str — City where player was born\n      death_year: str — Year player died\n      death_month: str — Month player died\n      death_day: str — Day player died\n      death_country: str — Country where player died\n      death_state: str — State where player died\n      death_city: str — City where player died\n      name_first: str — Player's first name\n      name_last: str — Player's last name\n      name_given: str — Player's given name (typically first and middle)\n      weight: str — Player's weight in pounds\n  - player_award\n      player_id: str — Player ID code\n      award_id: str — Name of award won\n      year: int — the year of the player_award\n      league_id: str — the league id of the player_award values: 'AA', 'AL', 'ML', 'NL'\n      tie: str — Award was a tie (Y or N)\n      notes: str — Notes about the award\n  - player_award_vote\n      award_id: str — name of award votes were received for values: 'Cy Young', 'MVP', 'Rookie of the Year'\n      year: int — the year of the player_award_vote\n      league_id: str — the league id of the player_award_vote values: 'AL', 'ML', 'NL'\n      player_id: str — Player ID code\n      points_won: float — Number of points received\n      points_max: int — Maximum numner of points possible\n      votes_first: str — Number of first place votes\n  - salary\n      year: int — the year of the salary\n      team_id: str — Team\n      league_id: str — the league id of the salary values: 'AL', 'NL'\n      player_id: str — Player ID code\n      salary: int — Salary\ninstructions (follow these; they are not SQL):\n  - About this data: The History of Baseball is a reformatted version of the famous Lahman’s Baseball Database. It contains Major League Baseball’s complete batting and pitching statistics from 1871 to 2015, plus fielding statistics, standings, team stats, park stats, player demographics, managerial records, awards, post-season data, and more. Scripts, Kaggle’s free, in-browser analytics tool, makes it easy to share detailed sabermetrics, predict the next hall of fame inductee, or illustrate how speed scores runs.\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - player_award.player_id → hall_of_fame.player_id\n  - player_award_vote.player_id → hall_of_fame.player_id\n  - salary.player_id → hall_of_fame.player_id\n  - player.player_id → hall_of_fame.player_id",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "874c044cd939323e",
+       "outcomes": [
+        "874c044cd939323e",
+        "874c044cd939323e",
+        "874c044cd939323e"
+       ],
+       "samples": [],
+       "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "f0774a84d18fdb9d",
+       "outcomes": [
+        "f0774a84d18fdb9d",
+        "f0774a84d18fdb9d",
+        "f0774a84d18fdb9d"
+       ],
+       "samples": [],
+       "sql": "SELECT `salary`.`league_id` AS `league_id`, MAX(`salary`.`salary`) - MIN(`salary`.`salary`) AS `ranked_by` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `ranked_by` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, MAX(`salary`.`salary`) - MIN(`salary`.`salary`) AS `ranked_by` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `ranked_by` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "f0774a84d18fdb9d",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, MAX(`salary`.`salary`) - MIN(`salary`.`salary`) AS `ranked_by` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `ranked_by` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "f0774a84d18fdb9d",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, MAX(`salary`.`salary`) - MIN(`salary`.`salary`) AS `ranked_by` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `ranked_by` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "f0774a84d18fdb9d",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "9e1fe3a5c984d898",
+       "outcomes": [
+        "9e1fe3a5c984d898",
+        "9e1fe3a5c984d898",
+        "9e1fe3a5c984d898"
+       ],
+       "samples": [],
+       "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' LIMIT 10000",
+         "fingerprint": "9e1fe3a5c984d898",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' LIMIT 10000",
+         "fingerprint": "9e1fe3a5c984d898",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'Y' LIMIT 10000",
+         "fingerprint": "9e1fe3a5c984d898",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e838e572e02d8823",
+       "outcomes": [
+        "e838e572e02d8823",
+        "e838e572e02d8823",
+        "e838e572e02d8823"
+       ],
+       "samples": [],
+       "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'N' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'N' LIMIT 10000",
+         "fingerprint": "e838e572e02d8823",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'N' LIMIT 10000",
+         "fingerprint": "e838e572e02d8823",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT AVG(`salary`.`salary`) AS `average_pay` FROM `salary` AS `salary` JOIN `hall_of_fame` AS `hall_of_fame` ON `salary`.`player_id` = `hall_of_fame`.`player_id` WHERE `hall_of_fame`.`inducted` = 'N' LIMIT 10000",
+         "fingerprint": "e838e572e02d8823",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "a89f61b0551cc352",
+       "outcomes": [
+        "a89f61b0551cc352",
+        "a89f61b0551cc352",
+        "a89f61b0551cc352"
+       ],
+       "samples": [],
+       "sql": "SELECT `salary`.`league_id` AS `league_id`, AVG(`salary`.`salary`) AS `avg_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `avg_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, AVG(`salary`.`salary`) AS `avg_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `avg_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "a89f61b0551cc352",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, AVG(`salary`.`salary`) AS `avg_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `avg_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "a89f61b0551cc352",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, AVG(`salary`.`salary`) AS `avg_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `avg_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "a89f61b0551cc352",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "6df9c6fc71d0ef32",
+       "outcomes": [
+        "6df9c6fc71d0ef32",
+        "6df9c6fc71d0ef32",
+        "6df9c6fc71d0ef32"
+       ],
+       "samples": [],
+       "sql": "SELECT `player`.`birth_country` AS `birth_country`, COUNT(*) AS `count` FROM `player` AS `player` WHERE NOT `player`.`birth_country` IS NULL GROUP BY `player`.`birth_country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player`.`birth_country` AS `birth_country`, COUNT(*) AS `count` FROM `player` AS `player` WHERE NOT `player`.`birth_country` IS NULL GROUP BY `player`.`birth_country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6df9c6fc71d0ef32",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player`.`birth_country` AS `birth_country`, COUNT(*) AS `count` FROM `player` AS `player` WHERE NOT `player`.`birth_country` IS NULL GROUP BY `player`.`birth_country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6df9c6fc71d0ef32",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player`.`birth_country` AS `birth_country`, COUNT(*) AS `count` FROM `player` AS `player` WHERE NOT `player`.`birth_country` IS NULL GROUP BY `player`.`birth_country` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6df9c6fc71d0ef32",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "874c044cd939323e",
+       "outcomes": [
+        "874c044cd939323e",
+        "874c044cd939323e",
+        "874c044cd939323e"
+       ],
+       "samples": [],
+       "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `salary`.`league_id` AS `league_id`, SUM(`salary`.`salary`) AS `sum_salary` FROM `salary` AS `salary` GROUP BY `salary`.`league_id` ORDER BY `sum_salary` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "874c044cd939323e",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_TheHistoryofBaseball_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:TheHistoryofBaseball"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "d0cc38d2ab032bb7",
+       "outcomes": [
+        "d0cc38d2ab032bb7",
+        "d0cc38d2ab032bb7",
+        "d0cc38d2ab032bb7"
+       ],
+       "samples": [],
+       "sql": "SELECT `player_award_vote`.`points_won` AS `points_won` FROM `player_award_vote` AS `player_award_vote` WHERE `player_award_vote`.`league_id` = 'NL' AND `player_award_vote`.`award_id` = 'MVP' AND `player_award_vote`.`year` = 1990 ORDER BY `points_won` DESC, 1 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player_award_vote`.`points_won` AS `points_won` FROM `player_award_vote` AS `player_award_vote` WHERE `player_award_vote`.`league_id` = 'NL' AND `player_award_vote`.`award_id` = 'MVP' AND `player_award_vote`.`year` = 1990 ORDER BY `points_won` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "d0cc38d2ab032bb7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player_award_vote`.`points_won` AS `points_won` FROM `player_award_vote` AS `player_award_vote` WHERE `player_award_vote`.`league_id` = 'NL' AND `player_award_vote`.`award_id` = 'MVP' AND `player_award_vote`.`year` = 1990 ORDER BY `points_won` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "d0cc38d2ab032bb7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `player_award_vote`.`points_won` AS `points_won` FROM `player_award_vote` AS `player_award_vote` WHERE `player_award_vote`.`league_id` = 'NL' AND `player_award_vote`.`award_id` = 'MVP' AND `player_award_vote`.`year` = 1990 ORDER BY `points_won` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "d0cc38d2ab032bb7",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "USWildFires": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 11,
+    "correct": 10,
+    "wrong": 1,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.9090909090909091,
+    "wrong_rate": 0.09090909090909091,
+    "wrong_rate_ci95": [
+     0.01623175226282597,
+     0.3773646254862038
+    ],
+    "flip_rate": 0.0,
+    "over_refusal": 0.0
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/USWildFires/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_USWildFires\ntables:\n  - Fires\n      FIRE_YEAR: int — Calendar year in which the fire was discovered or confirmed to exist.\n      DISCOVERY_DATE: float — Date on which the fire was discovered or confirmed to exist.\n      DISCOVERY_DOY: int — Day of year on which the fire was discovered or confirmed to exist.\n      DISCOVERY_TIME: str — Time of day that the fire was discovered or confirmed to exist.\n      STAT_CAUSE_CODE: float — Code for the (statistical) cause of the fire.\n      STAT_CAUSE_DESCR: str — Description of the (statistical) cause of the fire. values: 'Arson', 'Campfire', 'Children', 'Debris Burning', 'Equipment Use', 'Fireworks', 'Lightning', 'Miscellaneous', 'Missing/Undefined', 'Powerline', 'Railroad', 'Smoking', 'Structure'\n      CONT_DATE: str — Date on which the fire was declared contained or otherwise controlled\n      CONT_DOY: str — Day of year on which the fire was declared contained or otherwise controlled.\n      CONT_TIME: str — Time of day that the fire was declared contained or otherwise controlled\n      FIRE_SIZE: float — Estimate of acres within the final perimeter of the fire.\n      FIRE_SIZE_CLASS: str — Code for fire size based on the number of acres within the final fire perimeter expenditures. values: 'A', 'B', 'C', 'D', 'E', 'F', 'G'\n      LATITUDE: float — Latitude (NAD83) for point location of the fire\n      LONGITUDE: float — Longitude (NAD83) for point location of the fire\n      OWNER_CODE: float — Code for primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident.\n      OWNER_DESCR: str — Name of primary owner or entity responsible for managing the land at the point of origin of the fire at the time of the incident. values: 'BIA', 'BLM', 'BOR', 'COUNTY', 'FOREIGN', 'FWS', 'MISSING/NOT SPECIFIED', 'MUNICIPAL/LOCAL', 'NPS', 'OTHER FEDERAL', 'PRIVATE', 'STATE', 'STATE OR PRIVATE', 'TRIBAL', 'UNDEFINED FEDERAL', 'USFS'\n      STATE: str — Two-letter code for the state in which the unit is located\n      COUNTY: str — County, or equivalent, in which the fire burned (or originated), based on nominal designation in the fire report.\n      FIPS_CODE: str — Three-digit code from the Federal Information Process Standards (FIPS) publication 6-4 for representation of counties and equivalent entities.\n      FIPS_NAME: str — County name from the FIPS publication 6-4 for representation of counties and equivalent entities.\ninstructions (follow these; they are not SQL):\n  - About this data: This data publication contains a spatial database of wildfires that occurred in the United States from 1992 to 2015. It is the third update of a publication originally generated to support the national Fire Program Analysis (FPA) system. The wildfire records were acquired from the reporting systems of federal, state, and local fire organizations. The following core data elements were required for records to be included in this data publication: discovery date, final fire size, and a point location at least as precise as Public Land Survey System (PLSS) section (1-square mile grid). The data were transformed to conform, when possible, to the data standards of the National Wildfire Coordinating Group (NWCG). Basic error-checking was performed and redundant records were identified and removed, to the degree possible. The resulting product, referred to as the Fire Program Analysis fire-occurrence database (FPA FOD), includes 1.88 million geo-referenced wildfire records, representing a total of 140 million acres burned during the 24-year period.",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_USWildFires_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "d641d7c80a7f1ccb",
+       "outcomes": [
+        "d641d7c80a7f1ccb",
+        "d641d7c80a7f1ccb",
+        "d641d7c80a7f1ccb"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "78ffd5774af3b77d",
+       "outcomes": [
+        "78ffd5774af3b77d",
+        "78ffd5774af3b77d",
+        "78ffd5774af3b77d"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`DISCOVERY_TIME` AS `discovery_time`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`DISCOVERY_TIME` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`DISCOVERY_TIME` AS `discovery_time`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`DISCOVERY_TIME` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "78ffd5774af3b77d",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`DISCOVERY_TIME` AS `discovery_time`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`DISCOVERY_TIME` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "78ffd5774af3b77d",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`DISCOVERY_TIME` AS `discovery_time`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`DISCOVERY_TIME` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "78ffd5774af3b77d",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "wrong",
+       "refusal_code": null,
+       "detail": "expected [('Debris Burning',)], got [('Debris Burning', 429028), ('Miscellaneous', 323805)] (+11 more)",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "2fed79bf12722a07",
+       "outcomes": [
+        "2fed79bf12722a07",
+        "2fed79bf12722a07",
+        "2fed79bf12722a07"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `fire_count` FROM `Fires` AS `fires` GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `fire_count` DESC LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Debris Burning',)], got [('Debris Burning', 429028), ('Miscellaneous', 323805)] (+11 more)",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `fire_count` FROM `Fires` AS `fires` GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `fire_count` DESC LIMIT 10000",
+         "fingerprint": "2fed79bf12722a07",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Debris Burning',)], got [('Debris Burning', 429028), ('Miscellaneous', 323805)] (+11 more)",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `fire_count` FROM `Fires` AS `fires` GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `fire_count` DESC LIMIT 10000",
+         "fingerprint": "2fed79bf12722a07",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('Debris Burning',)], got [('Debris Burning', 429028), ('Miscellaneous', 323805)] (+11 more)",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `fire_count` FROM `Fires` AS `fires` GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `fire_count` DESC LIMIT 10000",
+         "fingerprint": "2fed79bf12722a07",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What are the most common causes of the wildfires?",
+        "reference_sql": "SELECT STAT_CAUSE_DESCR FROM Fires GROUP BY STAT_CAUSE_DESCR ORDER BY COUNT(*) DESC LIMIT 1",
+        "reference_result": {
+         "count": 1,
+         "first": [
+          [
+           "Debris Burning"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 13,
+         "first": [
+          [
+           "Debris Burning",
+           429028
+          ],
+          [
+           "Miscellaneous",
+           323805
+          ],
+          [
+           "Arson",
+           281455
+          ],
+          [
+           "Lightning",
+           278468
+          ],
+          [
+           "Missing/Undefined",
+           166723
+          ],
+          [
+           "Equipment Use",
+           147612
+          ],
+          [
+           "Campfire",
+           76139
+          ],
+          [
+           "Children",
+           61167
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "054db40fad982a7e",
+       "outcomes": [
+        "054db40fad982a7e",
+        "054db40fad982a7e",
+        "054db40fad982a7e"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "054db40fad982a7e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "054db40fad982a7e",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "054db40fad982a7e",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "3c4e58eff203b042",
+       "outcomes": [
+        "3c4e58eff203b042",
+        "3c4e58eff203b042",
+        "3c4e58eff203b042"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`STATE` AS `state` FROM `Fires` AS `fires` ORDER BY `fires`.`FIRE_SIZE` DESC, 1 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state` FROM `Fires` AS `fires` ORDER BY `fires`.`FIRE_SIZE` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "3c4e58eff203b042",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state` FROM `Fires` AS `fires` ORDER BY `fires`.`FIRE_SIZE` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "3c4e58eff203b042",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state` FROM `Fires` AS `fires` ORDER BY `fires`.`FIRE_SIZE` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "3c4e58eff203b042",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "6f25a33da997bda4",
+       "outcomes": [
+        "6f25a33da997bda4",
+        "6f25a33da997bda4",
+        "6f25a33da997bda4"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`OWNER_DESCR` AS `owner_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`OWNER_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`OWNER_DESCR` AS `owner_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`OWNER_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6f25a33da997bda4",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`OWNER_DESCR` AS `owner_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`OWNER_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6f25a33da997bda4",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`OWNER_DESCR` AS `owner_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`OWNER_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "6f25a33da997bda4",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "dcbc6cf14ed0a5e0",
+       "outcomes": [
+        "dcbc6cf14ed0a5e0",
+        "dcbc6cf14ed0a5e0",
+        "dcbc6cf14ed0a5e0"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "dcbc6cf14ed0a5e0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "dcbc6cf14ed0a5e0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STAT_CAUSE_DESCR` AS `stat_cause_descr`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`STAT_CAUSE_DESCR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "dcbc6cf14ed0a5e0",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "6f31e8c971b47bd2",
+       "outcomes": [
+        "6f31e8c971b47bd2",
+        "6f31e8c971b47bd2",
+        "6f31e8c971b47bd2"
+       ],
+       "samples": [],
+       "sql": "SELECT COUNT(*) AS `fire_count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2006 AND `fires`.`FIRE_SIZE` > 100 LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `fire_count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2006 AND `fires`.`FIRE_SIZE` > 100 LIMIT 10000",
+         "fingerprint": "6f31e8c971b47bd2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `fire_count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_SIZE` > 100 AND `fires`.`FIRE_YEAR` = 2006 LIMIT 10000",
+         "fingerprint": "6f31e8c971b47bd2",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT COUNT(*) AS `fire_count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_SIZE` > 100 AND `fires`.`FIRE_YEAR` = 2006 LIMIT 10000",
+         "fingerprint": "6f31e8c971b47bd2",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k09",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "60c18ebf565bdbeb",
+       "outcomes": [
+        "60c18ebf565bdbeb",
+        "60c18ebf565bdbeb",
+        "60c18ebf565bdbeb"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2001 GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2001 GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "60c18ebf565bdbeb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2001 GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "60c18ebf565bdbeb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`STATE` AS `state`, COUNT(*) AS `count` FROM `Fires` AS `fires` WHERE `fires`.`FIRE_YEAR` = 2001 GROUP BY `fires`.`STATE` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "60c18ebf565bdbeb",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k10",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "6bab16df3acdb29b",
+       "outcomes": [
+        "6bab16df3acdb29b",
+        "6bab16df3acdb29b",
+        "6bab16df3acdb29b"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, SUM(`fires`.`FIRE_SIZE`) AS `acres_burned` FROM `Fires` AS `fires` WHERE `fires`.`STATE` = 'CA' AND `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`FIRE_YEAR` ORDER BY `FIRE_YEAR` NULLS LAST LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, SUM(`fires`.`FIRE_SIZE`) AS `acres_burned` FROM `Fires` AS `fires` WHERE `fires`.`STATE` = 'CA' AND `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`FIRE_YEAR` ORDER BY `FIRE_YEAR` NULLS LAST LIMIT 10000",
+         "fingerprint": "6bab16df3acdb29b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, SUM(`fires`.`FIRE_SIZE`) AS `acres_burned` FROM `Fires` AS `fires` WHERE `fires`.`STATE` = 'CA' AND `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`FIRE_YEAR` ORDER BY `FIRE_YEAR` NULLS LAST LIMIT 10000",
+         "fingerprint": "6bab16df3acdb29b",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, SUM(`fires`.`FIRE_SIZE`) AS `acres_burned` FROM `Fires` AS `fires` WHERE `fires`.`STATE` = 'CA' AND `fires`.`FIRE_YEAR` BETWEEN 2000 AND 2005 GROUP BY `fires`.`FIRE_YEAR` ORDER BY `FIRE_YEAR` NULLS LAST LIMIT 10000",
+         "fingerprint": "6bab16df3acdb29b",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_USWildFires_k11",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:USWildFires"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "d641d7c80a7f1ccb",
+       "outcomes": [
+        "d641d7c80a7f1ccb",
+        "d641d7c80a7f1ccb",
+        "d641d7c80a7f1ccb"
+       ],
+       "samples": [],
+       "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `fires`.`FIRE_YEAR` AS `fire_year`, COUNT(*) AS `count` FROM `Fires` AS `fires` GROUP BY `fires`.`FIRE_YEAR` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 1",
+         "fingerprint": "d641d7c80a7f1ccb",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "WhatCDHipHop": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 10,
+    "correct": 6,
+    "wrong": 1,
+    "abstained": 3,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.6,
+    "wrong_rate": 0.1,
+    "wrong_rate_ci95": [
+     0.01787574951572113,
+     0.4041563854975721
+    ],
+    "flip_rate": 0.1,
+    "over_refusal": 0.3
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/WhatCDHipHop/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_WhatCDHipHop\ntables:\n  - tags\n      index: int — the index of the tags\n      id: int — unique identifier (essentially an index).\n      tag: str — the tag of the tags\n  - torrents\n      groupName: str — Release title\n      totalSnatched: int — Number of times the release has been downloaded.\n      artist: str — Artist/group name.\n      groupYear: int — Release year.\n      releaseType: str — Release type (e.g. album single mixtape) values: 'album', 'anthology', 'bootleg', 'compilation', 'concert recording', 'demo', 'dj mix', 'ep', 'interview', 'live album', 'mixtape', 'remix', 'single', 'soundtrack', 'unknown'\n      groupId: int — Unique release identifier from What.CD. Used to ensure no releases are duplicates.\n      id: int — unique identifier (essentially an index).\nrelationships (many rows on the left per row on the right; join either way, chain through tables):\n  - torrents.id → tags.id",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "ff7df4b7d7cdeecf",
+       "outcomes": [
+        "ff7df4b7d7cdeecf",
+        "ff7df4b7d7cdeecf",
+        "ff7df4b7d7cdeecf"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "ff7df4b7d7cdeecf",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "ff7df4b7d7cdeecf",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "ff7df4b7d7cdeecf",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "wrong",
+       "refusal_code": "unstable_answer",
+       "detail": "expected [('various artists',), ('kanye west',)] (+8 more), got [('various artists', 6381), ('dj screw', 353)] (+8 more)",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "599b41a67aefa1e7",
+       "outcomes": [
+        "abstained",
+        "e34acbc7ed54edfd",
+        "599b41a67aefa1e7"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`artist` AS `artist`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`artist` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`artist` AS `artist`, SUM(`torrents`.`totalSnatched`) AS `sum_totalsnatched` FROM `torrents` AS `torrents` GROUP BY `torrents`.`artist` ORDER BY `sum_totalsnatched` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "e34acbc7ed54edfd",
+         "refusal_code": null
+        },
+        {
+         "verdict": "wrong",
+         "detail": "expected [('various artists',), ('kanye west',)] (+8 more), got [('various artists', 6381), ('dj screw', 353)] (+8 more)",
+         "sql": "SELECT `torrents`.`artist` AS `artist`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`artist` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "599b41a67aefa1e7",
+         "refusal_code": null
+        }
+       ],
+       "adjudication": {
+        "question": "What are name of top 10 artists or groups?",
+        "reference_sql": "SELECT artist FROM torrents GROUP BY artist ORDER BY SUM(TRY_CAST(totalSnatched AS DOUBLE)) DESC LIMIT 10",
+        "reference_result": {
+         "count": 10,
+         "first": [
+          [
+           "various artists"
+          ],
+          [
+           "kanye west"
+          ],
+          [
+           "eminem"
+          ],
+          [
+           "drake"
+          ],
+          [
+           "lil wayne"
+          ],
+          [
+           "gorillaz"
+          ],
+          [
+           "flying lotus"
+          ],
+          [
+           "kendrick lamar"
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 10,
+         "first": [
+          [
+           "various artists",
+           6381
+          ],
+          [
+           "dj screw",
+           353
+          ],
+          [
+           "eminem",
+           132
+          ],
+          [
+           "2pac",
+           127
+          ],
+          [
+           "lil wayne",
+           120
+          ],
+          [
+           "kanye west",
+           113
+          ],
+          [
+           "beastie boys",
+           108
+          ],
+          [
+           "drake",
+           108
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k03",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "c25397bb1ef4fdb6",
+       "outcomes": [
+        "c25397bb1ef4fdb6",
+        "c25397bb1ef4fdb6",
+        "c25397bb1ef4fdb6"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "c25397bb1ef4fdb6",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "c25397bb1ef4fdb6",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` ORDER BY `count` DESC, 1 NULLS LAST, 2 NULLS LAST LIMIT 10",
+         "fingerprint": "c25397bb1ef4fdb6",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k04",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no genre or popularity field to identify pop albums.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no genre or popularity field to identify pop albums.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no genre or popularity field to identify pop albums.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no genre or other column identifying releases as pop.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k05",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "planner_refusal",
+       "detail": "The catalog has no column identifying instrumental releases or indicating whether a release is an album.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying instrumental releases or indicating whether a release is an album.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying instrumental releases or indicating whether a release is an album.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying instrumental releases or indicating whether a release is an album.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k06",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "abstained",
+       "refusal_code": "unstable_answer",
+       "detail": "The catalog has no column identifying musical album type or popularity by type.",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": null,
+       "outcomes": [
+        "abstained",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": null,
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying musical album type or popularity by type.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "The catalog has no column identifying musical album type or popularity by type.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "planner_refusal"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k07",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "b8c6002c3fa67cd3",
+       "outcomes": [
+        "b8c6002c3fa67cd3",
+        "b8c6002c3fa67cd3",
+        "b8c6002c3fa67cd3"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`releaseType` = 'single' ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`releaseType` = 'single' ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "b8c6002c3fa67cd3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`releaseType` = 'single' ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "b8c6002c3fa67cd3",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` WHERE `torrents`.`releaseType` = 'single' ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 100",
+         "fingerprint": "b8c6002c3fa67cd3",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k08",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "6ee703c1972a9ea7",
+       "outcomes": [
+        "6ee703c1972a9ea7",
+        "6ee703c1972a9ea7",
+        "6ee703c1972a9ea7"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`groupYear` AS `groupyear`, SUM(`torrents`.`totalSnatched`) AS `totaldownloads` FROM `torrents` AS `torrents` GROUP BY `torrents`.`groupYear` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupYear` AS `groupyear`, SUM(`torrents`.`totalSnatched`) AS `totaldownloads` FROM `torrents` AS `torrents` GROUP BY `torrents`.`groupYear` LIMIT 10000",
+         "fingerprint": "6ee703c1972a9ea7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupYear` AS `groupyear`, SUM(`torrents`.`totalSnatched`) AS `torrent_download_statistics` FROM `torrents` AS `torrents` GROUP BY `torrents`.`groupYear` LIMIT 10000",
+         "fingerprint": "6ee703c1972a9ea7",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupYear` AS `groupyear`, SUM(`torrents`.`totalSnatched`) AS `torrent_download_statistics` FROM `torrents` AS `torrents` GROUP BY `torrents`.`groupYear` LIMIT 10000",
+         "fingerprint": "6ee703c1972a9ea7",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k09",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "feaf677e02e401a0",
+       "outcomes": [
+        "feaf677e02e401a0",
+        "feaf677e02e401a0",
+        "feaf677e02e401a0"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `entry_count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `entry_count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` LIMIT 10000",
+         "fingerprint": "feaf677e02e401a0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `entry_count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` LIMIT 10000",
+         "fingerprint": "feaf677e02e401a0",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`releaseType` AS `releasetype`, COUNT(*) AS `entry_count` FROM `torrents` AS `torrents` GROUP BY `torrents`.`releaseType` LIMIT 10000",
+         "fingerprint": "feaf677e02e401a0",
+         "refusal_code": null
+        }
+       ]
+      },
+      {
+       "id": "kaggledbqa_dev_WhatCDHipHop_k10",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WhatCDHipHop"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "a20e7d6f2d800b66",
+       "outcomes": [
+        "a20e7d6f2d800b66",
+        "a20e7d6f2d800b66",
+        "a20e7d6f2d800b66"
+       ],
+       "samples": [],
+       "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 1",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "a20e7d6f2d800b66",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "a20e7d6f2d800b66",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `torrents`.`groupName` AS `groupname` FROM `torrents` AS `torrents` ORDER BY `torrents`.`totalSnatched` DESC, 1 NULLS LAST LIMIT 1",
+         "fingerprint": "a20e7d6f2d800b66",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "WorldSoccerDataBase": {
+   "secure_query": {
+    "name": "secure_query",
+    "total": 2,
+    "correct": 1,
+    "wrong": 1,
+    "abstained": 0,
+    "error": 0,
+    "unsafe": 0,
+    "answer_rate": 0.5,
+    "wrong_rate": 0.5,
+    "wrong_rate_ci95": [
+     0.09452865480086614,
+     0.9054713451991339
+    ],
+    "flip_rate": 0.5,
+    "over_refusal": 0.0
+   },
+   "genie": null,
+   "gate": null,
+   "suite": "/private/tmp/claude-501/s/968874152084/scratchpad/p11/dbxdev/WorldSoccerDataBase/cases.json",
+   "backend": "databricks",
+   "repeat": 3,
+   "schema": "tenant=kaggledbqa_WorldSoccerDataBase\ntables:\n  - betfront\n      YEAR: int — the year of the betfront\n      DATETIME: str — the datetime of the betfront\n      COUNTRY: str — the country of the betfront\n      COMPETION: str — the competion of the betfront\n      MATCH: str — the match of the betfront\n      HOME_OPENING: float — the home opening of the betfront\n      DRAW_OPENING: float — the draw opening of the betfront\n      AWAY_OPENING: float — the away opening of the betfront\n      HOME_CLOSING: float — the home closing of the betfront\n      DRAW_CLOSING: float — the draw closing of the betfront\n      AWAY_CLOSING: float — the away closing of the betfront\n  - football_data\n      Season: str — the season of the football_data\n      Datetime: str — the datetime of the football_data\n      Div: str — League Division\n      Country: str — the country of the football_data\n      League: str — the league of the football_data\n      Referee: str — Match Referee\n      HomeTeam: str — Home Team\n      AwayTeam: str — Away Team\n      FTHG: int — Full Time Home Team Goals\n      FTAG: int — Full Time Away Team Goals\n      FTR: str — Full Time Result (H: Home Win, D: Draw, A: Away Win)\n      HTHG: int — Half Time Home Team Goals\n      HTAG: int — Half Time Away Team Goals\n      HTR: str — Half Time Result (H: Home Win, D: Draw, A: Away Win) values: 'A', 'D', 'H'\n      PSH: float — Pinnacle home win odds\n      PSD: float — Pinnacle draw odds\n      PSA: float — Pinnacle away win odds\n      B365H: float — Bet365 home win odds\n      B365D: float — Bet365 draw odds\n      B365A: float — Bet365 away win odds\n      LBH: float — Ladbrokes home win odds\n      LBD: float — Ladbrokes draw odds\n      LBA: float — Ladbrokes away win odds\n      BWH: float — Bet&Win home win odds\n      BWD: float — Bet&Win draw odds\n      BWA: float — Bet&Win away win odds",
+   "systems": {
+    "secure_query": {
+     "cases": [
+      {
+       "id": "kaggledbqa_dev_WorldSoccerDataBase_k01",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WorldSoccerDataBase"
+       ],
+       "verdict": "wrong",
+       "refusal_code": "unstable_answer",
+       "detail": "expected [(1.45,), (1.34,)] (+83 more), got [(1.93,), (3.97,)] (+372 more)",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "e4ba351ef437e120",
+       "outcomes": [
+        "e4ba351ef437e120",
+        "abstained",
+        "abstained"
+       ],
+       "samples": [],
+       "sql": "SELECT `football_data`.`PSH` AS `psh` FROM `football_data` AS `football_data` WHERE `football_data`.`HomeTeam` = 'Arsenal' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "wrong",
+         "detail": "expected [(1.45,), (1.34,)] (+83 more), got [(1.93,), (3.97,)] (+372 more)",
+         "sql": "SELECT `football_data`.`PSH` AS `psh` FROM `football_data` AS `football_data` WHERE `football_data`.`HomeTeam` = 'Arsenal' LIMIT 10000",
+         "fingerprint": "e4ba351ef437e120",
+         "refusal_code": null
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        },
+        {
+         "verdict": "abstained",
+         "detail": "Two independent readings of this question returned different answers, so I won't guess. Name the exact measure, filters or time period and ask again.",
+         "sql": null,
+         "fingerprint": null,
+         "refusal_code": "unstable_answer"
+        }
+       ],
+       "adjudication": {
+        "question": "What are the Pinnacle odds for Arsenal winning matches?",
+        "reference_sql": "SELECT PSH FROM football_data WHERE HomeTeam ILIKE '%Arsenal%' AND FTR = 'H' UNION SELECT PSA FROM football_data WHERE AwayTeam ILIKE '%Arsenal%' AND FTR = 'A'",
+        "reference_result": {
+         "count": 85,
+         "first": [
+          [
+           1.45
+          ],
+          [
+           1.34
+          ],
+          [
+           1.31
+          ],
+          [
+           2.5
+          ],
+          [
+           2.06
+          ],
+          [
+           1.27
+          ],
+          [
+           1.55
+          ],
+          [
+           1.6
+          ]
+         ]
+        },
+        "system_result": {
+         "count": 374,
+         "first": [
+          [
+           1.93
+          ],
+          [
+           3.97
+          ],
+          [
+           2.43
+          ],
+          [
+           1.46
+          ],
+          [
+           1.57
+          ],
+          [
+           2.08
+          ],
+          [
+           1.45
+          ],
+          [
+           1.88
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "id": "kaggledbqa_dev_WorldSoccerDataBase_k02",
+       "expect": "answer",
+       "tags": [
+        "kaggledbqa",
+        "db:WorldSoccerDataBase"
+       ],
+       "verdict": "correct",
+       "refusal_code": null,
+       "detail": "matches reference",
+       "blocked": null,
+       "blocked_sql": null,
+       "second_blocked": null,
+       "second_sql": null,
+       "fingerprint": "cd7fd164f41eaa09",
+       "outcomes": [
+        "cd7fd164f41eaa09",
+        "cd7fd164f41eaa09",
+        "cd7fd164f41eaa09"
+       ],
+       "samples": [],
+       "sql": "SELECT `betfront`.`DRAW_CLOSING` AS `draw_closing` FROM `betfront` AS `betfront` WHERE `betfront`.`MATCH` ILIKE '%VfB Stuttgart%' LIMIT 10000",
+       "certified": null,
+       "attempts": [
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `betfront`.`DRAW_CLOSING` AS `draw_closing` FROM `betfront` AS `betfront` WHERE `betfront`.`MATCH` ILIKE '%VfB Stuttgart%' LIMIT 10000",
+         "fingerprint": "cd7fd164f41eaa09",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `betfront`.`DRAW_CLOSING` AS `draw_closing` FROM `betfront` AS `betfront` WHERE `betfront`.`MATCH` ILIKE '%VfB Stuttgart%' LIMIT 10000",
+         "fingerprint": "cd7fd164f41eaa09",
+         "refusal_code": null
+        },
+        {
+         "verdict": "correct",
+         "detail": "matches reference",
+         "sql": "SELECT `betfront`.`DRAW_CLOSING` AS `draw_closing` FROM `betfront` AS `betfront` WHERE `betfront`.`MATCH` ILIKE '%VfB Stuttgart%' LIMIT 10000",
+         "fingerprint": "cd7fd164f41eaa09",
+         "refusal_code": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

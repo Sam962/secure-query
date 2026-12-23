@@ -376,3 +376,25 @@ def test_signed_review_expires_and_survives_key_rotation(monkeypatch) -> None:
         verify_review(review, alice, signature)
     monkeypatch.setenv("SECURE_QUERY_REVIEW_SECRET_PREVIOUS", "old-secret-old-secret-old-secret-123")
     verify_review(review, alice, signature)
+
+
+def test_a_reading_offered_on_review_runs_through_execute(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PLAN 14.2 over HTTP: /ask/review offers both readings with their first rows, and
+    /ask/execute runs the one sent back, naming the refusal it was chosen from."""
+    from secure_query.demo.load_chinook import DUCKDB_PATH
+    from tests.test_service import _disagreeing_client
+
+    if not DUCKDB_PATH.exists():
+        pytest.skip("sample DB not built")
+    monkeypatch.setenv("SECURE_QUERY_OFFER_READINGS", "1")
+    monkeypatch.setattr("secure_query.api.http.get_client", _disagreeing_client)
+    reviewed = client.post("/ask/review", json={"question": "How many in Brazil?"}).json()
+    assert reviewed["clarify_code"] == "unstable_answer" and len(reviewed["readings"]) == 2
+    assert all(r["rows"] for r in reviewed["readings"])
+    ran = client.post("/ask/execute", json={**reviewed["readings"][0]["review"], "question": "How many in Brazil?"})
+    assert ran.status_code == 200, ran.text
+    body = ran.json()
+    assert body["rows"] == reviewed["readings"][0]["rows"]
+    assert body["evidence"]["chosen_from"] == reviewed["trace_id"] and body["evidence"]["model_id"] == "first-model"

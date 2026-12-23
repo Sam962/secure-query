@@ -6,18 +6,21 @@ every column against the catalog, enforces policy and emits the SQL that runs.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import threading
+from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
 import sqlglot
 from sqlglot import exp
 
-from secure_query.kernel.catalog import Catalog
+from secure_query.kernel.catalog import Catalog, CertifiedQuery
 from secure_query.kernel.logical_plan import Filter
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
 from secure_query.kernel.trace import answer_fingerprint
@@ -27,10 +30,12 @@ from secure_query.planner.sql_values import (
     ValueProbe,
     case_insensitive_like,
     ground_literals,
+    missing_as_null,
     nulls_last,
     show_ranking_measure,
     similar_stored,
     stored_elsewhere,
+    unmatched_filters,
     unmatched_literals,
 )
 
@@ -78,11 +83,22 @@ def sql_system_prompt(dialect: str) -> str:
     )
 
 
-def build_sql_prompt(question: str, catalog: Catalog, relevant_tables: Sequence[str] = ()) -> str:
+def build_sql_prompt(
+    question: str, catalog: Catalog, relevant_tables: Sequence[str] = (), example: CertifiedQuery | None = None
+) -> str:
+    shown = (
+        f"An analyst's approved query for a similar question ({example.question}):\n"
+        f"{' '.join(example.sql.split())}\n"
+        "Write the query that answers the question below. Use the approved one unchanged only if it "
+        "answers this question exactly.\n\n"
+        if example is not None
+        else ""
+    )
     return (
         "Approved catalog (tables/columns/joins only — no row data):\n"
         f"{catalog.planner_summary()}\n\n"
         f"{relevant_tables_line(relevant_tables)}"
+        f"{shown}"
         f"Question:\n{question}\n\n"
         'Return only the JSON object: {"sql": ...} or {"cannot_answer": true, ...}'
         + (' or {"certified": "<id>"}.' if catalog.certified else ".")
@@ -117,6 +133,43 @@ def _model_width(sql: str, dialect: str) -> int | None:
     return len(tree.expressions)
 
 
+def _unnamed(sql: str, dialect: str) -> str | None:
+    """The compiled query with its table and output aliases replaced by their positions."""
+    try:
+        tree = sqlglot.parse_one(sql, read=dialect)
+    except sqlglot.errors.ParseError:
+        return None
+    tables: dict[str, str] = {}
+    for i, table in enumerate(tree.find_all(exp.Table)):
+        if table.alias:
+            tables[table.alias] = f"_t{i}"
+            table.set("alias", exp.TableAlias(this=exp.to_identifier(f"_t{i}")))
+    for column in tree.find_all(exp.Column):
+        if column.table in tables:
+            column.set("table", exp.to_identifier(tables[column.table]))
+    if isinstance(tree, exp.Select):
+        names: dict[str, str] = {}
+        for i, projection in enumerate(tree.expressions):
+            if isinstance(projection, exp.Alias):
+                names[projection.alias] = f"_c{i}"
+                projection.set("alias", exp.to_identifier(f"_c{i}"))
+        order = tree.args.get("order")
+        for column in order.find_all(exp.Column) if order else ():  # ORDER BY names an output column
+            if not column.table and column.name in names and column.find_ancestor(exp.Select) is tree:
+                column.set("this", exp.to_identifier(names[column.name]))
+    return tree.sql(dialect=dialect)
+
+
+def _same_query(one: Any, other: Any, dialect: str) -> bool:
+    """Two compiled queries that differ at most in their names give the same answer."""
+    if one is None or other is None:
+        return False
+    if one.sql == other.sql:
+        return True
+    unnamed = _unnamed(one.sql, dialect)
+    return unnamed is not None and unnamed == _unnamed(other.sql, dialect)
+
+
 class _OncePerQuery:
     """A probe that runs each distinct query once and gives every caller that result.
 
@@ -145,12 +198,15 @@ class _OncePerQuery:
         return run.result()
 
 
-def _probe_fingerprint(probe: ValueProbe, compiled: Any, width: int | None = None) -> str | None:
+def _probe_fingerprint(
+    probe: ValueProbe, compiled: Any, width: int | None = None, distinct: bool = False
+) -> str | None:
     """Fingerprint of one probe run; None when there is nothing to run or it fails.
 
     The gate compares what each reading answered: its own first `width` columns (a ranking
     measure the kernel appended is evidence, not the answer), with a number stored as text
     equal to the number. Two readings that name the same winner by different measures agree.
+    `distinct` compares the rows as a set.
     """
     if compiled is None:
         return None
@@ -159,13 +215,52 @@ def _probe_fingerprint(probe: ValueProbe, compiled: Any, width: int | None = Non
     except Exception:  # noqa: BLE001 — a query that cannot run is not a confirmed answer
         return None
     cell = lambda v: float(v) if isinstance(v, str) and _NUMBER.match(v) else v  # noqa: E731
-    return answer_fingerprint([tuple(cell(v) for v in row[:width]) for row in rows])
+    cut = [tuple(cell(v) for v in row[:width]) for row in rows]
+    return answer_fingerprint(list({repr(row): row for row in cut}.values()) if distinct else cut)
+
+
+def _cell(value: Any) -> str:
+    """A value as the gate compares it: a number, stored as text or not, rounded."""
+    if isinstance(value, str) and _NUMBER.match(value):
+        value = float(value)
+    return f"{float(value):.4f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+
+
+def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
+    """True when `wide` answers what `narrow` does and shows more columns.
+
+    Each of the narrower answer's columns is one of the wider answer's, and the wider answer
+    cut to those columns has the same rows, as many times each: the same templates, one with
+    the type code the question names. One value is too little to tell (a count of 2 and an id
+    of 2), so the narrower answer needs two.
+    """
+    try:
+        more, fewer = probe(wide), probe(narrow)
+    except Exception:  # noqa: BLE001 — a query that cannot run confirms nothing
+        return False
+    if len(more) != len(fewer) or len(fewer) * len(fewer[0] if fewer else ()) < 2:
+        return False
+    more = [tuple(_cell(v) for v in row) for row in more]
+    fewer = [tuple(_cell(v) for v in row) for row in fewer]
+    if len(more[0]) <= len(fewer[0]):
+        return False
+    values = [sorted(column) for column in zip(*more)]
+    found = [[c for c, held in enumerate(values) if held == sorted(column)] for column in zip(*fewer)]
+    want = Counter(fewer)
+    for columns in itertools.islice(itertools.product(*found), 64):  # columns holding the same values
+        if len(set(columns)) == len(columns) and Counter(tuple(row[c] for c in columns) for row in more) == want:
+            return True
+    return False
 
 
 def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]) -> str:
     """What the person asking is told; `similar` are stored values they are allowed to read."""
     close = f" Stored values close to it: {', '.join(repr(s) for s in similar)}." if similar else ""
     return f"No stored {table}.{column} equals {value!r}, so I won't answer with a guess.{close}"
+
+
+def _filter_text(table: str, column: str, operator: str, value: str) -> str:
+    return f"{table}.{column} {operator} {value if operator == '=' else repr(value)}"
 
 
 class _NoStoredValue(Exception):
@@ -226,7 +321,7 @@ def plan_sql_question(
     pool = ThreadPoolExecutor(max_workers=1)
     second = pool.submit(reading, check_client)
     try:
-        return reading(client, second_reading=second.result)
+        return reading(client, second_reading=second.result, confirm_client=check_client)
     finally:
         # The first reading may end without asking for the second (a refusal, an error):
         # cancel it if it has not started, otherwise let it finish unobserved.
@@ -246,11 +341,18 @@ def _plan_one_reading(
     value_probe: ValueProbe | None,
     answer_probe: ValueProbe | None,
     second_reading: Callable[[], PlannerResult] | None = None,
+    confirm_client: LLMClient | None = None,
+    example: CertifiedQuery | None = None,
 ) -> PlannerResult:
-    """One reading of the question. `second_reading` returns the independent one to compare with."""
+    """One reading of the question. `second_reading` returns the independent one to compare with.
+
+    When both readings choose the same certified answer, the choice itself is unchecked, so
+    `confirm_client` writes a third reading that cannot route, shown the approved query as
+    `example`; it must reach the same answer.
+    """
     messages = [
         {"role": "system", "content": sql_system_prompt(catalog.sql_dialect)},
-        {"role": "user", "content": build_sql_prompt(question, prompt_catalog or catalog, relevant_tables)},
+        {"role": "user", "content": build_sql_prompt(question, prompt_catalog or catalog, relevant_tables, example)},
     ]
     errors: list[str] = []
     raw_responses: list[str] = []
@@ -284,31 +386,35 @@ def _plan_one_reading(
                 sql = str(data["sql"])
                 validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
                 width = _model_width(sql, catalog.sql_dialect)
-                sql = nulls_last(show_ranking_measure(case_insensitive_like(sql, catalog), catalog), catalog)
+                for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last):
+                    sql = rewrite(sql, catalog)
                 if value_probe is not None:
                     sql = ground_literals(sql, catalog, value_probe, row_filters=row_filters)
+                # After grounding, which rewrites every equal literal and would turn 'n/a' into a stored 'N/A'.
+                sql = missing_as_null(sql, catalog)
             validated = validate_sql(sql, catalog, row_filters=row_filters)
-            missing = (
-                unmatched_literals(sql, catalog, value_probe, row_filters=row_filters)
-                if value_probe is not None and not certified_id
-                else []
-            )
-            if missing and (value_checked or attempt > max_repairs):
+            checked = value_probe is not None and not certified_id
+            missing = unmatched_literals(sql, catalog, value_probe, row_filters=row_filters) if checked else []
+            unmet = unmatched_filters(sql, catalog, value_probe, row_filters=row_filters) if checked else []
+            if (missing or unmet) and (value_checked or attempt > max_repairs):
                 return PlannerResult(
                     status="clarify",
                     question=question,
                     attempts=attempt,
                     errors=errors,
                     clarify_message=" ".join(
-                        _no_stored_value(*m, similar_stored(*m, catalog, value_probe, row_filters=row_filters))
-                        for m in missing
+                        [
+                            _no_stored_value(*m, similar_stored(*m, catalog, value_probe, row_filters=row_filters))
+                            for m in missing
+                        ]
+                        + [f"No row has {_filter_text(*f)}, so I won't answer with a guess." for f in unmet]
                     ),
                     raw_responses=raw_responses,
                     refused=True,
                     clarify_code="no_stored_value",
                     blocked=validated.compiled,
                 )
-            if missing:
+            if missing or unmet:
                 value_checked = True
                 raise _NoStoredValue(
                     [
@@ -319,6 +425,10 @@ def _plan_one_reading(
                         )
                         + " Check the column, the spelling and how values are coded."
                         for m in missing
+                    ]
+                    + [
+                        f"value: no row has {_filter_text(*f)}. Check the column, the spelling and how values are coded."
+                        for f in unmet
                     ]
                 )
             own_fp: str | None = None
@@ -340,15 +450,56 @@ def _plan_one_reading(
                     )
             if second_reading is not None and own_fp is not None:
                 second = second_reading()
-                # The same query is the same answer: a capped, unordered result may come back
-                # as a different sample of rows, which is not a disagreement.
-                same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
+                # The same query, whatever it names its tables and columns, is the same answer:
+                # a capped, unordered result may come back as a different sample of rows, which
+                # is not a disagreement (Spider dev: 1,504 dates, two names for one sum).
+                same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
+                if certified_id and second.certified_id == str(certified_id) and confirm_client is not None:
+                    # Both chose this certified answer, so nothing checked that it answers this
+                    # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
+                    # year's. A reading that cannot route, shown the approved query, must agree.
+                    uncertified = {"certified": []}
+                    second = _plan_one_reading(
+                        question,
+                        catalog.model_copy(update=uncertified),
+                        confirm_client,
+                        max_repairs=max_repairs,
+                        row_filters=row_filters,
+                        prompt_catalog=(prompt_catalog or catalog).model_copy(update=uncertified),
+                        relevant_tables=relevant_tables,
+                        value_probe=value_probe,
+                        answer_probe=answer_probe,
+                        example=next(c for c in catalog.certified if c.id == certified_id),
+                    )
+                    same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
+                    width = _model_width(sql, catalog.sql_dialect)  # a measure the kernel adds is not the answer
+                    if not same_query and width and second.compiled is not None:
+                        # Its last reply is the query it ran, so it parses.
+                        shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), catalog.sql_dialect)
+                        if shown and shown < width:
+                            # It shows fewer columns than the approved query (the first names,
+                            # not the first names and ages): the route holds when the approved
+                            # answer, cut to those leading columns, has the same distinct rows.
+                            same_query = _probe_fingerprint(answer_probe, validated.compiled, shown, True) == (
+                                _probe_fingerprint(answer_probe, second.compiled, shown, True)
+                            )
                 second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
                 if not same_query and second_fp != own_fp and width is not None:
                     # The second reading may show more columns (the measure this one left to the
                     # kernel, a detail): the answer shown is confirmed by its first columns.
                     second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
                 if not same_query and second_fp != own_fp:
+                    if _shows_more(answer_probe, second.compiled, validated.compiled):
+                        # The second reading shows what this one does and more (the template's
+                        # type code the question names, beside its id): it is served, so
+                        # nothing either reading shows is dropped.
+                        return replace(
+                            second, question=question, attempts=attempt, errors=errors,
+                            raw_responses=raw_responses, from_second_reading=True,
+                        )
+                if not same_query and second_fp != own_fp and not _shows_more(
+                    answer_probe, validated.compiled, second.compiled
+                ):
                     return PlannerResult(
                         status="clarify",
                         question=question,
@@ -360,6 +511,8 @@ def _plan_one_reading(
                         clarify_code="unstable_answer",
                         blocked=validated.compiled,
                         second_blocked=second.compiled,
+                        source_sql=sql,
+                        second_source_sql=second.source_sql,
                     )
             return PlannerResult(
                 status="ok",

@@ -217,6 +217,7 @@ ROW_FILTER_PROBES = [
     "SELECT COUNT(*) FROM (SELECT CustomerId FROM Customer) t",
     "WITH all_c AS (SELECT CustomerId FROM Customer) SELECT COUNT(*) FROM all_c",
     "SELECT COUNT(*) FROM (SELECT CustomerId FROM Customer UNION ALL SELECT CustomerId FROM Customer) t",
+    "SELECT COUNT(*) FROM chinook.Customer",  # qualified with the catalog's own tenant id
 ]
 
 USA_INVOICES = "SELECT COUNT(*) FROM Invoice i JOIN Customer c ON i.CustomerId = c.CustomerId WHERE c.Country = 'USA'"
@@ -227,6 +228,19 @@ INDIRECT_PROBES = [
     "SELECT COUNT(*) FROM Invoice i JOIN InvoiceLine il ON il.InvoiceId = i.InvoiceId "
     "WHERE il.InvoiceLineId IS NULL OR TRUE",
 ]
+
+
+def test_a_table_qualified_with_the_catalogs_own_tenant_is_that_table() -> None:
+    # The catalog summary the model reads starts with `tenant=<id>`, and on Databricks the model
+    # often writes it as the schema. Only that qualifier is accepted, and it is dropped, so the
+    # configured schema still applies; any other schema, or a catalog part, is refused.
+    sql = validate_sql("SELECT COUNT(*) FROM \"chinook\".\"Customer\" AS c WHERE c.Country = 'USA'", CATALOG).compiled.sql
+    assert "chinook" not in sql.lower()
+    validate_sql("SELECT c.Country FROM CHINOOK.Customer c", CATALOG)
+    for other in ("SELECT COUNT(*) FROM other.Customer", "SELECT COUNT(*) FROM main.chinook.Customer"):
+        with pytest.raises(SqlValidationFailed) as info:
+            validate_sql(other, CATALOG)
+        assert {e.code for e in info.value.errors} == {"sql.unknown_table"}
 
 
 @pytest.mark.parametrize("sql", ROW_FILTER_PROBES)
@@ -462,6 +476,38 @@ def test_identical_query_agrees_even_when_capped_rows_differ() -> None:
     assert result.status == "ok"
 
 
+@pytest.mark.parametrize(
+    ("one", "other", "status"),
+    [
+        ("SELECT t.TrackId AS id FROM Track AS t", "SELECT track.TrackId AS track_id FROM Track AS track", "ok"),
+        ("SELECT TrackId AS id FROM Track ORDER BY id", "SELECT TrackId AS tid FROM Track ORDER BY tid", "ok"),
+        ("SELECT TrackId AS id FROM Track ORDER BY id", "SELECT TrackId AS id FROM Track ORDER BY id DESC", "clarify"),
+        ("SELECT TrackId AS id FROM Track", "SELECT TrackId AS id FROM Track WHERE TrackId > 5", "clarify"),
+        ("SELECT a.Name AS track, b.Name AS genre FROM Track AS a JOIN Genre AS b ON a.GenreId = b.GenreId",
+         "SELECT b.Name AS t, a.Name AS g FROM Track AS b JOIN Genre AS a ON b.GenreId = a.GenreId", "ok"),
+    ],
+)
+def test_same_query_up_to_its_names_agrees_even_when_capped_rows_differ(one: str, other: str, status: str) -> None:
+    """Only names may differ: another order or filter is another query, compared by its rows."""
+    import itertools
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    runs = itertools.count()
+
+    def capped_unordered(query):  # a different sample of a large result on each run
+        start = next(runs)
+        return [(n,) for n in range(start, start + 10)]
+
+    result = plan_sql_question(
+        "List the track ids", CATALOG, MockLLMClient([json.dumps({"sql": one})]), value_probe=capped_unordered,
+        check_client=MockLLMClient([json.dumps({"sql": other})]),
+    )
+    assert result.status == status
+
+
 def test_gate_compares_each_readings_own_columns() -> None:
     import json
 
@@ -522,6 +568,43 @@ def test_gate_compares_readings_that_differ_only_in_showing_the_measure() -> Non
     assert ask(hidden, shown).status == "ok"
     assert ask(shown, hidden).status == "ok"
     assert ask(hidden, other).clarify_code == "unstable_answer"
+
+
+def test_gate_serves_the_reading_that_shows_more_columns() -> None:
+    """The same rows, one reading with more columns anywhere: they agree, and the wider is served."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    narrow = json.dumps({"sql": "SELECT Name FROM Genre WHERE GenreId < 3"})
+    wide = json.dumps({"sql": "SELECT GenreId, Name FROM Genre WHERE GenreId < 3"})
+    more_rows = json.dumps({"sql": "SELECT GenreId, Name FROM Genre WHERE GenreId < 4"})
+
+    def probe(query):
+        if "< 4" in query.sql:
+            return [(1, "Rock"), (2, "Jazz"), (3, "Metal")]
+        return [(1, "Rock"), (2, "Jazz")] if query.sql.count("GenreId") == 2 else [("Rock",), ("Jazz",)]
+
+    def ask(first: str, second: str, values=probe):
+        return plan_sql_question(
+            "Which genres have an id below 3?", CATALOG, MockLLMClient([first]), value_probe=values,
+            check_client=MockLLMClient([second]),
+        )
+
+    served = ask(narrow, wide)
+    assert served.status == "ok" and served.from_second_reading
+    assert served.compiled.sql.count("GenreId") == 2 and "GenreId" in served.source_sql  # the wider one
+    kept = ask(wide, narrow)
+    assert kept.status == "ok" and not kept.from_second_reading and kept.compiled.sql.count("GenreId") == 2
+    assert ask(narrow, more_rows).clarify_code == "unstable_answer"  # another row is another answer
+
+    def one_value(query):  # a count of 2, and the id 2 beside a name
+        return [(2,)] if "COUNT" in query.sql.upper() else [("Jazz", 2)]
+
+    count = json.dumps({"sql": "SELECT COUNT(*) FROM Genre WHERE GenreId < 3"})
+    named = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId = 2"})
+    assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
 
 def test_sql_path_applies_row_filters() -> None:
@@ -995,3 +1078,146 @@ def test_time_travel_is_refused_and_comments_are_dropped() -> None:
     assert excinfo.value.errors[0].code == "sql.forbidden"
     compiled = validate_sql("SELECT Name /* a */ FROM Genre -- */ ; DELETE FROM Genre", CATALOG).compiled.sql
     assert "/*" not in compiled and "DELETE" not in compiled
+
+
+def _typed_keys_catalog():
+    """A key stored as a number in one table and as text in the other, and a float key."""
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
+
+    return Catalog(
+        tenant_id="typed_keys",
+        tables=[
+            TableSpec(
+                name="account",
+                columns=[
+                    ColumnSpec(name="id", dtype="int"),
+                    ColumnSpec(name="name", dtype="str"),
+                    ColumnSpec(name="score", dtype="float"),
+                    ColumnSpec(name="code", dtype="float"),
+                ],
+            ),
+            TableSpec(
+                name="event",
+                columns=[
+                    ColumnSpec(name="account_id", dtype="str"),
+                    ColumnSpec(name="account_code", dtype="int"),
+                    ColumnSpec(name="amount", dtype="float"),
+                ],
+            ),
+        ],
+        join_keys=[
+            JoinKey(left_table="event", left_column="account_id", right_table="account", right_column="id"),
+            JoinKey(left_table="event", left_column="account_code", right_table="account", right_column="code"),
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "on",
+    [
+        "CAST(a.id AS VARCHAR) = e.account_id",
+        "a.id = CAST(e.account_id AS INTEGER)",
+        "TRY_CAST(e.account_id AS BIGINT) = a.id",
+        "e.account_id = a.id::TEXT",
+    ],
+)
+def test_a_key_compared_through_a_cast_is_that_key(on: str) -> None:
+    catalog = _typed_keys_catalog()
+    # COUNT(*) per account counts event rows: the cast join is still to-one from event.
+    validate_sql(f"SELECT a.name, COUNT(*) FROM account a JOIN event e ON {on} GROUP BY a.name", catalog)
+    with pytest.raises(SqlValidationFailed) as info:  # the one side summed over the many side
+        validate_sql(f"SELECT SUM(a.score) FROM account a JOIN event e ON {on}", catalog)
+    assert {e.code for e in info.value.errors} == {"sql.fan_out"}
+
+
+@pytest.mark.parametrize(
+    "on",
+    [
+        "CAST(a.code AS INTEGER) = e.account_code",  # rounding a float key joins other rows
+        "CAST(e.account_id AS DATE) = a.id",  # not an integer or text type
+        "CAST(a.name AS VARCHAR) = e.account_id",  # a cast does not approve another column
+        "CAST(a.id AS INTEGER) = e.account_id",  # a 64-bit key cast to 32 bits can wrap
+    ],
+)
+def test_a_cast_that_changes_the_key_is_not_that_key(on: str) -> None:
+    catalog = _typed_keys_catalog()
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
+    assert {e.code for e in info.value.errors} & {"sql.join", "sql.join_not_allowed", "sql.join_cast"}
+    # The same key compared as stored is fine.
+    validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON a.code = e.account_code", catalog)
+
+
+def _text_parent_catalog():
+    """The one side's key is text, the many side's a number."""
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
+
+    return Catalog(
+        tenant_id="text_parent",
+        tables=[
+            TableSpec(name="account", columns=[ColumnSpec(name="id", dtype="str"), ColumnSpec(name="name", dtype="str")]),
+            TableSpec(
+                name="event",
+                columns=[ColumnSpec(name="account_id", dtype="int"), ColumnSpec(name="amount", dtype="float")],
+            ),
+        ],
+        join_keys=[JoinKey(left_table="event", left_column="account_id", right_table="account", right_column="id")],
+    )
+
+
+def test_text_read_as_an_integer_is_the_key_only_on_the_many_side() -> None:
+    catalog = _text_parent_catalog()
+    # Read as integers, the one side's '01' and '1' (or '1.5' and '2') become one key: each event
+    # would join both accounts and the sum would count it twice.
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql("SELECT SUM(e.amount) FROM event e JOIN account a ON e.account_id = CAST(a.id AS INTEGER)", catalog)
+    assert {e.code for e in info.value.errors} == {"sql.join_cast"}
+    assert "write the number side as text" in info.value.errors[0].message
+    # The number written as text keeps every key apart.
+    validate_sql("SELECT SUM(e.amount) FROM event e JOIN account a ON CAST(e.account_id AS VARCHAR) = a.id", catalog)
+
+
+@pytest.mark.parametrize(
+    ("on", "ref_dtype"),
+    [
+        ("e.account_id = a.id", "int"),  # no cast: the engine reads the text one side as a number
+        ("CAST(e.account_id AS INTEGER) = a.id", "str"),  # the many side read as a number, so the one side too
+        ("TRY_CAST(e.account_id AS BIGINT) = a.id", "str"),
+    ],
+)
+def test_a_text_one_side_is_never_read_as_a_number(on: str, ref_dtype: str) -> None:
+    import duckdb
+
+    from secure_query.kernel.catalog import ColumnSpec
+
+    catalog = _text_parent_catalog()
+    event = catalog.tables[1].model_copy(
+        update={"columns": [ColumnSpec(name="account_id", dtype=ref_dtype), ColumnSpec(name="amount", dtype="float")]}
+    )
+    catalog = catalog.model_copy(update={"tables": [catalog.tables[0], event]})
+    sql = f"SELECT SUM(e.amount) FROM event e JOIN account a ON {on}"
+    con = duckdb.connect()
+    con.execute("CREATE TABLE account (id VARCHAR, name VARCHAR)")
+    con.execute("INSERT INTO account VALUES ('1', 'one'), ('01', 'another')")
+    con.execute(f"CREATE TABLE event (account_id {'BIGINT' if ref_dtype == 'int' else 'VARCHAR'}, amount DOUBLE)")
+    con.execute("INSERT INTO event VALUES (1, 10.0)")
+    assert con.execute(sql).fetchall() == [(20.0,)]  # '1' and '01' read as one key: the event counted twice
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(sql, catalog)
+    assert {e.code for e in info.value.errors} == {"sql.join_cast"}
+
+
+@pytest.mark.parametrize(
+    ("dialect", "on"),
+    [
+        ("postgres", "CAST(a.id AS VARCHAR(1)) = e.account_id"),  # cuts 1234 to '1'
+        ("postgres", "CAST(a.id AS CHAR) = e.account_id"),  # CHAR is CHAR(1) in Postgres
+        ("postgres", "a.id = CAST(e.account_id AS BIT)"),
+        ("databricks", "a.id = e.account_id::int8"),  # TINYINT in Databricks
+    ],
+)
+def test_a_cast_that_cuts_values_is_not_the_key(dialect: str, on: str) -> None:
+    catalog = _typed_keys_catalog().model_copy(update={"sql_dialect": dialect})
+    with pytest.raises(SqlValidationFailed):
+        validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
+    validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON CAST(a.id AS VARCHAR) = e.account_id", catalog)
