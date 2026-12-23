@@ -21,10 +21,13 @@ import sqlglot
 from sqlglot import exp
 
 from secure_query.kernel.catalog import Catalog, CertifiedQuery
+from secure_query.kernel.errors import sql_error
 from secure_query.kernel.explain import explain_difference
 from secure_query.kernel.logical_plan import Filter
+from secure_query.kernel.rules import with_metrics
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
 from secure_query.kernel.trace import answer_fingerprint
+from secure_query.planner.clarify import named_metrics
 from secure_query.planner.llm import LLMClient
 from secure_query.planner.result import PlannerResult
 from secure_query.planner.sql_values import (
@@ -241,6 +244,49 @@ def _cell(value: Any) -> str:
     return f"{float(value):.4f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
 
 
+def _columns_holding(
+    more: list[tuple[str, ...]], fewer: list[tuple[str, ...]], taken: Sequence[tuple[int, ...]] = ()
+) -> tuple[int, ...] | None:
+    """The columns of `more` that hold the rows of `fewer`, as many times each; not those in `taken`."""
+    values = [sorted(column) for column in zip(*more)]
+    found = [[c for c, held in enumerate(values) if held == sorted(column)] for column in zip(*fewer)]
+    want = Counter(fewer)
+    for columns in itertools.islice(itertools.product(*found), 64):  # columns holding the same values
+        if len(set(columns)) == len(columns) and columns not in taken:
+            if Counter(tuple(row[c] for c in columns) for row in more) == want:
+                return columns
+    return None
+
+
+def _side_by_side(probe: ValueProbe, wide: Any, long: Any) -> bool:
+    """True when `wide` holds the same numbers as `long` in another layout.
+
+    Asked how a total changed from 2021 to 2022, one reading has a column for each year and the
+    other a row for each. Taken one year at a time, the rows of `long` are columns of `wide`.
+    """
+    if wide is None or long is None:
+        return False
+    try:
+        across, down = ([tuple(_cell(v) for v in row) for row in probe(q)] for q in (wide, long))
+    except Exception:  # noqa: BLE001 — a query that cannot run confirms nothing
+        return False
+    if not across or len(down) <= len(across) or len(down[0]) < 2:
+        return False
+    for period in range(len(down[0])):
+        parts: dict[str, list[tuple[str, ...]]] = {}
+        for row in down:
+            parts.setdefault(row[period], []).append(row[:period] + row[period + 1 :])
+        taken: list[tuple[int, ...]] = []
+        for part in parts.values():
+            columns = _columns_holding(across, part, taken)
+            if columns is None:
+                break
+            taken.append(columns)
+        else:
+            return True
+    return False
+
+
 def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
     """True when `wide` answers what `narrow` does and shows more columns.
 
@@ -257,16 +303,7 @@ def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
         return False
     more = [tuple(_cell(v) for v in row) for row in more]
     fewer = [tuple(_cell(v) for v in row) for row in fewer]
-    if len(more[0]) <= len(fewer[0]):
-        return False
-    values = [sorted(column) for column in zip(*more)]
-    found = [[c for c, held in enumerate(values) if held == sorted(column)] for column in zip(*fewer)]
-    want = Counter(fewer)
-    for columns in itertools.islice(itertools.product(*found), 64):  # columns holding the same values
-        if len(set(columns)) == len(columns) and Counter(tuple(row[c] for c in columns) for row in more) == want:
-            return True
-    return False
-
+    return len(more[0]) > len(fewer[0]) and _columns_holding(more, fewer) is not None
 
 
 def _repeats(probe: ValueProbe, many: Any, once: Any) -> bool:
@@ -416,8 +453,18 @@ def _plan_one_reading(
                 sql = approved[certified_id]
                 width = None
             else:
-                sql = str(data["sql"])
-                validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
+                sql, wrong, used = with_metrics(str(data["sql"]), catalog)
+                wrong += [
+                    sql_error("sql.metric", f"the question asks for {name!r}: write {' or '.join(f'METRIC({i})' for i in ids)}")
+                    for name, ids in named_metrics(question, catalog).items()
+                    if not used.intersection(ids)
+                ]
+                try:
+                    validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
+                except SqlValidationFailed as exc:
+                    wrong += [e for e in exc.errors if e not in wrong]
+                if wrong:  # all of it at once: there is one repair
+                    raise SqlValidationFailed(wrong)
                 width = _model_width(sql, catalog.sql_dialect)
                 for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last):
                     sql = rewrite(sql, catalog)
@@ -516,26 +563,29 @@ def _plan_one_reading(
                             same_query = _probe_fingerprint(answer_probe, validated.compiled, shown, True) == (
                                 _probe_fingerprint(answer_probe, second.compiled, shown, True)
                             )
+                        else:  # it may show more: the approved query is the one served
+                            same_query = _probe_fingerprint(answer_probe, second.compiled, width) == own_fp
                 second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
-                if not same_query and second_fp != own_fp and width is not None:
-                    # The second reading may show more columns (the measure this one left to the
-                    # kernel, a detail): the answer shown is confirmed by its first columns.
-                    second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
                 if not same_query and second_fp != own_fp:
-                    if _shows_more(answer_probe, second.compiled, validated.compiled) or _repeats(
-                        answer_probe, second.compiled, validated.compiled
+                    if any(
+                        fuller(answer_probe, second.compiled, validated.compiled)
+                        for fuller in (_shows_more, _repeats, _side_by_side)
                     ):
                         # The second reading shows what this one does and more (the template's
                         # type code the question names, beside its id), or the same rows with
-                        # the repeats this one's DISTINCT dropped: it is served, so nothing
-                        # either reading shows is dropped.
+                        # the repeats this one's DISTINCT dropped, or the years this one lists
+                        # side by side: it is served, so nothing either reading shows is dropped.
                         return replace(
                             second, question=question, attempts=attempt, errors=errors,
                             raw_responses=raw_responses, from_second_reading=True,
                         )
-                if not same_query and second_fp != own_fp and not (
-                    _shows_more(answer_probe, validated.compiled, second.compiled)
-                    or _repeats(answer_probe, validated.compiled, second.compiled)
+                    if width is not None:
+                        # Too little to tell that way (one value), or another ranking measure:
+                        # the answer shown is confirmed by its first columns.
+                        second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
+                if not same_query and second_fp != own_fp and not any(
+                    fuller(answer_probe, validated.compiled, second.compiled)
+                    for fuller in (_shows_more, _repeats, _side_by_side)
                 ):
                     message, differ_on = _disagreement(sql, second.source_sql, catalog)
                     return PlannerResult(

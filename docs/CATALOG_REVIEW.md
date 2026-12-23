@@ -101,6 +101,40 @@ avg_revenue_per_customer: Total revenue divided by distinct customers
 Start with the ten numbers your team reports most. Write the description in the words people
 use when they ask.
 
+### Rules the model can't break
+
+Descriptions and house rules are advice: the model usually follows them. These three are
+enforced. A query that breaks one goes back to the model once, and then the question is refused.
+
+**One formula for a number.** With `kind: "formula"` the model writes `METRIC(return_rate)` and the
+kernel puts your formula there. A question that uses one of the names in `terms` is answered
+with it or refused. Two metrics may share a name (the online and the store return rate): then
+either will do.
+
+```json
+{"id": "return_rate", "kind": "formula", "source": "Sales",
+ "description": "Units returned per unit sold", "terms": ["return rate"],
+ "formula": "SUM(ReturnQuantity) * 1.0 / NULLIF(SUM(SalesQuantity), 0)"}
+```
+
+The formula reads one table, in the SQL of your warehouse, and is checked when the catalog loads.
+A number that needs a join stays a plan or ratio metric, as above.
+
+**Levels are not added up across days.** Units on hand and account balances are levels: a unit
+that sits in a store for 30 days would count 30 times. Say so on the table (`snapshot`): the day, what
+has one row a day, and the columns that hold a level. The total on one day, on the last day of
+each month, an average and a highest level still work.
+
+```json
+{"name": "Inventory", "snapshot": {"date": "Day", "per": ["StoreId", "ProductId"], "levels": ["OnHand"]}, "columns": [...]}
+```
+
+Check on the data that the table really has one row for each day, store and product. The checker
+takes your word for it.
+
+**Where the data ends.** `"data_ends": "2009-12-31"` makes "last month" and "this year" count back from
+that day. A query that reads the clock is refused.
+
 ## 7. Certified answers
 
 For the questions people ask most, approve the exact query (`certified`). A question that asks

@@ -153,6 +153,19 @@ def test_a_narrower_confirming_reading_is_checked_against_the_approved_answers_l
     assert result.status == status
 
 
+def test_the_approved_query_is_served_when_the_confirming_reading_shows_more() -> None:
+    def probe(query):
+        rows = [("USA", 13, "x"), ("Canada", 8, "y")]
+        return rows if "MAX" in query.sql else [row[:2] for row in rows]
+
+    second = Replies({"certified": "customers_by_country"},
+                     {"sql": 'SELECT "Country", COUNT(*) AS n, MAX("City") AS c FROM "Customer" GROUP BY "Country"'})
+    result = plan_sql_question("Count customers in each country", CATALOG, Replies({"certified": "customers_by_country"}),
+                               value_probe=probe, check_client=second)
+    assert result.status == "ok" and result.certified_id == "customers_by_country"
+    assert not result.from_second_reading and "MAX" not in result.compiled.sql
+
+
 def test_rows_compared_as_a_set_may_hold_values_that_are_not_hashable() -> None:
     from secure_query.planner.sql_plan import _probe_fingerprint
 

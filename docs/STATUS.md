@@ -73,6 +73,32 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 19.2: three business rules the owner declares and the model can't break.**
+  - **One formula per number.** The model writes `METRIC(return_rate)` and the kernel puts the owner's
+    formula there. A question that uses the metric's name is answered with it or refused.
+  - **Levels.** A stock or a balance is never added up across days. The total on one day, at the end
+    of each month, an average and a highest level work. The rule follows a level through subqueries,
+    windows and unions.
+  - **Where the data ends.** "Last month" counts back from the day the owner gives. A query that
+    reads the clock is refused.
+  - A catalog that declares none gets the same prompt and the same checks as before.
+  - **Check.**
+    - Random queries: 390,000 seeds gave 9,691 served level totals, and none added a customer's level
+      on two days. The rule refuses some totals that would have been right by luck (`WHERE level = 3`).
+    - Breaking any one of 32 lines in the new code fails a named test.
+    - Replayed with no model call: Spider dev, KaggleDBQA dev and the stand-in, 1,014 questions, no
+      verdict changed.
+    - Live, through `POST /ask`: 22 business questions I wrote on the made-up bike-share schema, with my
+      own reference SQL. 20 right, 2 refused, none wrong. One refusal was the long and wide tables
+      below; asked again after the change it is right. The other was my data: one amount has two decimals and the other one, DuckDB
+      rounds their union, and the gate caught the 0.04 difference.
+  - **What the live check changed.** The prompt now says how to total a level at the end of each period.
+    `METRIC(id) FILTER (...)` works. The one repair is told everything that is wrong at once. The gate
+    takes "2021 beside 2022" and "2021 above 2022" as the same answer when every number matches, and
+    serves the fuller reading wherever its extra columns stand. Asked again, the two month-end and
+    quarter-end questions needed no repair. 58 calls in all.
+  - **Limits.** A formula reads one table. The checker takes the owner's word that the table has one row
+    for each day and item. My schema and questions are easier than a real company's.
 - **2026-12-23 — PLAN 19.2b: the checker works out which joins repeat rows. More correct queries served, and wrong totals the old one let through refused.**
   - **Why.** Of 59 correct everyday business queries I wrote over a made-up bike-share schema, the
     checker refused 24: quantity times price, rows joined first and totalled after, the latest day

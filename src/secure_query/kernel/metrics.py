@@ -9,6 +9,8 @@ Kinds:
              through the validated path, so principal row filters still apply
     builtin  code-registered sqlglot AST builder (escape hatch for expressions the
              IR cannot say, e.g. SUM(a * b)); cannot carry row filters
+    formula  an SQL expression over one table. The model writes METRIC(id) and the kernel
+             puts the formula there (kernel/rules.py), so it is never the model's version
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from secure_query.kernel.logical_plan import (
     LogicalPlan,
 )
 
-MetricKind = Literal["plan", "ratio", "builtin"]
+MetricKind = Literal["plan", "ratio", "builtin", "formula"]
 
 RATIO_NUMERATOR_ALIAS = "numerator"
 RATIO_DENOMINATOR_ALIAS = "denominator"
@@ -47,6 +49,7 @@ class MetricSpec(BaseModel):
         aggregation  "fn:Table.Column:alias" or "count:*:alias"
         measure      "fn:Table.Column" or "count:*"   (ratio numerator/denominator)
         join         "LeftTable:RightTable:Left.Col=Right.Col"
+        formula      "SUM(Column) / NULLIF(SUM(Other), 0)" over `source`, in the catalog's dialect
     """
 
     id: str
@@ -58,6 +61,12 @@ class MetricSpec(BaseModel):
     joins: list[str] = Field(default_factory=list)
     numerator: str | None = None
     denominator: str | None = None
+    formula: str | None = None
+    terms: list[str] = Field(
+        default_factory=list,
+        description="kind=formula only: names people use for it. A question with one of them is "
+        "answered through this metric (or another that lists the same name), or refused",
+    )
     builder_id: str | None = Field(
         default=None,
         description="kind=builtin only: id registered with register_builtin()",
@@ -91,6 +100,16 @@ class MetricSpec(BaseModel):
             raise ValueError(f"metric {self.id!r}: builder_id is only valid for kind=builtin")
         if not self.source:
             raise ValueError(f"{self.kind} metric {self.id!r} requires source")
+        if self.kind == "formula":
+            if not self.formula:
+                raise ValueError(f"formula metric {self.id!r} requires formula")
+            if not re.fullmatch(r"[a-z_][a-z0-9_]*", self.id):
+                raise ValueError(f"formula metric {self.id!r}: the model writes METRIC(id), so use a-z, 0-9 and _")
+            if self.aggregations or self.numerator or self.denominator or self.joins or self.group_by:
+                raise ValueError(f"formula metric {self.id!r} takes only source, formula and terms")
+            return self
+        if self.formula or self.terms:
+            raise ValueError(f"metric {self.id!r}: formula and terms are only valid for kind=formula")
         for ref in self.group_by:
             _parse_col(ref)
         for spec in self.joins:
@@ -161,7 +180,7 @@ def expand_metric_plan(metric: MetricSpec, *, limit: int | None = None) -> Logic
     """
     from uuid import uuid4
 
-    if metric.kind == "builtin" or not metric.source:
+    if metric.kind in ("builtin", "formula") or not metric.source:
         raise ValueError(f"metric {metric.id!r} does not expand to a LogicalPlan")
 
     if metric.kind == "ratio":
@@ -239,6 +258,8 @@ def metric_definition(metric: MetricSpec) -> str:
     """The owner's definition as the SQL planner reads it: what is computed, from where, per what."""
     if metric.kind == "builtin":
         return f"defined in code over {', '.join(metric.tables)}"
+    if metric.kind == "formula":
+        return f"{metric.formula} over {metric.source}"
 
     def measure(spec: str) -> str:
         fn, _, col = spec.partition(":")

@@ -88,6 +88,7 @@ def catalog_for_principal(base: Catalog, principal: Principal) -> Catalog:
         metrics=[m for m in base.metrics if metric_tables(m) <= visible],
         certified=[c for c in base.certified if _sql_tables(c.sql, base.sql_dialect) <= visible],
         instructions=list(base.instructions),
+        data_ends=base.data_ends,
         max_limit=base.max_limit,
         require_limit=base.require_limit,
         sql_dialect=base.sql_dialect,

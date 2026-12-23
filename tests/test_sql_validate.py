@@ -597,6 +597,9 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     assert served.compiled.sql.count("GenreId") == 2 and "GenreId" in served.source_sql  # the wider one
     kept = ask(wide, narrow)
     assert kept.status == "ok" and not kept.from_second_reading and kept.compiled.sql.count("GenreId") == 2
+    trailing = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId < 3"})
+    last = ask(narrow, trailing, lambda q: [("Rock", 1), ("Jazz", 2)] if q.sql.count("GenreId") == 2 else [("Rock",), ("Jazz",)])
+    assert last.status == "ok" and last.from_second_reading  # wherever the extra column stands
     assert ask(narrow, more_rows).clarify_code == "unstable_answer"  # another row is another answer
 
     def one_value(query):  # a count of 2, and the id 2 beside a name
@@ -606,6 +609,48 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     named = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId = 2"})
     assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
+
+def test_gate_serves_two_years_side_by_side_or_one_under_the_other() -> None:
+    """The same totals, a row for each year or a column: they agree, and the columns are served."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    long = json.dumps({"sql": "SELECT BillingCountry, YEAR(InvoiceDate) AS y, SUM(Total) AS t FROM Invoice GROUP BY 1, 2"})
+    wide = json.dumps(
+        {"sql": "SELECT BillingCountry, SUM(Total) FILTER (WHERE YEAR(InvoiceDate) = 2009) AS a, "
+                "SUM(Total) FILTER (WHERE YEAR(InvoiceDate) = 2010) AS b FROM Invoice GROUP BY 1"}
+    )  # fmt: skip
+    years = [("USA", 2009, 10.5), ("USA", 2010, 12.0), ("Chile", 2009, 3.0), ("Chile", 2010, 2.0)]
+
+    def ask(first: str, second: str, across, down=years):
+        return plan_sql_question(
+            "How did sales change from 2009 to 2010 by country?", CATALOG, MockLLMClient([first]),
+            value_probe=lambda query: across if "FILTER" in query.sql else down,
+            check_client=MockLLMClient([second]),
+        )
+
+    same = [("Chile", 3.0, 2.0), ("USA", 10.5, 12.0)]
+    served = ask(long, wide, same)
+    assert served.status == "ok" and served.from_second_reading and "FILTER" in served.compiled.sql
+    kept = ask(wide, long, same)
+    assert kept.status == "ok" and not kept.from_second_reading and "FILTER" in kept.compiled.sql
+    assert ask(long, wide, [("Chile", 3.0, 2.0, -1.0), ("USA", 10.5, 12.0, 1.5)]).status == "ok"  # and the change
+    one_row = ask(long, wide, [(10.5, 12.0)], [(2009, 10.5), (2010, 12.0)])  # no country
+    assert one_row.status == "ok" and one_row.from_second_reading
+    for other in (
+        [("Chile", 3.0, 2.0), ("USA", 10.5, 12.5)],  # one number differs
+        [("Chile", 3.0, 12.0), ("USA", 10.5, 2.0)],  # the right numbers, one beside another country
+        [("Chile", 3.0, 3.0), ("USA", 10.5, 10.5)],  # one year twice
+        [("Chile", 3.0), ("USA", 10.5)],  # a year is missing
+        [("Chile", 3.0, 2.0)],  # a country is missing
+        [],
+    ):
+        assert ask(long, wide, other).clarify_code == "unstable_answer"
+        assert ask(wide, long, other).clarify_code == "unstable_answer"
+    twice = [("USA", 2009, 10.5), ("USA", 2010, 10.5), ("Chile", 2009, 3.0), ("Chile", 2010, 3.0)]
+    assert ask(long, wide, same, twice).clarify_code == "unstable_answer"  # 2009's numbers in both rows
 
 
 def test_gate_serves_the_reading_with_the_repeated_rows() -> None:

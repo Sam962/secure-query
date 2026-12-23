@@ -8,6 +8,7 @@
 | LLM invents columns/tables | Every expression must resolve to an approved catalog column |
 | PII exfiltration | Column policy; high-PII blocked; shapes that skip Column nodes are forbidden |
 | Wrong confident answers | Consistency gate + refusal; adjudicated wrong-rate is the product metric |
+| The model uses its own version of an official number, adds a stock across days, or counts back from today when the data ended earlier | The owner declares the formula, the levels and the last day (`docs/CATALOG_REVIEW.md`, section 6). The kernel puts the formula in and refuses a query that breaks one of the three. Only what is declared is enforced |
 | Over-broad queries | Required `limit`; execute timeout + row cap |
 | Caller claims another identity | Identity from env / Bearer token / SSO header — never from JSON body |
 | Restricted user runs a privileged metric | `catalog_for_principal` drops metrics whose tables are not visible |
@@ -29,6 +30,7 @@
 |---------|----------------|-------------|
 | LQP planner never outputs SQL | `planner.plan.parse_plan_json` + `_SQL_LEAK_RE` | `test_planner.py`, CI grep |
 | Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins, row filters, integer LIMIT. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
+| The owner's rules hold in every query | `kernel/rules.py`: levels, the end of the data, `METRIC(id)`; the planner refuses a question that names a metric and is not answered with it | `test_rules.py` |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
 | A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |

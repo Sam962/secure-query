@@ -10,6 +10,7 @@ the resolved tree must satisfy an **allowlist** policy:
     column (or a pure function of those); no COLUMNS(), #n, STRUCT(*), whole-row
   - every join is on an approved join key, or on one column compared with itself where one
     side has a single row for it (a total beside its rows)
+  - the owner's rules hold: levels, the end of the data, metric formulas (`kernel/rules.py`)
   - only known SQL functions; no session/meta helpers (CURRENT_USER, VERSION, …)
   - no total counts a row twice, through any subquery or CTE (`kernel/grain.py`)
   - an outer LIMIT no larger than the catalog maximum (no LIMIT n PERCENT)
@@ -40,6 +41,7 @@ from secure_query.kernel.errors import sql_error as _error
 from secure_query.kernel.grain import Facts, join_errors, read_by, repeated_rows
 from secure_query.kernel.joins import approved_path
 from secure_query.kernel.logical_plan import Filter
+from secure_query.kernel.rules import clock_errors, fill_metrics, level_errors
 
 _STATEMENTS = tuple(
     getattr(exp, name)
@@ -140,6 +142,9 @@ def validate_sql(
         raise SqlValidationFailed(
             [_error("sql.function", f"{', '.join(unbounded)} can allocate unbounded memory; not allowed")]
         )
+    errors = clock_errors(tree, catalog)
+    if broken := fill_metrics(tree, catalog):
+        raise SqlValidationFailed([*errors, *broken])
     for fetch in list(tree.find_all(exp.Fetch)):
         # FETCH FIRST 3 ROWS ONLY is LIMIT 3, which is what every check below reads. WITH TIES and
         # PERCENT ask for something LIMIT does not say, and _forbid_shapes refuses them.
@@ -187,10 +192,9 @@ def validate_sql(
             tree, schema=schema, dialect=dialect, validate_qualify_columns=True, identify=True
         )
     except (OptimizeError, SqlglotError) as exc:
-        raise SqlValidationFailed([_error("sql.unknown_column", str(exc).splitlines()[0])]) from exc
+        raise SqlValidationFailed([*errors, _error("sql.unknown_column", str(exc).splitlines()[0])]) from exc
 
     _restore_case(tree, tables)
-    errors: list[ValidationError] = []
     used: set[tuple[str, str]] = set()
     for func in tree.find_all(exp.Anonymous):
         if str(func.this).lower() not in _SAFE_ANONYMOUS.get(dialect, frozenset()):
@@ -289,6 +293,7 @@ def validate_sql(
             errors.extend(_check_unused_joins(facts))
             if not any(e.code == "sql.join_cast" for e in joins):  # compared as text, nothing may repeat
                 errors.extend(repeated_rows(facts))
+            errors.extend(level_errors(facts))
     if errors:
         raise SqlValidationFailed(errors)
 

@@ -957,7 +957,7 @@ checker reads every query before it runs, so some of them can be enforced.
   identity. Checked through the API; trying it in a real App needs one created in Sam's
   workspace, which he has not been asked for.
   **Done 2026-12-23**, with a test on each endpoint that failed before the change.
-- [ ] **19.2 Rules the model can't break.** Three kinds, declared in the catalog JSON:
+- [x] **19.2 Rules the model can't break.** Three kinds, declared in the catalog JSON:
   1. **Levels.** A column that holds a level on a day (stock on hand, an account balance) is
      never added up across days.
   2. **The end of the data.** The owner says which day the data ends, and a query that reads the
@@ -970,6 +970,15 @@ checker reads every query before it runs, so some of them can be enforced.
   none gets the same prompt and the same checks as today. Check: tests on made-up cases; a replay
   of both dev suites and the stand-in with no verdict changed and no model call; a live check
   through the API on a made-up schema, up to 60 calls.
+
+  **Done 2026-12-23** (`kernel/rules.py`). No verdict changed on 1,014 replayed questions, no model
+  call. Live, 22 business questions on the bike-share schema: 20 right, 2 refused, none wrong; 58
+  calls with the re-asks. The live check led to four small changes, all replayed the same way:
+  - the prompt says how to total a level at the end of each period (it had cost the one repair);
+  - `METRIC(id) FILTER (...)` works, for 2021 beside 2022;
+  - the one repair is told everything that is wrong, not only the first kind;
+  - two readings with the same numbers, a row for each year or a column for each, agree, and
+    the fuller reading is served wherever its extra columns stand (13.2's rule, which had one gap).
 - [x] **19.2b Everyday business queries the checker refuses.** Found while building 19.2, on 59
   correct queries I wrote over a made-up bike-share schema: 24 are refused. Among them are the
   query the level rule asks for (the latest day per station, joined back), quantity times price,

@@ -82,6 +82,7 @@ SQL_PATH_CHECKS = (
     "no_pii_high",
     "approved_joins",
     "fan_out",
+    "owner_rules",
     "row_filters",
     "read_only",
     "limit_capped",

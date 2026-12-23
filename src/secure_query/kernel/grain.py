@@ -31,7 +31,7 @@ Node = tuple[Path, str]
 Origin = tuple[str, str, str]
 """What was done to a stored column, its table and its name: ("YEAR(§)", "Orders", "Day")."""
 
-_ROW, _HERE, _THERE = "*", "!", "?"  # a source's row, that it is there, whether it is there
+ROW, _HERE, _THERE = "*", "!", "?"  # a source's row, that it is there, whether it is there
 _STORED = "§"
 _ONLY = "side"  # what a side of a UNION ALL is called when looked at on its own
 _MOST_RULES, _MOST_VALUES = 4000, 400  # past these, the rest of a query counts as unknown
@@ -42,7 +42,7 @@ _UNMOVED = tuple(
     if hasattr(exp, name)
 )
 _WRAPPERS = (exp.IgnoreNulls, exp.RespectNulls, exp.Filter)
-_COMPARES = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between, exp.In, exp.Like, exp.ILike)
+COMPARES = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between, exp.In, exp.Like, exp.ILike)
 
 
 def conjuncts(node: exp.Expression | None) -> list[exp.Expression]:
@@ -84,11 +84,11 @@ def _function(window: exp.Window) -> exp.Expression:
     return what
 
 
-def _outputs(query: exp.Query) -> list[tuple[str, exp.Expression]]:
+def outputs(query: exp.Query) -> list[tuple[str, exp.Expression]]:
     return [(p.alias_or_name.lower(), p.unalias()) for p in query.selects]
 
 
-def _collapses(select: exp.Select) -> bool:
+def collapses(select: exp.Select) -> bool:
     """Its rows are groups or distinct values, not the rows of the tables it reads."""
     return bool(
         select.args.get("group")
@@ -106,15 +106,15 @@ def _subtotals(query: exp.Expression | None) -> bool:
     )
 
 
-def _query(source: object) -> exp.Expression | None:
+def query_of(source: object) -> exp.Expression | None:
     """The query of a subquery or CTE; None for a table."""
     return None if isinstance(source, exp.Table) else getattr(source, "expression", None)
 
 
 def _passes_rows(source: object) -> bool:
     """A subquery whose rows are the rows of the tables it reads."""
-    query = _query(source)
-    return isinstance(query, exp.Select) and not _collapses(query)
+    query = query_of(source)
+    return isinstance(query, exp.Select) and not collapses(query)
 
 
 def _alone(source: object) -> SimpleNamespace:
@@ -138,7 +138,7 @@ def _leaves_out(join: exp.Join) -> tuple[bool, bool]:
 
 def _compared(conditions: list[exp.Expression]) -> set[str]:
     """The tables whose column is compared: where the table is missing, that is never true."""
-    sides = [e for c in conditions if isinstance(c, _COMPARES) for e in (c.this, c.args.get("expression"))]
+    sides = [e for c in conditions if isinstance(c, COMPARES) for e in (c.this, c.args.get("expression"))]
     return {join_column(e).table for e in sides if isinstance(join_column(e), exp.Column)}
 
 
@@ -176,7 +176,7 @@ class Facts:
             if node in known:
                 continue
             known.add(node)
-            if node[1] == _ROW:  # a row fixes its columns
+            if node[1] == ROW:  # a row fixes its columns
                 todo += [n for n in self._needed_at.get(node[0], ()) if n[1] != _HERE]
             for i in self._needed_by.get(node, ()):
                 waiting[i] -= 1
@@ -186,7 +186,7 @@ class Facts:
 
     @staticmethod
     def has(known: set[Node], node: Node) -> bool:
-        return node in known or (node[1] != _HERE and (node[0], _ROW) in known)
+        return node in known or (node[1] != _HERE and (node[0], ROW) in known)
 
     def covers(self, start: Iterable[Node], of: Path) -> bool:
         """The start nodes fix the whole joined row, among those that have a row at `of`."""
@@ -196,7 +196,7 @@ class Facts:
     def counted_once(self, at: Path) -> bool:
         """The row at `at` fixes the whole joined row: no value of it is repeated."""
         if at not in self._once:
-            self._once[at] = self.covers([(at, _ROW)], at)
+            self._once[at] = self.covers([(at, ROW)], at)
         return self._once[at]
 
     def rows_once(self, scope=None, path: Path = ()) -> bool:
@@ -206,9 +206,9 @@ class Facts:
 
     def one_row_per(self, alias: str, others: Iterable[str]) -> bool:
         """At most one row of `alias` meets each row of the others."""
-        rows = [((a,), _ROW) for a in others]
+        rows = [((a,), ROW) for a in others]
         known = self.fixed([*rows, *self._marks([(alias,), *(at for at, _ in rows)], _HERE)])
-        return self.has(known, ((alias,), _ROW))
+        return self.has(known, ((alias,), ROW))
 
     # Collecting the facts
 
@@ -237,7 +237,7 @@ class Facts:
         """The rows a joined row is made of: a semi or anti join adds none."""
         joins = scope.expression.args.get("joins") or []
         filters = {j.this.alias_or_name for j in joins if j.kind in ("SEMI", "ANTI")}
-        return [((*path, alias), _ROW) for alias, _ in read_by(scope) if alias not in filters]
+        return [((*path, alias), ROW) for alias, _ in read_by(scope) if alias not in filters]
 
     def _body(self, scope, path: Path) -> None:
         """The facts of a SELECT's tables, joins and conditions."""
@@ -252,10 +252,14 @@ class Facts:
         for p, (_, source) in zip(at, sources):
             if isinstance(source, exp.Table):
                 for key in self.keys.get(source.name.lower(), ()):
-                    self._rule([(p, key)], (p, _ROW))
+                    self._rule([(p, key)], (p, ROW))
+                table = self.tables.get(source.name.lower())
+                if table is not None and table.snapshot:  # one row a day for each
+                    names = [table.snapshot.date, *table.snapshot.per]
+                    self._rule([(p, name.lower()) for name in names], (p, ROW))
             elif source is not None:
                 self._derived(source, p)
-        joined, rows = ((*path, ""), _ROW), self._rows(scope, path)
+        joined, rows = ((*path, ""), ROW), self._rows(scope, path)
         self._rule(rows, joined)
         for row in rows:
             self._rule([joined], row)
@@ -330,37 +334,37 @@ class Facts:
         if inner is None:
             return
         at = (*path, f"\0{len(self._made)}")  # that row, under a name no alias has
-        self._made.add((at, _ROW))
+        self._made.add((at, ROW))
         self._derived(inner, at)
         members = condition.this.expressions if isinstance(condition.this, exp.Tuple) else [condition.this]
-        for member, (name, value) in zip(members, _outputs(inner.expression)):
+        for member, (name, value) in zip(members, outputs(inner.expression)):
             kinds = {self.kind(member, scope), self.kind(value, inner)}
             if not ("str" in kinds and kinds & {"int", "float"}):
                 self._link(self.node(member, scope, path), (at, name))
 
     def _derived(self, scope, at: Path) -> None:
         """The facts of a subquery's or CTE's rows, as the SELECT that reads it sees them."""
-        body, row = scope.expression, (at, _ROW)
+        body, row = scope.expression, (at, ROW)
         if not isinstance(body, exp.Query) or scope.external_columns or len(self._rules) > _MOST_RULES:
             return  # with columns from outside (LATERAL), its rows change with the row beside it
         limit = body.args.get("limit")
         if isinstance(limit, exp.Limit) and limit.expression.name == "1":
             if not any(v for k, v in limit.args.items() if k not in ("expression", "offset")):  # LIMIT 1 BY k
                 self._rule([], row)
-        outputs = _outputs(body)
+        shown = outputs(body)
         if isinstance(body, exp.SetOperation):
             if body.args.get("distinct"):
-                self._rule([(at, name) for name, _ in outputs], row)
+                self._rule([(at, name) for name, _ in shown], row)
             return
         if not isinstance(body, exp.Select):
             return
         self._body(scope, at)
-        named = Counter(name for name, _ in outputs)
-        for name, value in outputs:
+        named = Counter(name for name, _ in shown)
+        for name, value in shown:
             if named[name] == 1:
                 self._link((at, name), self.node(value, scope, at))
-        if not _collapses(body):
-            self._link(row, ((*at, ""), _ROW))
+        if not collapses(body):
+            self._link(row, ((*at, ""), ROW))
             return
         keys = self.group(scope, at)
         if keys is None:
@@ -368,7 +372,7 @@ class Facts:
         self._rule(keys, row)
         for key in keys:
             self._rule([row], key)
-        for name, value in outputs:
+        for name, value in shown:
             if isinstance(value, (exp.Max, exp.Min)) and isinstance(value.this, exp.Column):
                 # The last day of each quarter names the quarter: a day is in one only.
                 picked = self.fixed([self.node(value.this, scope, at)], (*at, value.this.table))
@@ -377,15 +381,20 @@ class Facts:
 
     def group(self, scope, path: Path) -> list[Node] | None:
         """What names one row of a SELECT that collapses rows; None when that is not known."""
-        select = scope.expression
-        distinct, group = select.args.get("distinct"), select.args.get("group")
+        distinct = scope.expression.args.get("distinct")
         if distinct is not None:
-            return None if distinct.args.get("on") else [(path, name) for name, _ in _outputs(select)]
+            return None if distinct.args.get("on") else [(path, name) for name, _ in outputs(scope.expression)]
+        return self.group_keys(scope, path)
+
+    def group_keys(self, scope, path: Path) -> list[Node] | None:
+        """What names one group of a SELECT; None when some of its rows are subtotals."""
+        select = scope.expression
+        group = select.args.get("group")
         if group is None:
             return []  # one row
         keys = group.expressions
         if group.args.get("all"):  # each output, or what one reads outside its aggregates
-            values = [value for _, value in _outputs(select)]
+            values = [value for _, value in outputs(select)]
             keys = [value for value in values if not value.find(exp.AggFunc)]
             columns = [c for value in values if value.find(exp.AggFunc) for c in value.find_all(exp.Column)]
             keys += [c for c in columns if c.find_ancestor(exp.AggFunc, exp.Query) is select]
@@ -420,7 +429,7 @@ class Facts:
         partition = [self.node(p, scope, path) for p in e.args.get("partition_by") or []]
         order, what = e.args.get("order"), _function(e)
         if isinstance(what, exp.RowNumber):
-            row = (path, _ROW) if _collapses(scope.expression) else ((*path, ""), _ROW)
+            row = (path, ROW) if collapses(scope.expression) else ((*path, ""), ROW)
             self._rule([*partition, made], row)
         elif isinstance(what, (exp.Rank, exp.DenseRank)) and order is not None:
             for key in order.expressions:  # the rows of one rank tie on what they are ranked by
@@ -466,7 +475,7 @@ class Facts:
         out in the subquery there. `count`: its rows are counted, not its values added.
         """
         scope, count = scope or self.scope, count or isinstance(e, exp.Count)
-        if path and _collapses(scope.expression):  # a group has one total, and is one row to count
+        if path and collapses(scope.expression):  # a group has one total, and is one row to count
             if (isinstance(e, exp.AggFunc) and window_of(e) is None) or (count and isinstance(e, exp.Column)):
                 return self.counted_once(path)
         if isinstance(e, exp.Column):
@@ -502,17 +511,17 @@ class Facts:
         return any(found) if isinstance(e, (exp.Mul, exp.Div)) else all(found)
 
     def _column_adds_once(self, at: Path, name: str, count: bool, source: object) -> bool:
-        query = _query(source)
+        query = query_of(source)
         if _subtotals(query):
             return False
         if isinstance(query, exp.Select):
-            found = [self.adds_once(value, source, at, count) for n, value in _outputs(query) if n == name]
+            found = [self.adds_once(value, source, at, count) for n, value in outputs(query) if n == name]
             if None in found:  # it reads nothing: one for each row
                 found.append(self.rows_once(source, at) if _passes_rows(source) else self.counted_once(at))
             return False not in found
         for side, part in zip(getattr(source, "set_operation_scopes", ()), self._parts(source)):
-            place = [n for n, _ in _outputs(query)].index(name)
-            if not part.adds_once(exp.column(_outputs(side.expression)[place][0], _ONLY), count=count):
+            place = [n for n, _ in outputs(query)].index(name)
+            if not part.adds_once(exp.column(outputs(side.expression)[place][0], _ONLY), count=count):
                 return False
         return self.counted_once(at)
 
@@ -522,12 +531,12 @@ class Facts:
             source = scope.sources.get(at[-1])
             if _passes_rows(source):
                 yield from self._leaves(source, at)
-            elif not _subtotals(_query(source)) and all(part.rows_once() for part in self._parts(source)):
+            elif not _subtotals(query_of(source)) and all(part.rows_once() for part in self._parts(source)):
                 yield at
 
     def _parts(self, source: object) -> list[Facts]:
         """The sides of a UNION ALL, each on its own."""
-        query = _query(source)
+        query = query_of(source)
         if not isinstance(query, exp.SetOperation) or query.args.get("distinct"):
             return []
         for side in source.set_operation_scopes:
@@ -577,14 +586,14 @@ class Facts:
     def _output_origin(self, source, name: str) -> frozenset[Origin] | None:
         body = source.expression
         if isinstance(body, exp.SetOperation):
-            at = [n for n, _ in _outputs(body)].index(name)
+            at = [n for n, _ in outputs(body)].index(name)
             sides = [
-                self._output_origin(side, _outputs(side.expression)[at][0]) for side in source.set_operation_scopes
+                self._output_origin(side, outputs(side.expression)[at][0]) for side in source.set_operation_scopes
             ]
             return frozenset().union(*sides) if sides and None not in sides else None
         if not isinstance(body, exp.Select):
             return None
-        value = dict(_outputs(body)).get(name)
+        value = dict(outputs(body)).get(name)
         return self.origin(value, source) if value is not None else None
 
 
@@ -648,9 +657,9 @@ def _join_errors(facts: Facts, join: exp.Join, before: list[str]) -> list[Valida
         if join.args.get("using"):
             return [sql_error("sql.join", "JOIN ... USING is not allowed; use ON a.key = b.key")]
         single = facts.fixed([])
-        if facts.has(single, ((new,), _ROW)):
+        if facts.has(single, ((new,), ROW)):
             return []  # one row: pairing with it repeats nothing
-        if new in {c.table for c in facts.scope.columns} and all(facts.has(single, ((a,), _ROW)) for a in before):
+        if new in {c.table for c in facts.scope.columns} and all(facts.has(single, ((a,), ROW)) for a in before):
             return []  # the same pair, written the other way round
         return [sql_error("sql.cross_join", "cross joins are not allowed")]
     conditions = conjuncts(on)

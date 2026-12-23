@@ -6,6 +6,7 @@ Do not treat LLM-generated "schema understanding" as the sole authority for this
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -54,6 +55,18 @@ class ColumnSpec(BaseModel):
         return self.dtype in ("int", "float")
 
 
+class Snapshot(BaseModel):
+    """A table that holds levels: units on hand or an account balance, one row a day for each
+    product of a store, or for each account. Adding a level up across days counts it again
+    every day, so the kernel refuses that (kernel/rules.py)."""
+
+    date: str = Field(description="The day column")
+    per: list[str] = Field(min_length=1, description="What has one row a day")
+    levels: list[str] = Field(min_length=1, description="The columns that hold a level")
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
 class TableSpec(BaseModel):
     """One allowed table."""
 
@@ -64,8 +77,18 @@ class TableSpec(BaseModel):
         default=None,
         description="Preferred human-readable column for this table (e.g. Genre.Name)",
     )
+    snapshot: Snapshot | None = None
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    @model_validator(mode="after")
+    def _snapshot_columns_exist(self) -> TableSpec:
+        if self.snapshot is not None:
+            named = [self.snapshot.date, *self.snapshot.per, *self.snapshot.levels]
+            missing = [name for name in named if name not in self.column_map()]
+            if missing:
+                raise ValueError(f"table {self.name}: snapshot names columns it does not have: {missing}")
+        return self
 
     def column_map(self) -> dict[str, ColumnSpec]:
         return {c.name: c for c in self.columns}
@@ -165,6 +188,11 @@ class Catalog(BaseModel):
         default_factory=list,
         description="Analyst-owned house rules injected into the planner prompt (never SQL)",
     )
+    data_ends: date | None = Field(
+        default=None,
+        description="The last day the data covers. A query that reads the clock is then refused: "
+        "'last month' counts back from this day",
+    )
     max_limit: int = 10000
     require_limit: bool = True
     approval: CatalogApproval | None = Field(
@@ -202,6 +230,7 @@ class Catalog(BaseModel):
     def validate_metrics(self) -> Catalog:
         """Every metric must be unique and expressible over this catalog."""
         from secure_query.kernel.metrics import expand_metric_plan
+        from secure_query.kernel.rules import check_formula
         from secure_query.kernel.validate import validate
 
         seen: set[str] = set()
@@ -215,7 +244,8 @@ class Catalog(BaseModel):
                 raise ValueError(f"metric {metric.id!r} reads tables not in catalog: {missing}")
             if metric.kind == "builtin":
                 continue
-            errors = validate(expand_metric_plan(metric), self)
+            formula = metric.kind == "formula"
+            errors = check_formula(metric, self) if formula else validate(expand_metric_plan(metric), self)
             if errors:
                 detail = "; ".join(f"{e.code}: {e.message}" for e in errors)
                 raise ValueError(f"metric {metric.id!r} does not validate: {detail}")
@@ -277,11 +307,41 @@ class Catalog(BaseModel):
                 target = syn.table_id if syn.column_id is None else f"{syn.table_id}.{syn.column_id}"
                 note = f" — {syn.description}" if syn.description else ""
                 lines.append(f"  - {syn.term!r} → {target}{note}")
-        if self.metrics:
+        snapshots = [t for t in self.tables if t.snapshot]
+        if snapshots:
+            lines.append(
+                "levels (a stock on a day; never add one up across days. A total takes one day: get the period's "
+                "last day in a subquery that groups by the period, join it on the day and GROUP BY the subquery's "
+                "columns; or GROUP BY the day):"
+            )
+            for table in snapshots:
+                held = table.snapshot
+                lines.append(
+                    f"  - {table.name}.{', '.join(held.levels)}: one row per {', '.join(held.per)} for each {held.date}"
+                )
+        if self.data_ends:
+            lines.append(
+                f"the data ends on {self.data_ends}: 'last month', 'this year', 'the latest' count back from "
+                f"DATE '{self.data_ends}'. Never read the clock (CURRENT_DATE, NOW())."
+            )
+        formulas = [m for m in self.metrics if m.kind == "formula"]
+        if formulas:
+            lines.append(
+                "metrics (the owner's formulas. Write METRIC(id) where the value goes, in a SELECT that has the "
+                "metric's table in its FROM; the formula is put there for you. METRIC(id) FILTER (WHERE ...) is its "
+                "value over some of the rows. A question that uses one of its names is answered with it):"
+            )
+            for metric in formulas:
+                names = f", also called {', '.join(metric.terms)}" if metric.terms else ""
+                lines.append(
+                    f"  - METRIC({metric.id}) over {metric.source}: {metric.description}{names} = {metric.formula}"
+                )
+        definitions = [m for m in self.metrics if m.kind != "formula"]
+        if definitions:
             from secure_query.kernel.metrics import metric_definition
 
             lines.append("approved_metrics (owner definitions; a question that asks for one is computed this way):")
-            for metric in self.metrics:
+            for metric in definitions:
                 lines.append(f"  - {metric.id}: {metric.description} = {metric_definition(metric)}")
         if self.certified:
             lines.append(
