@@ -720,6 +720,34 @@ p < 0.05 on a dev suite blocks a task.
   HANDOVER. Done 2026-12-23 (STATUS): 69 right, 50 refused, real errors 5, acceptable 91
   (from 67, 52, 5 and 89); both gains are 13.2's, and no answer needed a new rating.
 
+## Phase 14 — Sam's decisions of 2026-12-23, second round (agent, under Sam's goal)
+
+Sam answered three questions on 2026-12-23, after Phase 13:
+- P23: build it, off by default.
+- P22: Vanna, with the same model.
+- Measure `gpt-6.1-terra` as the planner on dev; the default stays `gpt-6-luna` unless he
+  approves a change after seeing the numbers.
+
+Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other model.
+
+- [ ] **14.1 `gpt-6.1-terra` as the planner, measured.** Fresh runs of Spider dev
+  certify-half and KaggleDBQA dev on the warehouse, with `gpt-6-luna` as the second reader.
+  Compared paired with the shipped arms (13.2's replays) and, if a difference is within
+  model noise, with a fresh run of the default. Nothing changes in the code. Files:
+  baselines, STATUS.
+- [ ] **14.2 P23 built, off by default.** When the two readings disagree and the setting
+  is on, the refusal carries both readings: each one's SQL, first rows and signed review.
+  The person runs the one they pick through `/ask/execute`, which re-validates and audits
+  it as any reviewed query. Off, nothing changes. Measured on dev from the recorded runs:
+  how often the right answer is among the readings shown. Files: `api/service.py`, the
+  planner result, the UI, tests, SECURITY, STATUS.
+- [ ] **14.3 Vanna on the stand-in (P22).** The open-source Vanna, given each schema's
+  tables, column documentation and certified question/SQL pairs, with `gpt-6-luna` as its
+  model, runs the 146 questions x3 on the warehouse through our harness, in its own
+  environment (not a product dependency). Graded like ours; its wrong answers rated by
+  Claude, then gpt-5.1, merged; compared with ours and Genie's. Files: a script in
+  `scripts/`, baselines, adjudication, STATUS, HANDOVER.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
@@ -861,7 +889,8 @@ p < 0.05 on a dev suite blocks a task.
   real errors 15 to 16 against Genie's 23, acceptable answers 90 to 101 against Genie's 121.
   With P8 on as well: 74 right, real errors 11 (p = 0.029 against Genie), acceptable 95.
   The patch: `docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`.
-- **P22. Another text-to-SQL system on the stand-in** (proposed 2026-12-22, after 11.4).
+- **P22. Another text-to-SQL system on the stand-in** (proposed 2026-12-22, after 11.4;
+  Sam decided 2026-12-23: Vanna, with the same model, 14.3).
   Genie is the only system measured against ours. Published Spider and BIRD numbers
   measure answers to every question, while ours refuses when its readings disagree, so
   they do not compare with ours. The cheapest fair comparison runs one open-source system
@@ -869,7 +898,7 @@ p < 0.05 on a dev suite blocks a task.
   as ours are rated (Claude, then gpt-5.1, merged). Right, refused and real errors are
   reported per system. Sam's call: which system, and the cost of rating its answers.
 - **P23. When the two readings disagree, show both and let the person choose** (proposed
-  2026-12-23, after 12.7).
+  2026-12-23, after 12.7; Sam decided 2026-12-23: build it, off by default, 14.2).
   - **The evidence.** Disagreement is the largest cause of refusals: 30 of the 52 in 12.7.
     In 25 of the 30, one reading is right by exact match: the second reader's in 13, the
     first's in 10 (3 of them where the second wrote no query), and both in 2. No fixed rule
