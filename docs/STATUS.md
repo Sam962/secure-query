@@ -72,6 +72,56 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 11.1: second review fixes.** A second code review (high) of Phases
+  9 and 10 reported five issues. Each was reproduced on DuckDB before any change.
+  - **Non-text columns catalogued as text.** The missing-value rewrite (`LOWER(TRIM(col))`
+    before a cast) failed on a column catalogued as text but stored as TIME or TIMESTAMPTZ.
+    The catalog builders write types they do not know as text. So `CAST(taken AS DATE)` on a
+    TIMESTAMPTZ column raised a binder error where it ran before. The rewrite now reads the
+    column as text first (`LOWER(TRIM(CAST(col AS TEXT)))`); the ELSE branch keeps the
+    column's own type.
+  - **TRY_CAST on comparisons that are not keys.** In a JOIN's ON, a comparison the
+    validator takes for no key (`CAST(level AS DOUBLE) = s.threshold`, or two columns of one
+    table) became TRY_CAST, so text that is not a number dropped rows. Now only an integer
+    cast compared with another table's column becomes TRY_CAST; the validator approves that
+    only on a join key.
+  - **A text one side read as a number merged keys.** This happened with a cast,
+    `CAST(e.ref AS INT) = a.id` with both stored as text, and with none, `e.account_id =
+    a.id`, a number against a text one side. DuckDB, SQLite and Databricks read the text as
+    a number. When the one side holds '1' and '01', both forms count one event twice. The
+    validator now compares each side as the engine will (as cast, else as stored). It
+    refuses text read as a number on the one side (`sql.join_cast`, "write the number side
+    as text"). The uncast case predates Phase 9.
+  - **An integer key cast to 32-bit INT counted as the key.** It can wrap where overflow is
+    not an error (Databricks with ANSI mode off). DuckDB and the stand-in's warehouse raise
+    CAST_OVERFLOW instead. An integer column now counts as the key only as text or BIGINT.
+  - **Not changed: an integer one side written as text.** `CAST(a.id AS VARCHAR) =
+    e.account_id` misses text written '1.0', '01' or ' 1'. Reading that text as a number
+    instead matches '01', but it is not better everywhere: DuckDB reads '1.5' as 2, a wrong
+    match where text matches nothing, and Databricks fails on '1.0' either way. Spider dev
+    has six keys stored as a number on one side and as text on the other. All six keep the
+    text on the many side, and it holds plain integers (one value is ''). KaggleDBQA has no
+    such keys.
+
+  Tests and replays:
+  - Each change has a test that fails on the old code (8 cases) and passes on the new.
+  - Replays with every reply recorded (no model call, 0 missing): Spider dev 400 ×3,
+    KaggleDBQA dev 85 ×3, and the stand-in 146 ×3 in both arms. No verdict, outcome,
+    fingerprint or refusal changes. The SQL differs only by the text cast, in 23, 3, 8 and
+    9 cases.
+  - Checked live through `ask()` with `gpt-6-luna`:
+    - Spider car_1 average horsepower: 105.0825, as the reference.
+    - Shifts per date on a TIMESTAMPTZ column catalogued as text: 2 and 1. Before the fix,
+      a binder error.
+    - Total paid per account, where the one side's text keys are '1' and '01'. Both readings
+      first wrote the uncast join. The old validator approved it, and it answers 15 for both
+      accounts. Now it is refused, rewritten with the number as text, and answered 15 for
+      'harbor' alone, which is right.
+  - Also checked, no defect: the two-readings gate. Of the 34 distinct dev questions it
+    refused on disagreement, 16 differ in row count, 9 in values, and 9 have one reading with
+    no query. None differ only in how a value is typed.
+  - pytest 666 passed.
+
 - **2026-12-22 — PLAN 10.4 completed: the second rater, and P21 with P8 on.** Sam added
   OpenAI credits, so both waiting runs ran.
   - gpt-5.1 (medium reasoning) rated s014–s018: real error for s017 and s018, benchmark

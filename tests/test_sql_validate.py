@@ -1053,6 +1053,7 @@ def test_a_key_compared_through_a_cast_is_that_key(on: str) -> None:
         "CAST(a.code AS INTEGER) = e.account_code",  # rounding a float key joins other rows
         "CAST(e.account_id AS DATE) = a.id",  # not an integer or text type
         "CAST(a.name AS VARCHAR) = e.account_id",  # a cast does not approve another column
+        "CAST(a.id AS INTEGER) = e.account_id",  # a 64-bit key cast to 32 bits can wrap
     ],
 )
 def test_a_cast_that_changes_the_key_is_not_that_key(on: str) -> None:
@@ -1091,6 +1092,36 @@ def test_text_read_as_an_integer_is_the_key_only_on_the_many_side() -> None:
     assert "write the number side as text" in info.value.errors[0].message
     # The number written as text keeps every key apart.
     validate_sql("SELECT SUM(e.amount) FROM event e JOIN account a ON CAST(e.account_id AS VARCHAR) = a.id", catalog)
+
+
+@pytest.mark.parametrize(
+    ("on", "ref_dtype"),
+    [
+        ("e.account_id = a.id", "int"),  # no cast: the engine reads the text one side as a number
+        ("CAST(e.account_id AS INTEGER) = a.id", "str"),  # the many side read as a number, so the one side too
+        ("TRY_CAST(e.account_id AS BIGINT) = a.id", "str"),
+    ],
+)
+def test_a_text_one_side_is_never_read_as_a_number(on: str, ref_dtype: str) -> None:
+    import duckdb
+
+    from secure_query.kernel.catalog import ColumnSpec
+
+    catalog = _text_parent_catalog()
+    event = catalog.tables[1].model_copy(
+        update={"columns": [ColumnSpec(name="account_id", dtype=ref_dtype), ColumnSpec(name="amount", dtype="float")]}
+    )
+    catalog = catalog.model_copy(update={"tables": [catalog.tables[0], event]})
+    sql = f"SELECT SUM(e.amount) FROM event e JOIN account a ON {on}"
+    con = duckdb.connect()
+    con.execute("CREATE TABLE account (id VARCHAR, name VARCHAR)")
+    con.execute("INSERT INTO account VALUES ('1', 'one'), ('01', 'another')")
+    con.execute(f"CREATE TABLE event (account_id {'BIGINT' if ref_dtype == 'int' else 'VARCHAR'}, amount DOUBLE)")
+    con.execute("INSERT INTO event VALUES (1, 10.0)")
+    assert con.execute(sql).fetchall() == [(20.0,)]  # '1' and '01' read as one key: the event counted twice
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(sql, catalog)
+    assert {e.code for e in info.value.errors} == {"sql.join_cast"}
 
 
 @pytest.mark.parametrize(

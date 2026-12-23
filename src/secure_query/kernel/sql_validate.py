@@ -501,14 +501,12 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
                         f"{lt}.{lc} = {rt}.{rc} is not an approved join key",
                     )
                 )
-            elif not all(
-                _cast_keeps_keys(catalog, tables, side, *at) for side, at in ((eq.this, ls), (eq.expression, rs))
-            ):
+            elif not _compares_keys(catalog, tables, ((eq.this, ls), (eq.expression, rs))):
                 errors.append(
                     _error(
                         "sql.join_cast",
-                        f"{eq.sql()} is not the key {lt}.{lc} = {rt}.{rc}: that cast can merge different "
-                        "keys. Compare the key columns as stored, or write the number side as text",
+                        f"{eq.sql()} is not the key {lt}.{lc} = {rt}.{rc}: compared that way, different "
+                        "keys can become one. Compare the key columns as stored, or write the number side as text",
                     )
                 )
             else:
@@ -519,7 +517,8 @@ def _check_joins(scope, base: dict, catalog: Catalog) -> list[ValidationError]:
 
 
 # A key stored as a number in one table and as text in the other is compared through a cast
-# (DuckDB requires one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k. Only targets
+# (Postgres requires one; DuckDB, SQLite and Databricks read the text as a number without
+# one): CAST(a.k AS VARCHAR) = b.k is still the key a.k = b.k. Only targets
 # that keep every value whole: CHAR, VARCHAR(n), BIT or a small integer can cut or wrap
 # values (Postgres reads CHAR as CHAR(1); Databricks reads INT8 as TINYINT, BIT as BOOLEAN).
 _T = exp.DataType.Type
@@ -538,21 +537,32 @@ def _join_column(node: exp.Expression) -> exp.Expression:
     return node
 
 
-def _cast_keeps_keys(catalog: Catalog, tables: dict, side: exp.Expression, table: str, column: str) -> bool:
-    """A cast join side is the key only when the cast keeps different keys different.
+def _compares_keys(catalog: Catalog, tables: dict, sides) -> bool:
+    """The equality compares the key so that different keys stay different.
 
-    An integer written as text, or text as text, stays itself. Text read as an integer
-    merges '01', '1' and '1.0' (DuckDB rounds '1.5' to 2), so it is the key only on the
-    many side: the one side has to stay unique, or each row joins several. Rounding a
+    Each side is compared as its cast writes it, else as stored. An integer written as text,
+    or text as text, stays itself; an integer cast to 32-bit INT can wrap where overflow is
+    not an error. Text read as a number, by a cast or by the engine because the other side is
+    a number, merges '01', '1' and '1.0' (DuckDB rounds '1.5' to 2), so it is the key only on
+    the many side: the one side has to stay unique, or each row joins several. Rounding a
     float or cutting a timestamp joins rows the key does not.
     """
-    if not isinstance(side, exp.Cast):
-        return True
-    spec = tables.get(table.lower())
-    dtype = next((c.dtype for c in spec.columns if c.name.lower() == column.lower()), None) if spec else None
-    if dtype == "str":
-        return side.to.is_type(*exp.DataType.TEXT_TYPES) or not _is_key(catalog, (table, column))
-    return dtype == "int"
+    stored, compared = [], []
+    for side, (table, column) in sides:
+        spec = tables.get(table.lower())
+        dtype = next((c.dtype for c in spec.columns if c.name.lower() == column.lower()), None) if spec else None
+        if isinstance(side, exp.Cast):
+            if dtype not in ("str", "int") or (dtype == "int" and side.to.is_type(_T.INT)):
+                return False
+            compared.append("str" if side.to.is_type(*exp.DataType.TEXT_TYPES) else "int")
+        else:
+            compared.append(dtype)
+        stored.append(dtype)
+    for i, (_, at) in enumerate(sides):
+        as_number = compared[i] == "int" or (compared[i] == "str" and compared[1 - i] in ("int", "float"))
+        if stored[i] == "str" and as_number and _is_key(catalog, at):
+            return False
+    return True
 
 
 def _resolve_join_side(

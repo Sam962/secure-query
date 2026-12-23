@@ -547,6 +547,45 @@ a person's ratings, merging.
 - [x] **10.5 Pull request text** for Phase 10. Done 2026-12-22 (STATUS): one text for Phases
   9 and 10, since no pull request is open for Phase 9.
 
+## Phase 11 — A second review, and what the warehouse refuses (agent, 2026-12-22, under Sam's goal)
+
+A second code review (high) of Phases 9 and 10 first. Then the stand-in's refusals that
+are not the planner's own. The two-readings gate was checked and holds: of the 34 distinct
+dev questions it refused on disagreement (offline replays, both dev suites), 16 differ in
+row count, 9 in values and 9 have one reading with no query; none differ only in how a
+value is typed. On the stand-in, 24 questions in four schemas lose a reading because the
+model qualifies a table with the catalog's tenant id (`kaggledbqa_Pesticide.sampledata15`),
+which the validator refuses as an unknown table. The DuckDB dev suites never do this. The
+stand-in is a holdout, so this is measured on dev questions on the warehouse first (11.2).
+Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
+
+- [x] **11.1 Second review fixes.** Five findings; all five reproduce.
+  1. The missing-value rewrite applies `LOWER(TRIM())` to any column catalogued as text. The
+     catalog builders write types they do not know (TIME, TIMESTAMPTZ, UUID, INTERVAL) as
+     text, so DuckDB fails where the query ran before.
+  2. Any column-to-column equality in a JOIN's ON became TRY_CAST, so text that is not a
+     number dropped rows. That includes equalities the validator takes for no key
+     (`CAST(level AS DOUBLE) = s.threshold`, or two columns of one table).
+  3. Text read as an integer on a join's many side counted as the key even when the one side
+     is text. The engine then reads the one side as a number too and merges '1' and '01'.
+     The same holds with no cast at all (a number against a text one side), which predates
+     Phase 9.
+  4. An integer key cast to 32-bit INT counted as the key. It can wrap where overflow is not
+     an error (Databricks with ANSI mode off).
+  5. An integer one side written as text never matches text written '1.0', '01' or ' 1'.
+     Not changed: reading that text as a number instead is not better everywhere.
+
+  Done when each change has a test that fails before and passes after, and the dev and
+  stand-in replays change no answer. Files: `kernel/sql_validate.py`,
+  `planner/sql_values.py`, tests, STATUS. Done 2026-12-22 (STATUS): four fixed with tests;
+  no answer changes in either dev suite or on the stand-in (both arms).
+- [ ] **11.2 A table qualified with the catalog's tenant id.** First measure, on KaggleDBQA
+  dev questions on the warehouse (the stand-in schemas, no certified answers), how often the
+  model qualifies a table with the tenant id and what that costs. If it costs answers there:
+  accept that qualifier only, dropped before every check so that the configured schema still
+  applies; test it; replay the dev run; and confirm once on the stand-in. Files:
+  `kernel/sql_validate.py`, tests, STATUS.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an

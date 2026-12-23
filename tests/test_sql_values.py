@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from secure_query.demo.chinook import sample_catalog
 from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
 from secure_query.planner.sql_values import ground_literals
@@ -336,17 +338,52 @@ def test_a_text_key_cast_to_a_number_joins_nothing_when_it_is_not_one() -> None:
     assert con.execute(validate_sql(rewritten, catalog).compiled.sql).fetchall() == [("north", 2), ("south", 2)]
 
 
-def test_a_filter_in_a_join_on_still_fails_on_text_that_is_not_a_number() -> None:
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "CAST(r.count_text AS DOUBLE) = 1",  # a filter
+        "CAST(r.count_text AS DOUBLE) = s.station_id",  # no key cast: the validator takes it for no key
+        "CAST(r.count_text AS INTEGER) = r.hour",  # two columns of one table
+    ],
+)
+def test_a_join_on_that_is_not_the_key_still_fails_on_text_that_is_not_a_number(condition: str) -> None:
+    import duckdb
+
+    from secure_query.kernel.sql_validate import validate_sql
     from secure_query.planner.sql_values import missing_as_null
 
-    catalog, _ = _marker_db()
+    catalog, con = _marker_db()
     sql = (
         "SELECT s.name, r.hour FROM reading r JOIN station s "
-        "ON r.station_ref = CAST(s.station_id AS VARCHAR) AND CAST(r.level AS DOUBLE) = 12"
+        f"ON r.station_ref = CAST(s.station_id AS VARCHAR) AND {condition}"
     )
     rewritten = missing_as_null(sql, catalog)
-    # The key comparison is untouched (its cast reads a number), the filter reads markers only.
-    assert "TRY_CAST" not in rewritten and "LOWER(TRIM(r.level))" in rewritten
+    # The key comparison is untouched (its cast reads a number), the condition reads markers only:
+    # '1,046' is not a number, so the query fails, and no row is dropped in silence.
+    assert "TRY_CAST" not in rewritten and "LOWER(TRIM(CAST(r.count_text AS TEXT)))" in rewritten
+    with pytest.raises(duckdb.ConversionException):
+        con.execute(validate_sql(rewritten, catalog).compiled.sql).fetchall()
+
+
+def test_a_column_catalogued_as_text_but_stored_as_a_time_still_runs() -> None:
+    import duckdb
+
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, TableSpec
+    from secure_query.planner.sql_values import missing_as_null
+
+    # A catalog builder writes a type it does not know (TIME, TIMESTAMPTZ) as text.
+    catalog = Catalog(
+        tenant_id="times",
+        tables=[TableSpec(name="shift", columns=[ColumnSpec(name="starts", dtype="str"), ColumnSpec(name="taken", dtype="str")])],
+    )
+    con = duckdb.connect()
+    con.execute("CREATE TABLE shift (starts TIME, taken TIMESTAMPTZ)")
+    con.execute("INSERT INTO shift VALUES ('09:30:00', '2026-01-02 10:00:00+00'), ('08:00:00', '2026-01-03 10:00:00+00')")
+    for sql in (
+        "SELECT MIN(CAST(starts AS TIME)) FROM shift",
+        "SELECT CAST(taken AS DATE) AS day, COUNT(*) FROM shift GROUP BY 1 ORDER BY 1",
+    ):
+        assert con.execute(missing_as_null(sql, catalog)).fetchall() == con.execute(sql).fetchall()
 
 
 def test_grounding_leaves_the_missing_value_markers_alone() -> None:

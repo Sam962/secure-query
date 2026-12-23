@@ -33,7 +33,7 @@ from sqlglot.optimizer.scope import traverse_scope
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
 from secure_query.kernel.logical_plan import Filter
-from secure_query.kernel.sql_validate import validate_sql
+from secure_query.kernel.sql_validate import _join_column, validate_sql
 
 ValueProbe = Callable[[CompiledQuery], Sequence[tuple[Any, ...]]]
 """Runs a compiled lookup query read-only and returns its rows."""
@@ -145,9 +145,10 @@ def missing_as_null(sql: str, catalog: Catalog) -> str:
             if _join_key_side(cast):
                 cast.replace(exp.TryCast(this=col.copy(), to=cast.to.copy()))
             else:
+                text = exp.Cast(this=col.copy(), to=exp.DataType.build("VARCHAR"))  # a TIME catalogued as text
                 col.replace(
                     exp.Case(
-                        this=exp.Lower(this=exp.Trim(this=col.copy())),
+                        this=exp.Lower(this=exp.Trim(this=text)),
                         ifs=[exp.If(this=exp.Literal.string(m), true=exp.Null()) for m in _MISSING_MARKERS],
                         default=col.copy(),
                     )
@@ -171,16 +172,19 @@ def _dtype(col: exp.Column, tables: dict[str, str], catalog: Catalog) -> str | N
 
 
 def _join_key_side(cast: exp.Expression) -> bool:
-    """`cast` is compared with a column in an equality AND-ed into a JOIN's ON: a join key.
+    """`cast` is one side of an equality the validator takes for a join key.
 
-    A filter in the ON (`CAST(level AS DOUBLE) = 12`) is not one: its text that is not a
-    number should still fail, not drop rows.
+    That is an integer cast compared with a column of another table, AND-ed into a JOIN's ON;
+    the validator approves it only on a catalog join key. A filter in the ON (`CAST(level AS
+    DOUBLE) = 12`), or a comparison it does not take for a key (`CAST(level AS DOUBLE) =
+    s.threshold`, two columns of one table), is not one: its text that is not a number should
+    still fail, not drop rows.
     """
     eq = cast.parent
-    if not isinstance(eq, exp.EQ):
+    if not isinstance(eq, exp.EQ) or _join_column(cast) is cast:
         return False
-    other = eq.expression if eq.this is cast else eq.this
-    if not isinstance(other.this if isinstance(other, exp.Cast) else other, exp.Column):
+    other = _join_column(eq.expression if eq.this is cast else eq.this)
+    if not isinstance(other, exp.Column) or (other.table and other.table == cast.this.table):
         return False
     node = eq
     while isinstance(node.parent, (exp.And, exp.Paren)):
