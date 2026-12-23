@@ -476,6 +476,38 @@ def test_identical_query_agrees_even_when_capped_rows_differ() -> None:
     assert result.status == "ok"
 
 
+@pytest.mark.parametrize(
+    ("one", "other", "status"),
+    [
+        ("SELECT t.TrackId AS id FROM Track AS t", "SELECT track.TrackId AS track_id FROM Track AS track", "ok"),
+        ("SELECT TrackId AS id FROM Track ORDER BY id", "SELECT TrackId AS tid FROM Track ORDER BY tid", "ok"),
+        ("SELECT TrackId AS id FROM Track ORDER BY id", "SELECT TrackId AS id FROM Track ORDER BY id DESC", "clarify"),
+        ("SELECT TrackId AS id FROM Track", "SELECT TrackId AS id FROM Track WHERE TrackId > 5", "clarify"),
+        ("SELECT a.Name AS track, b.Name AS genre FROM Track AS a JOIN Genre AS b ON a.GenreId = b.GenreId",
+         "SELECT b.Name AS t, a.Name AS g FROM Track AS b JOIN Genre AS a ON b.GenreId = a.GenreId", "ok"),
+    ],
+)
+def test_same_query_up_to_its_names_agrees_even_when_capped_rows_differ(one: str, other: str, status: str) -> None:
+    """Only names may differ: another order or filter is another query, compared by its rows."""
+    import itertools
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    runs = itertools.count()
+
+    def capped_unordered(query):  # a different sample of a large result on each run
+        start = next(runs)
+        return [(n,) for n in range(start, start + 10)]
+
+    result = plan_sql_question(
+        "List the track ids", CATALOG, MockLLMClient([json.dumps({"sql": one})]), value_probe=capped_unordered,
+        check_client=MockLLMClient([json.dumps({"sql": other})]),
+    )
+    assert result.status == status
+
+
 def test_gate_compares_each_readings_own_columns() -> None:
     import json
 

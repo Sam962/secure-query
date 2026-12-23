@@ -688,6 +688,35 @@ answer lost with p < 0.05.
   real errors 5 (from 7 with 11.4, p = 0.69), acceptable 89; Genie with the joins 90, 2, 21
   and 123 (real errors p = 0.00086; acceptable answers favour Genie, p = 0.0000012).
 
+## Phase 13 — Disagreements that are not about the question (agent, under Sam's goal)
+
+Disagreement between the two readings is the largest cause of refusals: 62 of 78 on Spider
+dev and 13 of 17 on KaggleDBQA dev with 12.5. An offline re-run of Spider dev's 62 pairs
+(no model calls) found 7 where the readings do not disagree about the question:
+- 2 write the same query with other output names. Their 1,504 rows exceed the gate's
+  1,000-row probe and come back in a different order on each run, so the two samples differ.
+  The gate already treats identical SQL as one answer for this reason.
+- 5 return the same rows, and one shows more columns: the type code the question names, the
+  student's name, every column of the cartoon. P19 (6.2) accepts this only when the second
+  reading adds trailing columns.
+
+Rules as in Phase 12: a wrong answer added with p < 0.05 or a right answer lost with
+p < 0.05 on a dev suite blocks a task.
+
+- [x] **13.1 The same query up to its names.** Two compiled queries that differ only in
+  output and table aliases are the same answer, as identical SQL is now. Replay both dev
+  suites. Files: `planner/sql_plan.py`, tests, STATUS. Done 2026-12-23 (STATUS): Spider dev
+  right 648 → 650 (2 / 0), wrong 77 unchanged; KaggleDBQA dev unchanged (41 / 7 / 17).
+  11.4's third reading now runs only when both readings routed to the certified answer.
+- [ ] **13.2 One answer shows more columns.** Two answers agree when the narrower one's
+  columns are found in the wider one and the wider one, cut to them, has the same rows; the
+  wider answer is served, so nothing either reading shows is dropped. Not when either
+  answer may be cut by the probe's row cap. Replay both dev suites. Files:
+  `planner/sql_plan.py`, tests, STATUS.
+- [ ] **13.3 The stand-in, replayed.** 12.7's recorded replies with 13.1 and 13.2; any new
+  answer rated by Claude, then gpt-5.1, merged. Files: baselines, adjudication, STATUS,
+  HANDOVER.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an

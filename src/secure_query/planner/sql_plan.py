@@ -130,6 +130,43 @@ def _model_width(sql: str, dialect: str) -> int | None:
     return len(tree.expressions)
 
 
+def _unnamed(sql: str, dialect: str) -> str | None:
+    """The compiled query with its table and output aliases replaced by their positions."""
+    try:
+        tree = sqlglot.parse_one(sql, read=dialect)
+    except sqlglot.errors.ParseError:
+        return None
+    tables: dict[str, str] = {}
+    for i, table in enumerate(tree.find_all(exp.Table)):
+        if table.alias:
+            tables[table.alias] = f"_t{i}"
+            table.set("alias", exp.TableAlias(this=exp.to_identifier(f"_t{i}")))
+    for column in tree.find_all(exp.Column):
+        if column.table in tables:
+            column.set("table", exp.to_identifier(tables[column.table]))
+    if isinstance(tree, exp.Select):
+        names: dict[str, str] = {}
+        for i, projection in enumerate(tree.expressions):
+            if isinstance(projection, exp.Alias):
+                names[projection.alias] = f"_c{i}"
+                projection.set("alias", exp.to_identifier(f"_c{i}"))
+        order = tree.args.get("order")
+        for column in order.find_all(exp.Column) if order else ():  # ORDER BY names an output column
+            if not column.table and column.name in names and column.find_ancestor(exp.Select) is tree:
+                column.set("this", exp.to_identifier(names[column.name]))
+    return tree.sql(dialect=dialect)
+
+
+def _same_query(one: Any, other: Any, dialect: str) -> bool:
+    """Two compiled queries that differ at most in their names give the same answer."""
+    if one is None or other is None:
+        return False
+    if one.sql == other.sql:
+        return True
+    unnamed = _unnamed(one.sql, dialect)
+    return unnamed is not None and unnamed == _unnamed(other.sql, dialect)
+
+
 class _OncePerQuery:
     """A probe that runs each distinct query once and gives every caller that result.
 
@@ -376,10 +413,11 @@ def _plan_one_reading(
                     )
             if second_reading is not None and own_fp is not None:
                 second = second_reading()
-                # The same query is the same answer: a capped, unordered result may come back
-                # as a different sample of rows, which is not a disagreement.
-                same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
-                if same_query and certified_id and confirm_client is not None:
+                # The same query, whatever it names its tables and columns, is the same answer:
+                # a capped, unordered result may come back as a different sample of rows, which
+                # is not a disagreement (Spider dev: 1,504 dates, two names for one sum).
+                same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
+                if certified_id and second.certified_id == str(certified_id) and confirm_client is not None:
                     # Both chose this certified answer, so nothing checked that it answers this
                     # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
                     # year's. A reading that cannot route, shown the approved query, must agree.
@@ -396,7 +434,7 @@ def _plan_one_reading(
                         answer_probe=answer_probe,
                         example=next(c for c in catalog.certified if c.id == certified_id),
                     )
-                    same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
+                    same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
                     width = _model_width(sql, catalog.sql_dialect)  # a measure the kernel adds is not the answer
                     if not same_query and width and second.compiled is not None:
                         # Its last reply is the query it ran, so it parses.

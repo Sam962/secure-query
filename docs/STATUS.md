@@ -72,6 +72,32 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 13.1: the same query up to its names is the same answer.**
+  - **The gap.** The gate treats identical SQL as one answer, because a result longer than
+    its 1,000-row probe comes back as a different sample on each run. Two readings that write
+    the same query with other aliases got no such pass. On Spider dev, "the total number of
+    tours for each ranking date" (1,504 dates) was refused in one of three repeats, with the
+    sum named `_col_1` by one reading and `total_tours` by the other.
+  - **The change.** Two compiled queries are compared with their table aliases, output
+    aliases and the ORDER BY's references to them replaced by positions. Anything else that
+    differs is another query, compared by its rows as before.
+  - **Found and fixed with it.** 11.4's third reading ran whenever the two queries matched;
+    it is meant for a certified answer both readings chose. A free reading that writes the
+    approved query under another name is the independent check 11.4 asks for. The first
+    replay showed it: 8 new model calls on Spider dev, and a test failed. It now runs when
+    both readings routed to the same certified answer.
+  - **Replayed** (recorded replies, P8 on, 0 new model calls):
+    - Spider dev certify-half: right 648 → 650 (2 gained / 0 lost), wrong 77 → 77, refused
+      78 → 76;
+    - KaggleDBQA dev on the warehouse: 41 / 7 / 17 unchanged.
+  - **Live through `ask()`** on DuckDB with both models: the two tours questions are
+    answered. Both times the live readings wrote identical SQL. In 13.2's live check,
+    "the death and injury situations caused by the ship with tonnage 't'" passed by this
+    rule.
+  - **Tests.** Five cases in `tests/test_sql_validate.py`: other names, an ORDER BY on the
+    renamed column and a join with swapped aliases agree; another order or filter does not.
+    The three that agree fail on the old code.
+
 - **2026-12-23 — PLAN 12.7: Phase 12's confirming run on the stand-in.**
   - **What ran.** The 146 questions x3 on the warehouse, with every change that shipped: P8
     on (12.1), the joins (12.2), the pattern and number check (12.3), and the certified SQL
