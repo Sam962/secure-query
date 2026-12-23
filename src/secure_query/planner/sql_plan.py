@@ -511,6 +511,8 @@ def _plan_one_reading(
                         clarify_code="unstable_answer",
                         blocked=validated.compiled,
                         second_blocked=second.compiled,
+                        source_sql=sql,
+                        second_source_sql=second.source_sql,
                     )
             return PlannerResult(
                 status="ok",

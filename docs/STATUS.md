@@ -72,6 +72,49 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 14.2: when two readings disagree, show both (P23; off by default).**
+  - **What changed.** With `SECURE_QUERY_OFFER_READINGS=1`, an `unstable_answer` refusal carries
+    the readings that disagreed (`readings` in the response). Each has:
+    - its SQL and the model that wrote it;
+    - its first 5 rows, from the run the gate compared;
+    - a review signed with the refusal's trace id.
+  - **Running a pick.** The person runs one through `/ask/execute`. Its trace line and
+    Evidence Bundle name the refusal it was chosen from (`chosen_from`) and the model.
+    - A pick cannot be sent as an ordinary review, nor credited to another refusal.
+    - Off (the default), nothing changes: `readings` is empty.
+  - The UI shows the readings under the refusal, each with "Run this reading".
+  - `/ask/review` shows the readings' rows too, because the UI only reviews. The gate's own
+    runs read them as the caller, so nothing new is read.
+  - Evidence Bundles sign `chosen_from` only when it is set, so bundles signed earlier still
+    verify.
+  - **Measured on the recorded runs**, per question: is the right answer among the readings
+    shown?
+
+    | Run | Disagreements | Right one shown | First's | Second's | Neither | One reading shown |
+    |---|---|---|---|---|---|---|
+    | Spider dev (13.2) | 55 | 46 | 33 | 13 | 9 | 7 |
+    | KaggleDBQA dev (13.2) | 13 | 11 | 5 | 6 | 2 | 0 |
+    | Stand-in (13.3) | 28 | 23 | 10 | 13 | 5 | 3 |
+
+    - No disagreement had both readings right, so each answer depends on the person's pick.
+    - If every pick were right, the stand-in would reach 92 right (Genie 90). That is a
+      ceiling, not a measurement.
+  - **Live check** through `ask()` and `execute_reviewed()`: Spider dev on DuckDB,
+    `gpt-6-luna` with `gpt-6.1-terra`.
+    - 4 of 7 questions disagreed and offered readings. One offered a single reading, because
+      the second reading wrote no query.
+    - Running the reading the harness grades right gave its rows, and the evidence and the
+      trace named the refusal and the model.
+  - **Found on the way:** 5 of Spider dev's 55 disagreements differ only in duplicate rows,
+    because one reading has `DISTINCT`. The reading with the duplicates is graded right in 4.
+    KaggleDBQA dev has 0 of 13 and the stand-in 1 of 28. Parking lot P24.
+  - **Tests:**
+    - `tests/test_service.py`: off, then on, then a pick; the pick sent as an ordinary review,
+      and credited to another refusal.
+    - `tests/test_api.py`: `/ask/review`, then `/ask/execute`.
+    - `tests/test_evidence.py`: `chosen_from` signed, and an earlier bundle.
+    - All three fail on the old code; 693 passed.
+
 - **2026-12-23 — PLAN 13.3: the stand-in replayed with 13.1 and 13.2.**
   - **What ran.** 12.7's recorded replies (146 questions x3 on the warehouse, P8 on),
     replayed with both changes: 0 new model calls.

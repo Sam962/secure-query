@@ -735,12 +735,14 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
   Compared paired with the shipped arms (13.2's replays) and, if a difference is within
   model noise, with a fresh run of the default. Nothing changes in the code. Files:
   baselines, STATUS.
-- [ ] **14.2 P23 built, off by default.** When the two readings disagree and the setting
+- [x] **14.2 P23 built, off by default.** When the two readings disagree and the setting
   is on, the refusal carries both readings: each one's SQL, first rows and signed review.
   The person runs the one they pick through `/ask/execute`, which re-validates and audits
   it as any reviewed query. Off, nothing changes. Measured on dev from the recorded runs:
   how often the right answer is among the readings shown. Files: `api/service.py`, the
-  planner result, the UI, tests, SECURITY, STATUS.
+  planner result, the UI, tests, SECURITY, STATUS. Done 2026-12-23 (STATUS):
+  `SECURE_QUERY_OFFER_READINGS`. The right answer is among the readings shown in 46 of 55
+  disagreements on Spider dev, 11 of 13 on KaggleDBQA dev and 23 of 28 on the stand-in.
 - [ ] **14.3 Vanna on the stand-in (P22).** The open-source Vanna, given each schema's
   tables, column documentation and certified question/SQL pairs, with `gpt-6-luna` as its
   model, runs the 146 questions x3 on the warehouse through our harness, in its own
@@ -911,3 +913,14 @@ Rules as in Phase 12. Dev runs use P8 as shipped: the second reader is the other
     one. Nothing is answered without a person seeing that the data allows two readings.
   - **Sam's call:** the product behaviour (a choice is not a refusal), how the choice is
     audited, and how a pick counts in the wrong-rate.
+- **P24. Two answers with the same distinct rows** (proposed 2026-12-23, found in 14.2's live
+  check).
+  - **Evidence.** In some disagreements one reading has `DISTINCT` and the other does not, so
+    the answers differ only in duplicate rows. On the recorded runs: Spider dev 5 of 55
+    disagreements, KaggleDBQA dev 0 of 13, the stand-in 1 of 28. Serving the reading with
+    the duplicates would be graded right in 5 and wrong in 1. Serving the one without them
+    would be graded right in 1 and wrong in 5.
+  - **The idea.** Treat the two as one answer, and serve one of them.
+  - **Sam's call:** which one is served. The benchmarks grade the duplicates right ("List all
+    singer names in concerts in 2014" lists a singer twice), but a person usually wants each
+    name once. The adjudicated wrong-rate may differ from the graded one.

@@ -44,6 +44,8 @@ class TraceRecord:
     result_fingerprint: str | None
     duration_ms: float
     refused: bool = False
+    chosen_from: str | None = None
+    """The refusal whose disagreeing readings offered this query: the person chose it."""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -94,6 +96,7 @@ def make_trace(
     duration_ms: float = 0.0,
     refused: bool = False,
     trace_id: str | None = None,
+    chosen_from: str | None = None,
 ) -> TraceRecord:
     q_hash, q_len = question_digest(question)
     return TraceRecord(
@@ -113,6 +116,7 @@ def make_trace(
         result_fingerprint=result_fingerprint,
         duration_ms=round(duration_ms, 3),
         refused=refused,
+        chosen_from=chosen_from,
     )
 
 

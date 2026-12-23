@@ -46,6 +46,7 @@ from secure_query.planner.clarify import (
     question_too_long,
 )
 from secure_query.planner.confidence import confidence_threshold, link_tables, low_confidence_message
+from secure_query.planner.result import PlannerResult
 from secure_query.planner.retrieve import prompt_catalog_and_hint, retrieve_k_from_env, retrieve_tables
 from secure_query.planner.sql_plan import plan_sql_question
 from secure_query.planner.suggest import SuggestedQuestion, suggest_questions
@@ -77,6 +78,9 @@ class AskOutcome:
     pre-row-filter plan, the model's source SQL, or the metric id."""
     trace_id: str | None = None
     evidence: dict[str, Any] | None = None
+    readings: list[dict[str, Any]] = field(default_factory=list)
+    """On an `unstable_answer` refusal with SECURE_QUERY_OFFER_READINGS on: the readings that
+    disagreed, each with its query, first rows and a signed review that /ask/execute runs."""
 
 
 class ReviewMismatch(Exception):
@@ -128,6 +132,47 @@ def verify_review(review: dict[str, Any], principal: Principal, signature: str) 
 # Value lookups that ground the SQL planner's string literals: small and fast.
 _PROBE_OPTIONS = ExecuteOptions(max_rows=50, timeout_seconds=5.0)
 _SQL_EXPLANATION = "Model-written SQL, validated and rewritten against the approved catalog"
+_CHOSEN_EXPLANATION = (
+    "The reading you chose after two readings of the question disagreed: model-written SQL, "
+    "validated and rewritten against the approved catalog"
+)
+_READING_ROWS = 5
+
+
+def readings_offered() -> bool:
+    """SECURE_QUERY_OFFER_READINGS: when two readings disagree, show both for the person to choose."""
+    return (os.environ.get("SECURE_QUERY_OFFER_READINGS") or "").strip().lower() in ("1", "true", "yes")
+
+
+def _readings(
+    planned: PlannerResult,
+    runs: dict[str, ExecutionResult],
+    principal: Principal,
+    refusal_id: str,
+    models: tuple[str | None, str | None],
+) -> list[dict[str, Any]]:
+    """The readings that disagreed, for the person to choose between: each one's query, the first
+    rows of the run the gate compared, and a review signed with the refusal's trace id, so the
+    answer a person runs is recorded as their choice."""
+    offered: list[dict[str, Any]] = []
+    pairs = ((planned.blocked, planned.source_sql), (planned.second_blocked, planned.second_source_sql))
+    for (compiled, sql), model_id in zip(pairs, models):
+        if compiled is None or sql is None:  # a reading that wrote no query has nothing to run
+            continue
+        run = runs.get(compiled.sql_hash)
+        review = {"plan_hash": compiled.plan_hash, "plan": None, "sql": sql, "metric_id": None,
+                  "chosen_from": refusal_id, "model_id": model_id}
+        review["signature"] = sign_review(review, principal)
+        offered.append({
+            "sql": compiled.sql,
+            "model_id": model_id,
+            "columns": list(run.columns) if run else [],
+            "rows": [[format_result_value(c) for c in row] for row in run.rows[:_READING_ROWS]] if run else [],
+            "row_count": len(run.rows) if run else None,
+            "truncated": run.truncated if run else False,
+            "review": review,
+        })
+    return offered
 
 
 def _client_model_id(client: LLMClient | None) -> str | None:
@@ -312,7 +357,7 @@ def ask(
 
     if planned.status != "ok" or planned.compiled is None:
         code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")
-        return _clarify(
+        outcome = _clarify(
             question,
             planned.clarify_message or "Could not plan this question",
             principal=principal,
@@ -324,6 +369,11 @@ def ask(
             model_id=model_id,
             timer=timer,
         )
+        if code == "unstable_answer" and readings_offered() and outcome.trace_id:
+            outcome.readings = _readings(
+                planned, gate_runs, principal, outcome.trace_id, (model_id, _client_model_id(checker))
+            )
+        return outcome
 
     compiled = planned.compiled  # validate_sql already applied the principal's row filters
     if planned.certified_id:
@@ -368,6 +418,8 @@ def execute_reviewed(
     metric_id: str | None = None,
     signature: str = "",
     options: ExecuteOptions | None = None,
+    chosen_from: str | None = None,
+    model_id: str | None = None,
 ) -> AskOutcome:
     """Run the query a user reviewed via /ask/review: no LLM call.
 
@@ -375,8 +427,12 @@ def execute_reviewed(
     re-compiled, and must hash to `plan_hash`. Raises
     ReviewMismatch otherwise, so a re-plan can never run in place of the review.
     Raises ReviewForbidden unless `signature` is the one this server issued.
+    `chosen_from` and `model_id` come with a reading offered when two readings disagreed:
+    signed with it, so the answer is recorded as the person's choice of that model's query.
     """
     review = {"plan_hash": plan_hash, "plan": plan, "sql": sql, "metric_id": metric_id}
+    if chosen_from is not None or model_id is not None:
+        review.update(chosen_from=chosen_from, model_id=model_id)
     verify_review(review, principal, signature)
     review["signature"] = signature
     timer = TraceTimer()
@@ -402,14 +458,16 @@ def execute_reviewed(
         scoped=scoped,
         plan=None,
         compiled=compiled,
-        explanation=_SQL_EXPLANATION,
+        explanation=_CHOSEN_EXPLANATION if chosen_from else _SQL_EXPLANATION,
         answer_plan=None,
         retrieved=[],
         confirm=False,
         options=options,
         review=review,
         policy_checks=SQL_PATH_CHECKS,
+        model_id=model_id,
         timer=timer,
+        chosen_from=chosen_from,
     )
 
 
@@ -432,10 +490,12 @@ def _finish(
     timer: TraceTimer | None = None,
     gate_fingerprints: tuple[str, ...] = (),
     executed: ExecutionResult | None = None,
+    chosen_from: str | None = None,
 ) -> AskOutcome:
     """Return the confirm view, or execute and format the answer.
 
     `executed` is the run of `compiled` the gate already checked; the answer is that run.
+    `chosen_from` is the refusal whose readings offered the query the person chose.
     """
     cat_hash = catalog_hash(scoped)
     audit_base = {
@@ -516,6 +576,7 @@ def _finish(
         sql_hash=compiled.sql_hash,
         result_fingerprint=fingerprint,
         duration_ms=timer.ms() if timer is not None else 0.0,
+        chosen_from=chosen_from,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -531,6 +592,7 @@ def _finish(
         result_fingerprint=fingerprint,
         policy_checks=policy_checks,
         gate_fingerprints=gate_fingerprints,
+        chosen_from=chosen_from,
     )
     return AskOutcome(
         status="ok",

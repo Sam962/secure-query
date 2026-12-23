@@ -219,6 +219,9 @@ Layering: `api → engine/planner → kernel`. The kernel never imports the plan
 The default is OpenAI `gpt-6-luna` with reasoning off (`DEFAULT_MODEL` in `planner/llm.py`).
 Since 12.1 the gate's second reading on OpenAI's own API comes from `gpt-6.1-terra`
 (`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it.
+When the two readings disagree, `SECURE_QUERY_OFFER_READINGS=1` (off by default, PLAN 14.2)
+shows both for the person to choose. The answer they run names the refusal it was chosen
+from in its trace and Evidence Bundle.
 `gpt-4.1-mini`, the model behind the older numbers, is removed by OpenAI on 2027-01-14.
 Any model on an OpenAI-compatible endpoint runs; the client drops a parameter the model
 rejects. Measure a model before trusting it: [EVAL.md](EVAL.md), "Qualifying a new model".
