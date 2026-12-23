@@ -33,7 +33,11 @@ adjudicated wrong-rate (PLAN.md, Goal).
   gets it as example SQL. It won on dev (Spider dev right 659 → 673, p = 0.044) and lost on
   the stand-in: real errors 17 → 23, as many as Genie's. Questions that name another value
   took a certified question's answer ("Which country is Chinon-A3 in?" got Kaiga-4's). It is
-  not shipped. No PLAN task is open that an agent can do alone.
+  not shipped. It showed that the gate never checked a certified route both readings take,
+  so 11.4 checks one: a reading that cannot route, shown the approved query, must reach the
+  same answer. That is shipped. On KaggleDBQA dev, wrong answers went 14 → 9 with no right
+  answer lost; on the stand-in, real errors 17 → 16, and 8 → 7 with P8 on. No PLAN task is
+  open that an agent can do alone.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
@@ -56,7 +60,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
     Phase 11 (11.2, the shipped default): 66 right, refused 38, real errors 17 (p = 0.33),
     acceptable 91; with P8 on, 63 right, refused 52, real errors 8 (p = 0.0041), acceptable
     86. With the certified SQL shown (11.3, not shipped): 74 right, refused 26, real errors
-    23 (p = 1 against Genie), acceptable 97; with P8 on, 64, 53, 8 (p = 0.0059) and 85.
+    23 (p = 1 against Genie), acceptable 97; with P8 on, 64, 53, 8 (p = 0.0059) and 85. With
+    11.4, the shipped default: 66 right, refused 39, real errors 16 (p = 0.23), acceptable
+    91; with P8 on, 63 right, refused 53, real errors 7 (p = 0.0015), acceptable 86.
   - Spider head-to-head (7 Spider test databases, 532 questions, after P12–P16,
     2026-11-16): evidence-checked Claude rating 16 vs Genie 28 real errors, unchanged by
     the re-grade; the intervals overlap.

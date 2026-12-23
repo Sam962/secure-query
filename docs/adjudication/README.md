@@ -478,6 +478,36 @@ Paired (only one arm / only the other, exact McNemar p):
 
 ---
 
+# Stand-in, a certified route checked like any answer (2026-12-22, PLAN 11.4)
+
+Runs: `../baselines/standin-gpt6luna-p114-{off,on}-2026-12-22.json`, the stand-in's 146
+questions x3. When both readings choose the same certified answer, a third reading that
+cannot route must reach the same answer. The runs replay 11.2's recorded replies; only the
+new readings (30 calls with P8 off, 18 with P8 on) went to the live model. Measured first on
+dev (`../baselines/spider-dev-certifyhalf-gpt6luna-p114-2026-12-22.json`,
+`../baselines/kaggledbqa-dev-warehouse-loo-gpt6luna-p114-2026-12-22.json`); this is its one
+confirming run.
+
+- **Labels:** no new answer, so no packet. `standin-gpt6luna-p114-2026-12-22-labels-by-arm.json`
+  gives every case's verdict or label in both arms. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| Default with 11.2 | 66 | 38 | 17 (11.6%) | 7.4–17.9% | 91 |
+| Default with 11.4 | 66 | 39 | 16 (11.0%) | 6.9–17.1% | 91 |
+| P8 on with 11.2 | 63 | 52 | 8 (5.5%) | 2.8–10.4% | 86 |
+| P8 on with 11.4 | 63 | 53 | 7 (4.8%) | 2.3–9.6% | 86 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+- The one change, in both arms: WhatCDHipHop 019, "Which kind of release type is the most
+  popular?", had taken the answer certified for "What type of musical album is the most
+  popular?" (a real error). It is now refused.
+- Against Genie's real errors: default 9 only ours, 16 only Genie's, 7 both (p = 0.23); P8
+  on 4, 20 and 3 (p = 0.0015). Genie gives more acceptable answers against both arms
+  (p < 0.00001).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind

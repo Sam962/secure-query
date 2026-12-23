@@ -17,7 +17,7 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
-from secure_query.kernel.catalog import Catalog
+from secure_query.kernel.catalog import Catalog, CertifiedQuery
 from secure_query.kernel.logical_plan import Filter
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
 from secure_query.kernel.trace import answer_fingerprint
@@ -79,11 +79,22 @@ def sql_system_prompt(dialect: str) -> str:
     )
 
 
-def build_sql_prompt(question: str, catalog: Catalog, relevant_tables: Sequence[str] = ()) -> str:
+def build_sql_prompt(
+    question: str, catalog: Catalog, relevant_tables: Sequence[str] = (), example: CertifiedQuery | None = None
+) -> str:
+    shown = (
+        f"An analyst's approved query for a similar question ({example.question}):\n"
+        f"{' '.join(example.sql.split())}\n"
+        "Write the query that answers the question below. Use the approved one unchanged only if it "
+        "answers this question exactly.\n\n"
+        if example is not None
+        else ""
+    )
     return (
         "Approved catalog (tables/columns/joins only — no row data):\n"
         f"{catalog.planner_summary()}\n\n"
         f"{relevant_tables_line(relevant_tables)}"
+        f"{shown}"
         f"Question:\n{question}\n\n"
         'Return only the JSON object: {"sql": ...} or {"cannot_answer": true, ...}'
         + (' or {"certified": "<id>"}.' if catalog.certified else ".")
@@ -146,12 +157,15 @@ class _OncePerQuery:
         return run.result()
 
 
-def _probe_fingerprint(probe: ValueProbe, compiled: Any, width: int | None = None) -> str | None:
+def _probe_fingerprint(
+    probe: ValueProbe, compiled: Any, width: int | None = None, distinct: bool = False
+) -> str | None:
     """Fingerprint of one probe run; None when there is nothing to run or it fails.
 
     The gate compares what each reading answered: its own first `width` columns (a ranking
     measure the kernel appended is evidence, not the answer), with a number stored as text
     equal to the number. Two readings that name the same winner by different measures agree.
+    `distinct` compares the rows as a set.
     """
     if compiled is None:
         return None
@@ -160,7 +174,8 @@ def _probe_fingerprint(probe: ValueProbe, compiled: Any, width: int | None = Non
     except Exception:  # noqa: BLE001 — a query that cannot run is not a confirmed answer
         return None
     cell = lambda v: float(v) if isinstance(v, str) and _NUMBER.match(v) else v  # noqa: E731
-    return answer_fingerprint([tuple(cell(v) for v in row[:width]) for row in rows])
+    cut = [tuple(cell(v) for v in row[:width]) for row in rows]
+    return answer_fingerprint(list({repr(row): row for row in cut}.values()) if distinct else cut)
 
 
 def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]) -> str:
@@ -227,7 +242,7 @@ def plan_sql_question(
     pool = ThreadPoolExecutor(max_workers=1)
     second = pool.submit(reading, check_client)
     try:
-        return reading(client, second_reading=second.result)
+        return reading(client, second_reading=second.result, confirm_client=check_client)
     finally:
         # The first reading may end without asking for the second (a refusal, an error):
         # cancel it if it has not started, otherwise let it finish unobserved.
@@ -247,11 +262,18 @@ def _plan_one_reading(
     value_probe: ValueProbe | None,
     answer_probe: ValueProbe | None,
     second_reading: Callable[[], PlannerResult] | None = None,
+    confirm_client: LLMClient | None = None,
+    example: CertifiedQuery | None = None,
 ) -> PlannerResult:
-    """One reading of the question. `second_reading` returns the independent one to compare with."""
+    """One reading of the question. `second_reading` returns the independent one to compare with.
+
+    When both readings choose the same certified answer, the choice itself is unchecked, so
+    `confirm_client` writes a third reading that cannot route, shown the approved query as
+    `example`; it must reach the same answer.
+    """
     messages = [
         {"role": "system", "content": sql_system_prompt(catalog.sql_dialect)},
-        {"role": "user", "content": build_sql_prompt(question, prompt_catalog or catalog, relevant_tables)},
+        {"role": "user", "content": build_sql_prompt(question, prompt_catalog or catalog, relevant_tables, example)},
     ]
     errors: list[str] = []
     raw_responses: list[str] = []
@@ -347,6 +369,35 @@ def _plan_one_reading(
                 # The same query is the same answer: a capped, unordered result may come back
                 # as a different sample of rows, which is not a disagreement.
                 same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
+                if same_query and certified_id and confirm_client is not None:
+                    # Both chose this certified answer, so nothing checked that it answers this
+                    # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
+                    # year's. A reading that cannot route, shown the approved query, must agree.
+                    uncertified = {"certified": []}
+                    second = _plan_one_reading(
+                        question,
+                        catalog.model_copy(update=uncertified),
+                        confirm_client,
+                        max_repairs=max_repairs,
+                        row_filters=row_filters,
+                        prompt_catalog=(prompt_catalog or catalog).model_copy(update=uncertified),
+                        relevant_tables=relevant_tables,
+                        value_probe=value_probe,
+                        answer_probe=answer_probe,
+                        example=next(c for c in catalog.certified if c.id == certified_id),
+                    )
+                    same_query = second.compiled is not None and second.compiled.sql == validated.compiled.sql
+                    width = _model_width(sql, catalog.sql_dialect)  # a measure the kernel adds is not the answer
+                    if not same_query and width and second.compiled is not None:
+                        # Its last reply is the query it ran, so it parses.
+                        shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), catalog.sql_dialect)
+                        if shown and shown < width:
+                            # It shows fewer columns than the approved query (the first names,
+                            # not the first names and ages): the route holds when the approved
+                            # answer, cut to those leading columns, has the same distinct rows.
+                            same_query = _probe_fingerprint(answer_probe, validated.compiled, shown, True) == (
+                                _probe_fingerprint(answer_probe, second.compiled, shown, True)
+                            )
                 second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
                 if not same_query and second_fp != own_fp and width is not None:
                     # The second reading may show more columns (the measure this one left to the

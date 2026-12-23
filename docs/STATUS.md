@@ -72,6 +72,56 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 11.4: a certified route is checked like any answer.** The gate took
+  two readings that chose the same certified answer as the same query, so nothing checked
+  that the certified question is this one. 11.3 found the hole: both readings agreed on
+  Kaiga-4's answer for Chinon-A3. With today's prompt, 5 of the 14 wrong answers on
+  KaggleDBQA dev on the warehouse (other questions certified) are such routes.
+  - **The check.** In that case, one more reading is made with the second reader's client.
+    Its prompt has no certified answers, so it cannot route. It is shown the approved query
+    as an example ("Use the approved one unchanged only if it answers this question
+    exactly") and must reach the same answer; otherwise the question is refused
+    (`unstable_answer`). If it shows fewer columns than the approved query, the approved
+    answer, cut to those leading columns, must have the same distinct rows.
+  - **Cost.** One extra model call, on such questions only; every other question is
+    untouched.
+  - **Tests.** A confirmed route; a confirming reading with another answer is refused; no
+    third reading when the other reading wrote its own query; a narrower confirming reading,
+    agreeing and not; rows with values that cannot be hashed compared as a set. On the old
+    code, all but the agreeing narrower one fail: nothing checked a route, so it passed
+    there. Without the leading-columns rule, the agreeing narrower one fails.
+  - **Dev, replaying the recorded runs** (only the new call goes to the model):
+    - KaggleDBQA dev on the warehouse: 44 / 14 / 7 → 44 / 9 / 12 (right / wrong /
+      refused). The 5 routes to another question's answer are refused (5 / 0, p = 0.0625);
+      no right answer is lost.
+    - Spider dev `--certify-half on`, first version: 659 / 103 / 41 → 653 / 102 / 48 (right
+      6 / 0, p = 0.031). In two of the six, the confirming reading showed fewer columns (the
+      first names, not the first names and ages). With the leading-columns rule: 655 / 102 /
+      46 (right 4 / 0, p = 0.125).
+    - Three of those four are car_1 questions whose certified query compares numbers stored
+      as text; the references share the flaw. On the data:
+      - the highest mpg comes back as the string 'null', not 43.1;
+      - the lowest horsepower as amc at '100', not volkswagen at 46;
+      - the largest for 3 cylinders as 97, not 110.
+      The fourth confirming reading joined another table and chose other columns. One wrong
+      route is now refused (wta_1).
+    - Pooled: wrong answers 6 / 0 (p = 0.031), right answers 4 / 0 (p = 0.125).
+  - **Live through `ask()` on the warehouse** (the catalog without the question's own
+    answer):
+    - "Which state has the most wildfires?", asked twice. On the first try both readings
+      routed to a year question's answer; the confirming reading wrote `GROUP BY STATE`, so
+      the question is refused instead of answered with a year. On the second try only one
+      reading routed, and the gate refused the disagreement as before.
+    - "Which year had the largest number of fires?": both readings routed to "Which year has
+      the most wildfires?", and the confirming reading agreed. It is served as "Certified
+      answer k01" (2006).
+  - **The stand-in, once** (11.2's replies replayed; 30 and 18 new calls):
+    - Default: real errors 17 → 16, refused 38 → 39, right 66, acceptable 91.
+    - P8 on: 8 → 7, 52 → 53, 63, 86.
+    The one change in both arms: "Which kind of release type is the most popular?" had taken
+    the answer certified for "What type of musical album is the most popular?"; it is now
+    refused. Against Genie's 23 real errors: default p = 0.23, P8 on p = 0.0015.
+
 - **2026-12-22 — PLAN 11.3: the certified SQL shown to the planner; measured, not shipped.**
   Genie's space gets the stand-in's certified pairs as example SQL. The planner saw only
   their questions. The variant shows each certified answer's SQL on one line under its

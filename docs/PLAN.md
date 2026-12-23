@@ -607,6 +607,24 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
     Chinon-A3 in?" gets Kaiga-4's, and both readings agree on that route.
   - The dev suites lack such questions: same wording as a certified question, another value.
     The patch is in `docs/baselines/`.
+- [x] **11.4 A certified route is checked like any answer.** When both readings choose the
+  same certified answer, the gate counts it as the same query, so the choice itself is never
+  checked. With today's prompt, 5 of the 14 wrong answers on KaggleDBQA dev on the warehouse
+  (other questions certified) are such routes: "Which state has the most wildfires?" took
+  the answer certified for the year. The fix: in that case one more reading, which cannot
+  route, is shown the approved query as an example and must reach the same answer, or the
+  question is refused. One extra model call on such questions only; every other question is
+  untouched. Measure by replaying the recorded runs (only the new call goes to the model):
+  KaggleDBQA dev on the warehouse and Spider dev `--certify-half on`, then the stand-in
+  once. Ship only if dev loses no right answer beyond noise. Files: `planner/sql_plan.py`,
+  tests, STATUS. Done 2026-12-22 (STATUS), shipped:
+  - KaggleDBQA dev on the warehouse: wrong 14 → 9 with no right answer lost.
+  - Spider dev: right 659 → 655 (p = 0.125) and wrong 103 → 102. Three of the four lost
+    answers are certified queries that compare numbers as text and are wrong on the data.
+    The first version also refused confirming readings that show fewer columns; it lost 6
+    (p = 0.031).
+  - The stand-in, once: real errors 17 → 16 by default and 8 → 7 with P8 on (against
+    Genie's 23, p = 0.0015), with no right answer lost.
 
 ## Parking lot (needs Sam's decision; do not start)
 
@@ -637,8 +655,9 @@ Still Sam's: P8, P21, P5, P6, a domain, a person's ratings, merging.
   stand-in, with the certified SQL shown, "Which country is Chinon-A3 in?" took the answer
   certified for Kaiga-4. Today's prompt routed 1 stand-in question wrongly. On KaggleDBQA dev
   with the other questions certified, it routed 5 wrongly. P8's second reader does not take
-  such routes. Untested: refusing a route when the question lacks a value its certified
-  question names.
+  such routes. 11.4 (2026-12-22) checks such a route: a reading that cannot route, shown the
+  approved query, must reach the same answer. Still open: whether showing the certified SQL
+  (11.3) pays with that check on.
 - **P5. Sensitivity levels and masking.** PII is high or not, per column. Roles, masking and
   checks on returned rows need the customer's data classification.
 - **P6. Conversation.** Follow-up questions and a feedback loop from users into the dev suite.
