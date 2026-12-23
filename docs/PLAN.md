@@ -1012,6 +1012,14 @@ checker reads every query before it runs, so some of them can be enforced.
   because a column compared with itself is no approved join. It is now approved. Every total over
   such pairs is still refused; counting distinct orders works. **Done 2026-12-23.** 84,000 random
   queries, no row counted twice; no verdict changed on 1,014 replayed questions, no model call.
+- [x] **19.2e Long lists the gate calls different.** Found the same way: `ask()` read 1,000 rows of
+  each reading, so one list of 1,500 products sorted two ways looked like two answers and was
+  refused. The gate now reads every row an answer may hold, and the person still sees the first
+  1,000 and is told that the list was cut. A list longer than the catalog's own row limit is
+  compared by what it holds: rows, and each column's values, different values, lowest and highest.
+  **Done 2026-12-23.** On the warehouse, 87,788 rows written two ways agree, and the same list
+  without one store does not. No verdict changed on 1,014 replayed questions, no model call. All 15
+  sabotages of 19.2c to 19.2e fail a named test.
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
@@ -1059,8 +1067,21 @@ checker reads every query before it runs, so some of them can be enforced.
       serves 62 with the rows they should return (one is cut at our 10,000-row cap, one breaks a
       tie the other way). Refused: a turnover join, because the catalog cannot say a sales row
       is unique by day, store and product.
+    - `data/business/path.py`: the same 63 queries in place of the models' replies, through `ask()`
+      on the warehouse: about a second each, the same rows.
     - Six questions of my own: Genie answers all six. Ours could not be tried, because the OpenAI
       account had run out of credits.
+    - The grader is written (`data/business/grade.py`) and right on 14 made-up cases. It fixes what
+      was left open above:
+      - Both products' answers are read to 5,000 rows, as in the earlier head-to-heads.
+      - Numbers match at 6 significant digits, or at 2 decimals when the reference is 1 or more.
+        The order of rows is not graded.
+      - A Genie reply with several results is right by the key if one of them is. The raters
+        see them all.
+      - The raters get one packet a question: every different answer of both products, mixed,
+        with its text, first rows and SQL without schema names. That is at most one call a
+        question. The products write their text differently, so my own rating is blind only in
+        name; gpt-5.1 is not told that there are two products.
     - **Left, in order:** the six questions on ours; record the two SHA-256 and commit; then open
       the questions and run.
 

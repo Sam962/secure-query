@@ -129,6 +129,33 @@ def test_ask_runs_the_consistency_gate_with_the_clients_own_second_reader(monkey
 
 
 @requires_chinook
+@pytest.mark.parametrize("max_limit", [1000, 10_000])
+def test_a_long_list_sorted_two_ways_is_one_answer(monkeypatch, max_limit: int) -> None:
+    """2,240 rows, of which the person sees the first 1,000 and is told so. The gate compares whole
+    lists: row by row when the catalog lets a query return them all, else by what each one holds."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    config = runtime_config()
+    catalog = config.catalog.model_copy(update={"max_limit": max_limit})
+
+    def reply(second_sql: str, first_sql: str = "SELECT InvoiceLineId, UnitPrice FROM InvoiceLine ORDER BY InvoiceLineId"):
+        client = MockLLMClient([json.dumps({"sql": first_sql})])
+        client.check_twin = lambda: MockLLMClient([json.dumps({"sql": second_sql})])
+        return ask("List every invoice line", principal=Principal(principal_id="alice", tenant_id="chinook"),
+                   config=config, catalog=catalog, client=client)
+
+    same = reply("SELECT UnitPrice, InvoiceLineId FROM InvoiceLine WHERE InvoiceLineId > 0 ORDER BY InvoiceLineId DESC")
+    assert same.status == "ok" and len(same.rows) == 1000 and "truncated" in same.answer
+    for other in ("InvoiceLineId, UnitPrice FROM InvoiceLine WHERE InvoiceLineId > 40",
+                  "InvoiceLineId, Quantity FROM InvoiceLine", "TrackId, UnitPrice FROM InvoiceLine"):
+        assert reply(f"SELECT {other} ORDER BY 1").clarify_code == "unstable_answer"
+    # The kernel puts its limit inside such a query too, so what the whole list holds stays unknown.
+    inside = "WITH l AS (SELECT UnitPrice FROM InvoiceLine WHERE InvoiceLineId > {}) SELECT UnitPrice FROM l"
+    assert reply(inside.format(900), inside.format(0)).clarify_code == "unstable_answer"
+
+
+@requires_chinook
 def test_a_wider_second_reading_is_served_and_named_in_the_evidence(monkeypatch) -> None:
     """The second reading shows the same customers and their ids: its query is the answer."""
     import json

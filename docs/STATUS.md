@@ -77,6 +77,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
   in the workspace and match the source on all 244 columns. Our catalog and the Genie space are
   written from one source, and the space is created. The questions are unopened and there is no
   result yet. What is left is listed under 19.3.
+- **2026-12-23 — PLAN 19.2e: a long list is no longer refused because its two readings sort it
+  differently.** The gate compared the first 1,000 rows of each. It now compares whole lists, and
+  one longer than the row limit by what it holds. On the warehouse, 87,788 rows written two ways
+  agree; the same list without one store does not. No verdict changed on 1,014 replayed questions,
+  no model call; 937 tests pass.
 - **2026-12-23 — PLAN 19.2d: a table may be joined to itself on one column.** Products bought
   together and two employees with one manager were refused; they are served now, and any total
   over such pairs is still refused. 84,000 random queries, no row counted twice; no verdict

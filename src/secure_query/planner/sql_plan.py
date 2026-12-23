@@ -28,7 +28,7 @@ from secure_query.kernel.errors import sql_error
 from secure_query.kernel.explain import explain_difference
 from secure_query.kernel.logical_plan import Filter
 from secure_query.kernel.rules import with_metrics
-from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
+from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql, whole_list
 from secure_query.kernel.trace import answer_fingerprint
 from secure_query.planner.clarify import named_metrics
 from secure_query.planner.llm import LLMClient
@@ -307,6 +307,31 @@ def _side_by_side(probe: ValueProbe, wide: Any, long: Any) -> bool:
         else:
             return True
     return False
+
+
+def _same_long_list(probe: ValueProbe, one: Any, other: Any, dialect: str) -> bool:
+    """True when both answers were cut at the row limit and the whole lists hold the same.
+
+    The first 10,000 rows of one list sorted two ways are different rows. The warehouse then says
+    what each whole list holds: as many rows, and in every column (or every one the shorter answer
+    shows) as many values, as many different ones, the same lowest and highest.
+    """
+    held = []
+    for query in (one, other):
+        whole = whole_list(query, dialect) if query is not None else None
+        if whole is None:
+            return False
+        try:
+            if len(probe(query)) < query.row_cap:
+                return False
+            count, *row = probe(whole)[0]
+        except Exception:  # noqa: BLE001 — a query that cannot run confirms nothing
+            return False
+        if count <= query.row_cap:  # a limit inside the query cut it
+            return False
+        row = [_cell(v) for v in row]
+        held.append(Counter((count, *row[i : i + 4]) for i in range(0, len(row), 4)))
+    return not held[0] - held[1] or not held[1] - held[0]
 
 
 def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
@@ -605,9 +630,14 @@ def _plan_one_reading(
                         # Too little to tell that way (one value), or another ranking measure:
                         # the answer shown is confirmed by its first columns.
                         second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
-                if not same_query and second_fp != own_fp and not any(
-                    fuller(answer_probe, validated.compiled, second.compiled)
-                    for fuller in (_shows_more, _repeats, _side_by_side)
+                if (
+                    not same_query
+                    and second_fp != own_fp
+                    and not any(
+                        fuller(answer_probe, validated.compiled, second.compiled)
+                        for fuller in (_shows_more, _repeats, _side_by_side)
+                    )
+                    and not _same_long_list(answer_probe, validated.compiled, second.compiled, catalog.sql_dialect)
                 ):
                     message, differ_on = _disagreement(sql, second.source_sql, catalog)
                     return PlannerResult(

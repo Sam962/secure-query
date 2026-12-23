@@ -342,12 +342,16 @@ def ask(
         model_id = _client_model_id(active_client)
     gate_runs: dict[str, ExecutionResult] = {}
     checker = _second_reader(active_client)
+    opts = options or ExecuteOptions(audit_path=config.audit_path)
 
     def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
-        # The gate compares the answers themselves, so it reads as many rows as an answer may
-        # hold, and the run it checked is the answer: _finish does not run the query again.
-        run = execute_compiled_query(reading, config, question=question, principal=principal, options=options)
-        gate_runs[reading.sql_hash] = run
+        # The gate compares the answers themselves, so it reads every row an answer may hold: the
+        # first 1,000 of a long list sorted two ways are two lists. The run it checked is the
+        # answer: _finish shows its first rows and does not run the query again.
+        every = replace(opts, max_rows=max(opts.max_rows, scoped.max_limit))
+        run = execute_compiled_query(reading, config, question=question, principal=principal, options=every)
+        cut = len(run.rows) > opts.max_rows
+        gate_runs[reading.sql_hash] = replace(run, rows=run.rows[: opts.max_rows], truncated=True) if cut else run
         return run.rows
 
     planned = plan_sql_question(

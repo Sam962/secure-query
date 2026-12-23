@@ -676,6 +676,26 @@ def _tie_check(compiled: CompiledQuery, dialect: str, shown: int) -> tuple[str, 
         return None
 
 
+def whole_list(compiled: CompiledQuery, dialect: str) -> CompiledQuery | None:
+    """What a list the kernel cut at its row limit holds in all, as one row: its number of rows,
+    then for each column how many values, how many different ones, the lowest and the highest.
+    None when the kernel set no limit."""
+    if compiled.row_cap is None:
+        return None
+    tree = sqlglot.parse_one(compiled.sql, read=dialect)
+    names = tree.named_selects
+    tree.set("limit", None)
+    tree.set("order", None)
+    held: list[exp.Expression] = [exp.Count(this=exp.Star())]
+    for name in names:
+        of = exp.column(name, quoted=True)
+        held += [exp.Count(this=of), exp.Count(this=exp.Distinct(expressions=[of.copy()])),
+                 exp.Min(this=of.copy()), exp.Max(this=of.copy())]
+    sql = exp.select(*held).from_(tree.subquery("whole")).sql(dialect=dialect)
+    digest = hashlib.sha256(sql.encode()).hexdigest()
+    return CompiledQuery(sql=sql, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[])
+
+
 def _enforce_limit(tree: exp.Query, catalog: Catalog) -> int | None:
     """Cap the outer LIMIT, and push it into the CTE/subquery a bare projection reads.
 
