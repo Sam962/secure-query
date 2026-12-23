@@ -42,3 +42,6 @@ class PlannerResult:
     """Execution fingerprints from the self-consistency gate."""
     certified_id: str | None = None
     """The analyst-approved answer the question was routed to, if any."""
+    from_second_reading: bool = False
+    """The query served is the second reading's: it shows what the first does and more, so
+    the trace names the second reader's model."""

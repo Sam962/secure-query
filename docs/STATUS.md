@@ -72,6 +72,43 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 13.2: one answer shows the other's rows with more columns.**
+  - **The gap.** P19 (6.2) lets two readings agree when the second adds trailing columns. On
+    Spider dev, five refusals returned the same rows with columns elsewhere: every column of
+    the cartoons beside their titles, the student's name beside the grade, a `note` beside the
+    deaths and injuries.
+  - **The change.** Two answers agree when each column of the narrower one holds the same
+    values as a column of the wider one, and the wider one cut to those columns has the same
+    rows, as many times each.
+    - The wider answer is served, so nothing either reading shows is dropped. When it is the
+      second reading's, the trace and the Evidence Bundle name the second reader's model.
+    - One value is too little to tell (a count of 2 and an id of 2), so the narrower answer
+      needs two.
+    - An answer cut at the probe's 1,000 rows is compared on the rows the probe read, as the
+      fingerprint compares it.
+  - **Replayed** with 13.1 (recorded replies, P8 on, 0 new model calls):
+    - Spider dev certify-half: right 650 → 655 (5 gained / 0 lost, p = 0.0625), wrong 77 → 77
+      (1 / 1), refused 76 → 71.
+    - Four of the five gains are the rule's. One is "the id and type code of the template used
+      for the most documents": the first reading left out the type code the question names,
+      and the second, served, has it. Serving the first reading would have made it wrong.
+    - The fifth, `dog_kennels`, is chance. Two breeds tie for fewest dogs, so the same SQL
+      gives two answers across runs, and this replay drew the reference's in all three
+      repeats.
+    - The new wrong answer: "How many friends does each student have?" Both readings count
+      students with no friends; the reference counts only students in the friends table.
+  - **KaggleDBQA dev** on the warehouse: 41 / 7 / 17, and no repeat changes. None of its
+    disagreements differ only in columns.
+  - **Live through `ask()`** on DuckDB with both models: "What is the grade of each high
+    schooler?" was served from `gpt-6.1-terra`'s reading with names and grades, and the
+    evidence names that model. Three other dev questions were answered.
+  - **Tests.** In `tests/test_sql_validate.py`: the wider reading served from either side;
+    another row is another answer; one value is too little. In `tests/test_service.py`: the
+    served query and the model the evidence names. Both fail on the old code.
+  - **Found along the way, not changed.** P19's trailing-columns rule compares by position,
+    so a count of 2 agrees with a reading whose first column is an id of 2. It predates this
+    change and was measured when it shipped.
+
 - **2026-12-23 — PLAN 13.1: the same query up to its names is the same answer.**
   - **The gap.** The gate treats identical SQL as one answer, because a result longer than
     its 1,000-row probe comes back as a different sample on each run. Two readings that write

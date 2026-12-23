@@ -6,11 +6,14 @@ every column against the catalog, enforces policy and emits the SQL that runs.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import threading
+from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -214,6 +217,40 @@ def _probe_fingerprint(
     cell = lambda v: float(v) if isinstance(v, str) and _NUMBER.match(v) else v  # noqa: E731
     cut = [tuple(cell(v) for v in row[:width]) for row in rows]
     return answer_fingerprint(list({repr(row): row for row in cut}.values()) if distinct else cut)
+
+
+def _cell(value: Any) -> str:
+    """A value as the gate compares it: a number, stored as text or not, rounded."""
+    if isinstance(value, str) and _NUMBER.match(value):
+        value = float(value)
+    return f"{float(value):.4f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+
+
+def _shows_more(probe: ValueProbe, wide: Any, narrow: Any) -> bool:
+    """True when `wide` answers what `narrow` does and shows more columns.
+
+    Each of the narrower answer's columns is one of the wider answer's, and the wider answer
+    cut to those columns has the same rows, as many times each: the same templates, one with
+    the type code the question names. One value is too little to tell (a count of 2 and an id
+    of 2), so the narrower answer needs two.
+    """
+    try:
+        more, fewer = probe(wide), probe(narrow)
+    except Exception:  # noqa: BLE001 — a query that cannot run confirms nothing
+        return False
+    if len(more) != len(fewer) or len(fewer) * len(fewer[0] if fewer else ()) < 2:
+        return False
+    more = [tuple(_cell(v) for v in row) for row in more]
+    fewer = [tuple(_cell(v) for v in row) for row in fewer]
+    if len(more[0]) <= len(fewer[0]):
+        return False
+    values = [sorted(column) for column in zip(*more)]
+    found = [[c for c, held in enumerate(values) if held == sorted(column)] for column in zip(*fewer)]
+    want = Counter(fewer)
+    for columns in itertools.islice(itertools.product(*found), 64):  # columns holding the same values
+        if len(set(columns)) == len(columns) and Counter(tuple(row[c] for c in columns) for row in more) == want:
+            return True
+    return False
 
 
 def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]) -> str:
@@ -452,6 +489,17 @@ def _plan_one_reading(
                     # kernel, a detail): the answer shown is confirmed by its first columns.
                     second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
                 if not same_query and second_fp != own_fp:
+                    if _shows_more(answer_probe, second.compiled, validated.compiled):
+                        # The second reading shows what this one does and more (the template's
+                        # type code the question names, beside its id): it is served, so
+                        # nothing either reading shows is dropped.
+                        return replace(
+                            second, question=question, attempts=attempt, errors=errors,
+                            raw_responses=raw_responses, from_second_reading=True,
+                        )
+                if not same_query and second_fp != own_fp and not _shows_more(
+                    answer_probe, validated.compiled, second.compiled
+                ):
                     return PlannerResult(
                         status="clarify",
                         question=question,

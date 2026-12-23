@@ -570,6 +570,43 @@ def test_gate_compares_readings_that_differ_only_in_showing_the_measure() -> Non
     assert ask(hidden, other).clarify_code == "unstable_answer"
 
 
+def test_gate_serves_the_reading_that_shows_more_columns() -> None:
+    """The same rows, one reading with more columns anywhere: they agree, and the wider is served."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    narrow = json.dumps({"sql": "SELECT Name FROM Genre WHERE GenreId < 3"})
+    wide = json.dumps({"sql": "SELECT GenreId, Name FROM Genre WHERE GenreId < 3"})
+    more_rows = json.dumps({"sql": "SELECT GenreId, Name FROM Genre WHERE GenreId < 4"})
+
+    def probe(query):
+        if "< 4" in query.sql:
+            return [(1, "Rock"), (2, "Jazz"), (3, "Metal")]
+        return [(1, "Rock"), (2, "Jazz")] if query.sql.count("GenreId") == 2 else [("Rock",), ("Jazz",)]
+
+    def ask(first: str, second: str, values=probe):
+        return plan_sql_question(
+            "Which genres have an id below 3?", CATALOG, MockLLMClient([first]), value_probe=values,
+            check_client=MockLLMClient([second]),
+        )
+
+    served = ask(narrow, wide)
+    assert served.status == "ok" and served.from_second_reading
+    assert served.compiled.sql.count("GenreId") == 2 and "GenreId" in served.source_sql  # the wider one
+    kept = ask(wide, narrow)
+    assert kept.status == "ok" and not kept.from_second_reading and kept.compiled.sql.count("GenreId") == 2
+    assert ask(narrow, more_rows).clarify_code == "unstable_answer"  # another row is another answer
+
+    def one_value(query):  # a count of 2, and the id 2 beside a name
+        return [(2,)] if "COUNT" in query.sql.upper() else [("Jazz", 2)]
+
+    count = json.dumps({"sql": "SELECT COUNT(*) FROM Genre WHERE GenreId < 3"})
+    named = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId = 2"})
+    assert ask(count, named, one_value).clarify_code == "unstable_answer"
+
+
 def test_sql_path_applies_row_filters() -> None:
     import json
 

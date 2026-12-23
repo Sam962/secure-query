@@ -284,6 +284,7 @@ def ask(
         active_client = get_client()
         model_id = _client_model_id(active_client)
     gate_runs: dict[str, ExecutionResult] = {}
+    checker = _second_reader(active_client)
 
     def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
         # The gate compares the answers themselves, so it reads as many rows as an answer may
@@ -304,8 +305,10 @@ def ask(
             probe, config, principal=principal, options=_PROBE_OPTIONS
         ).rows,
         answer_probe=answer_probe,
-        check_client=_second_reader(active_client),
+        check_client=checker,
     )
+    if planned.from_second_reading:  # the query served is the second reader's
+        model_id = _client_model_id(checker) or model_id
 
     if planned.status != "ok" or planned.compiled is None:
         code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")

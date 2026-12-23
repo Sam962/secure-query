@@ -129,6 +129,24 @@ def test_ask_runs_the_consistency_gate_with_the_clients_own_second_reader(monkey
 
 
 @requires_chinook
+def test_a_wider_second_reading_is_served_and_named_in_the_evidence(monkeypatch) -> None:
+    """The second reading shows the same customers and their ids: its query is the answer."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    config = runtime_config()
+    first = MockLLMClient([json.dumps({"sql": "SELECT FirstName FROM Customer WHERE Country = 'Brazil'"})])
+    first._model = "first-model"
+    twin = MockLLMClient([json.dumps({"sql": "SELECT CustomerId, FirstName FROM Customer WHERE Country = 'Brazil'"})])
+    twin._model = "second-model"
+    first.check_twin = lambda: twin
+    out = ask("Who are the customers in Brazil?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+              config=config, catalog=config.catalog, client=first)
+    assert out.status == "ok" and "CustomerId" in out.sql and len(out.rows[0]) == 2
+    assert out.evidence["model_id"] == "second-model"
+
+
+@requires_chinook
 def test_the_answer_is_the_run_the_gate_checked(monkeypatch, tmp_path) -> None:
     """Readings that agree run their query once: that run is the answer and its audit row."""
     import json

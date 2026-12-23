@@ -708,11 +708,13 @@ p < 0.05 on a dev suite blocks a task.
   suites. Files: `planner/sql_plan.py`, tests, STATUS. Done 2026-12-23 (STATUS): Spider dev
   right 648 → 650 (2 / 0), wrong 77 unchanged; KaggleDBQA dev unchanged (41 / 7 / 17).
   11.4's third reading now runs only when both readings routed to the certified answer.
-- [ ] **13.2 One answer shows more columns.** Two answers agree when the narrower one's
+- [x] **13.2 One answer shows more columns.** Two answers agree when the narrower one's
   columns are found in the wider one and the wider one, cut to them, has the same rows; the
-  wider answer is served, so nothing either reading shows is dropped. Not when either
-  answer may be cut by the probe's row cap. Replay both dev suites. Files:
-  `planner/sql_plan.py`, tests, STATUS.
+  wider answer is served, so nothing either reading shows is dropped. One value is too
+  little to tell, so the narrower answer needs two. Replay both dev suites. Files:
+  `planner/sql_plan.py`, `planner/result.py`, `api/service.py`, tests, STATUS. Done
+  2026-12-23 (STATUS): Spider dev right 650 → 655 (5 / 0, p = 0.0625; one of the five is a
+  tie that changes between runs), wrong 77 → 77 (1 / 1); KaggleDBQA dev unchanged.
 - [ ] **13.3 The stand-in, replayed.** 12.7's recorded replies with 13.1 and 13.2; any new
   answer rated by Claude, then gpt-5.1, merged. Files: baselines, adjudication, STATUS,
   HANDOVER.
