@@ -100,9 +100,9 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
   - **Not measured.** Spider dev skips the 75 questions whose gold answer is empty, so a
     right empty answer that the check refuses cannot show there. A count of zero over such
     a filter would show; none changed.
-  - **Test.** Four new tests (eleven cases): the filters reported, the ones that empty
+  - **Test.** Four new tests (seven cases): the filters reported, the ones that empty
     nothing (OR, NOT, an IN-subquery under OR, NOT EXISTS, CASE, UNION), the repair then
-    refusal, and the corrected number. Seven cases fail on the old code.
+    refusal, and the corrected number. All seven fail on the old code.
   - **Live through `ask()`** on the warehouse (StudentMathScore, P8 on):
     - The Fairfax question was refused after the repair round: "No row has
       FINREV_FED_17.school_district ILIKE '%Faifaix County%', so I won't answer with a
