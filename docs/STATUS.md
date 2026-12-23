@@ -120,6 +120,14 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
     detected": 19 products, right. "How many Wisconsin school districts receive federal
     funding?": 424, the rows the recorded runs return. Exact match grades that wrong against
     a reference that counts district names containing 'Wisconsin'.
+  - What still refuses on the warehouse dev run with the fix is the planner's own refusals
+    (82 readings, 16 questions: a rate with no denominator, an undefined "most effective" or
+    "most popular", a word that is a stored value) and the gate (9 readings, 6 questions).
+    No validator or warehouse failures are left. Each gate refusal checked is a real
+    disagreement: a count against a sum of downloads; a regeneration that hard-coded a state
+    code and added a filter; a measure shown by one reading only, which the gate refuses on
+    purpose because the answer shown must be confirmed in full. The rest are a reading with
+    no query.
   - Files: `docs/baselines/kaggledbqa-dev-warehouse-gpt6luna-p11-{before,after}-2026-12-22.json`,
     `docs/baselines/standin-gpt6luna-p11-{off,on}-2026-12-22.json`, and
     `docs/adjudication/standin-gpt6luna-p11-2026-12-22-labels-by-arm.json`. The replies are
