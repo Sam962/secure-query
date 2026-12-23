@@ -1546,5 +1546,55 @@
   "first_arm": "off",
   "db": "Pesticide",
   "run": "9.3 replay"
+ },
+ "s014": {
+  "set": "Stand-in, P21 run, 2026-12-22",
+  "file": "standin-gpt6luna-p21-2026-12-22-packets.json",
+  "id": "s014",
+  "case_id": "kaggledbqa_test_TheHistoryofBaseball_010",
+  "fingerprint": "ddf7c76bcf8d1bc8",
+  "first_arm": "p21",
+  "db": "TheHistoryofBaseball",
+  "run": "10.4 P21 arm"
+ },
+ "s015": {
+  "set": "Stand-in, P21 run, 2026-12-22",
+  "file": "standin-gpt6luna-p21-2026-12-22-packets.json",
+  "id": "s015",
+  "case_id": "kaggledbqa_test_TheHistoryofBaseball_020",
+  "fingerprint": "c544ce56ce2e2bc4",
+  "first_arm": "p21",
+  "db": "TheHistoryofBaseball",
+  "run": "10.4 P21 arm"
+ },
+ "s016": {
+  "set": "Stand-in, P21 run, 2026-12-22",
+  "file": "standin-gpt6luna-p21-2026-12-22-packets.json",
+  "id": "s016",
+  "case_id": "kaggledbqa_test_USWildFires_024",
+  "fingerprint": "4cd5b8cb1987d1f9",
+  "first_arm": "p21",
+  "db": "USWildFires",
+  "run": "10.4 P21 arm"
+ },
+ "s017": {
+  "set": "Stand-in, P21 run, 2026-12-22",
+  "file": "standin-gpt6luna-p21-2026-12-22-packets.json",
+  "id": "s017",
+  "case_id": "kaggledbqa_test_WhatCDHipHop_006",
+  "fingerprint": "a20e7d6f2d800b66",
+  "first_arm": "p21",
+  "db": "WhatCDHipHop",
+  "run": "10.4 P21 arm"
+ },
+ "s018": {
+  "set": "Stand-in, P21 run, 2026-12-22",
+  "file": "standin-gpt6luna-p21-2026-12-22-packets.json",
+  "id": "s018",
+  "case_id": "kaggledbqa_test_WorldSoccerDataBase_003",
+  "fingerprint": "6e7c8c64d00045cb",
+  "first_arm": "p21",
+  "db": "WorldSoccerDataBase",
+  "run": "10.4 P21 arm"
  }
 }

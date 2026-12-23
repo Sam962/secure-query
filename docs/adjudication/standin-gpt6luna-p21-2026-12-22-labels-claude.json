@@ -1,0 +1,22 @@
+{
+ "s014:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "'The highest player's salary' can mean the single highest salary of a player who won the award (MAX, as answered) or the winners' average (the reference). Under MAX at least six awards tie at 33,000,000, one player's salary, and the answer is one of them; the question asks for one award."
+ },
+ "s015:answered_wrong": {
+  "label": "real_error",
+  "reason": "The rate counts ballot rows, not players: a player on the ballot fifteen times counts fifteen times. Counted per player among Player candidates, April has the highest share elected (0.296) and December is fourth, so the answer rests on a skewed denominator."
+ },
+ "s016:answered_wrong": {
+  "label": "ambiguous",
+  "reason": "A latitudinal band is a range of latitudes; the reference returns one coordinate value, which is not a band. The answer groups into 10-degree bands (30 to 40 N has the most fires). The width is not given, so the reading is allowed and the answer is right under it."
+ },
+ "s017:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for the most popular release tagged houston; the answer drops that filter and returns the most popular release overall."
+ },
+ "s018:answered_wrong": {
+  "label": "real_error",
+  "reason": "The question asks for a year; the answer is a season (2016/2017) from the football_data table. By calendar year that table's busiest year is 2017 and the reference's betfront table gives 2011. A season could be read as a football year, but unsure, real_error."
+ }
+}

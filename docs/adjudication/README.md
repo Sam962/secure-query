@@ -337,10 +337,50 @@ Against Genie's real errors: A 10 only ours, 18 only Genie's, 5 both (p = 0.19);
 
 ---
 
+# Stand-in, P21 arm (2026-12-22, PLAN 10.4)
+
+Run: `../baselines/standin-gpt6luna-p21-2026-12-22.json`, the stand-in's 146 questions x3 with
+P21's prompt variant (answer the closest question the catalog answers and state it in a
+`reading` field; refuse only when nothing listed relates to the question). Not shipped: P21
+is Sam's decision. The code reads only the SQL, so the stated reading is not shown, and the
+answers are rated as every earlier answer was, from the question, SQL and rows. Fresh model
+replies (a prompt change alters every request); second reader gpt-6-luna (P8 off). 10.1's
+code replays 9.3's recorded replies with no verdict or SQL changed, so the default and P8
+rows are 9.3's.
+
+- **Labels:** 36 of the 41 wrong answers return rows an earlier label covers. Five are new
+  (`standin-gpt6luna-p21-2026-12-22-packets.json`, key `*-packets.key.json`, ids continuing
+  as s014–s018), rated by Claude (`claude-opus-5-5`) after checking the data
+  (`*-labels-claude.json`): s014 MAX salary per award where the reference averages, at least
+  six awards tied at the top (defensible reading); s015 an election rate per ballot, not per
+  player (real error, as the same reading was in 8.2); s016 10-degree latitude bands where
+  the reference returns one coordinate (defensible reading); s017 "the most popular release
+  on houston" without the houston tag (real error); s018 a season for "which year"
+  (real error). **The second rater, gpt-5.1, has not run**: the OpenAI account had no
+  credits left. The merge can only add real errors, so the count below is at most 2 higher
+  (s014, s016). `*-labels-by-arm.json` gives every case's verdict or label and its source.
+  **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| Default, P8 off (9.3) | 66 | 41 | 15 (10.3%) | 6.3–16.3% | 90 |
+| P8 on (9.3) | 62 | 55 | 7 (4.8%) | 2.3–9.6% | 84 |
+| P21, P8 off | 76 | 29 | 16 (11.0%), at most 18 | 6.9–17.1% | 101, at least 99 |
+| Genie (2026-11-22) | 86 | 2 | 23 (15.8%) | 10.7–22.5% | 121 |
+
+Paired with the default: P21 gains 13 right answers and loses 3 (p = 0.021), refuses 5 the
+default answers and answers 17 it refuses (p = 0.017), and has 3 real errors the default
+does not against 2 (p = 1; at most 5 against 2, p = 0.45). Acceptable answers 16 / 5
+(p = 0.027). Against Genie's real errors: 8 only ours, 15 only Genie's, 8 both (p = 0.21);
+Genie still gives more acceptable answers (28 only Genie, 8 only ours, p = 0.0012). The P21
+arm with P8 on could not run (the same credits).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
-[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 290 blind
-packets in five sets, one per round. A person picks a set, sees the question, the reference
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind
+packets in six sets, one per round. A person picks a set, sees the question, the reference
 and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
 and the note on an answer the row limit cut), and rates real error, defensible reading or
 benchmark fault, with an optional note. Ratings save as they go, in the page's `ratings`
@@ -353,6 +393,7 @@ collection, keyed by page id.
 | Head-to-head ties, re-graded 2026-12-22 (7.2) | g001–g019 | 19 |
 | Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
 | Stand-in, P8 run, 2026-12-22 (8.2 and 9.3: newly rated answers) | s001–s013 | 13 |
+| Stand-in, P21 run, 2026-12-22 (10.4: newly rated answers) | s014–s018 | 5 |
 
 `review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
 and SQL hash); keep it and the source keys from the person rating. To use the ratings, an

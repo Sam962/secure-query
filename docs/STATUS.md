@@ -72,6 +72,34 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-22 — PLAN 10.4: confirming run on the stand-in, with P21 as a third arm.**
+  - 10.1's code replays 9.3's recorded replies for both arms (P8 off and on) without a miss,
+    and changes no verdict, SQL text or outcome in any of the 146 questions: 10.1's fixes do
+    not touch an answer there. 10.2 shipped nothing. So the default and P8 numbers stay 9.3's.
+  - P21's prompt variant (`docs/baselines/standin-gpt6luna-p21-2026-12-22.prompt.patch`, not
+    shipped), fresh replies, P8 off: 76 right, 29 refused, 41 graded wrong. 36 of the wrong
+    answers return rows an earlier label covers; 5 are new (s014–s018), rated by Claude after
+    checking the data: 3 real errors (an election rate per ballot, not per player; "the most
+    popular release on houston" without the houston tag; a season for "which year") and 2
+    defensible readings (MAX salary per award, six awards tied; 10-degree latitude bands).
+  - Real errors 16 (11.0%, 95% CI 6.9–17.1%; at most 18 when the second rater runs),
+    acceptable answers 101 (at least 99), against the default's 15 and 90 and Genie's 23 and
+    121. Paired with the default: right 3 / 13 (p = 0.021), refused 17 / 5 (p = 0.017),
+    acceptable 5 / 16 (p = 0.027), real errors 2 / 3 (p = 1; at most 2 / 5, p = 0.45).
+    Against Genie: real errors 8 only ours, 15 only Genie's, 8 both (p = 0.21); acceptable
+    answers still Genie's (28 only Genie, 8 only ours, p = 0.0012).
+  - On the stand-in P21 adds 10 right answers for 1 to 3 more real errors, a better trade
+    than KaggleDBQA dev showed (10.3: about as many new wrong answers as right). Each is one
+    fresh sample.
+  - Not run: the second rater (gpt-5.1) for s014–s018, and the P21 arm with P8 on. The
+    OpenAI account ran out of credits during that arm: every gpt-6.1-terra call answered
+    HTTP 429 "You have no credits remaining", so its 146 results were discarded. Every
+    other run of Phase 10 had no failed model call.
+  - Files: `docs/baselines/standin-gpt6luna-p21-2026-12-22.json` (+ `.prompt.patch`),
+    `docs/adjudication/standin-gpt6luna-p21-2026-12-22-{packets,packets.key,labels-claude,
+    labels-by-arm}.json`, the five packets on the rating page (a sixth set, s014–s018) and in
+    `review-desk-key.json`.
+
 - **2026-12-22 — PLAN 10.3: P21 measured on the dev suites, not shipped.** The variant
   changes only the planner prompt: when the catalog lacks something the question needs (a
   rate with no denominator, a quality no column records), answer the closest question it
@@ -106,7 +134,7 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 - **2026-12-22 — PLAN 10.2: a word the planner says the data lacks, stored as a value:
   measured, rejected.** Two designs; neither meets the bar (refusals fall, wrong answers do
-  not rise), so the code is unchanged. Both patches are kept outside the repository.
+  not rise), so the code is unchanged.
   - The planned design: when the planner declines, one bounded lookup per table for words of
     the question stored as a whole value of a text column, then one more try with the column
     named. Replayed on KaggleDBQA dev (recorded replies, so only the change differs) it made

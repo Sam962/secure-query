@@ -1,0 +1,29 @@
+diff --git a/src/secure_query/planner/sql_plan.py b/src/secure_query/planner/sql_plan.py
+index e51bbf4..6a9bcb2 100644
+--- a/src/secure_query/planner/sql_plan.py
++++ b/src/secure_query/planner/sql_plan.py
+@@ -38,7 +38,9 @@ from secure_query.planner.sql_values import (
+ SQL_SYSTEM_PROMPT = """You translate a question into ONE read-only {dialect} SQL query over an approved catalog.
+ Output a single JSON object and nothing else:
+   {"sql": "<one SELECT statement>"}
+-or, when the catalog cannot answer the question exactly:
++or, when the catalog answers only a close question:
++  {"sql": "<one SELECT statement>", "reading": "<the question it answers, in one short sentence>"}
++or, when the catalog cannot answer the question at all:
+   {"cannot_answer": true, "reason": "<one short sentence>"}
+ 
+ Rules:
+@@ -52,9 +54,10 @@ Rules:
+   distinct or different values.
+ - For "which X has the most/least ...", return that one X (ORDER BY ... LIMIT 1).
+ - For "each"/"every"/"all" groups, return every group (no small LIMIT).
+-- Refuse only when the catalog truly lacks what the question needs: no listed table or
+-  column holds it, or no chain of listed relationships connects the tables. Then return
+-  cannot_answer instead of a nearby query.
++- When the catalog lacks something the question needs (a rate with no denominator, a
++  quality no column records), answer the closest question it does answer, the one an
++  analyst would, and state that question in "reading". Refuse only when no listed table or
++  column relates to what is asked, or no chain of listed relationships connects the tables.
+ - Do not refuse over wording or types. A column whose name is a synonym or abbreviation
+   of the question's word is that column. A number or date stored as text can be CAST.
+   Any column not marked [pii=high] may be read.
