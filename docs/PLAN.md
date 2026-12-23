@@ -879,6 +879,22 @@ right one" (P23), but a third reader was never tried.
     Then one run on the stand-in, reported whatever it shows.
   - **The default is Sam's call**, as it was for P8: it changes when the product answers.
   - **Budget:** about 700 calls to `gpt-6.2-sol`, the stand-in included.
+  - **Result 2026-12-23: it fails this rule.** Right answers rise (Spider dev 662 → 680,
+    KaggleDBQA dev 43 → 49), but only 25 of the 52 newly served answers match the key, and
+    wrong answers on Spider dev go from 77 to 102. The other 27 were then rated as the
+    head-to-heads are (Claude, then gpt-5.1 blind; a real error if either says so): 7 real
+    errors and 20 acceptable answers. So the key, not the answer, is at fault in most, and the
+    rule graded by the key. It stays failed: the bar is not moved after the fact.
+- [ ] **18.2 Does it answer what it should refuse?** Today one model saying "cannot answer" is
+  enough to refuse; with two of three it can be outvoted. No suite here has enough questions
+  without an answer, so one is made from Spider dev, one try each, seed 0:
+  - 150 questions with a column their reference query needs taken out of the catalog (a column
+    that is not a key and whose name is in no other table);
+  - 100 questions asked of another database.
+  - **Arms:** the shipped default; 18.1; and 18.1 extended to questions where the first reading
+    has no query, when the second and the third agree.
+  - **The rule, set before any run.** An arm passes if it answers at most 5 more of the 250 than
+    the default does (6 more is p < 0.05).
 
 ## Parking lot (needs Sam's decision; do not start)
 
