@@ -1596,5 +1596,126 @@
   "first_arm": "p21",
   "db": "WorldSoccerDataBase",
   "run": "10.4 P21 arm"
+ },
+ "s019": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s019",
+  "case_id": "kaggledbqa_test_StudentMathScore_013",
+  "fingerprint": "810a42ea59f32be2",
+  "first_arm": "offS",
+  "db": "StudentMathScore",
+  "run": "11.3 certified SQL shown"
+ },
+ "s020": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s020",
+  "case_id": "kaggledbqa_test_StudentMathScore_000",
+  "fingerprint": "97463d55e9fee551",
+  "first_arm": "offS",
+  "db": "StudentMathScore",
+  "run": "11.3 certified SQL shown"
+ },
+ "s021": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s021",
+  "case_id": "kaggledbqa_test_WhatCDHipHop_007",
+  "fingerprint": "6e6d832803121c46",
+  "first_arm": "offS",
+  "db": "WhatCDHipHop",
+  "run": "11.3 certified SQL shown"
+ },
+ "s022": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s022",
+  "case_id": "kaggledbqa_test_Pesticide_025",
+  "fingerprint": "d1c78c9aa5dcb099",
+  "first_arm": "offS",
+  "db": "Pesticide",
+  "run": "11.3 certified SQL shown"
+ },
+ "s023": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s023",
+  "case_id": "kaggledbqa_test_GeoNuclearData_021",
+  "fingerprint": "abd149214539d9f2",
+  "first_arm": "offS",
+  "db": "GeoNuclearData",
+  "run": "11.3 certified SQL shown"
+ },
+ "s024": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s024",
+  "case_id": "kaggledbqa_test_Pesticide_000",
+  "fingerprint": "c1c9b03ffd697cad",
+  "first_arm": "offS",
+  "db": "Pesticide",
+  "run": "11.3 certified SQL shown"
+ },
+ "s025": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s025",
+  "case_id": "kaggledbqa_test_WhatCDHipHop_019",
+  "fingerprint": "41d84fe9f3804c37",
+  "first_arm": "offS",
+  "db": "WhatCDHipHop",
+  "run": "11.3 certified SQL shown"
+ },
+ "s026": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s026",
+  "case_id": "kaggledbqa_test_TheHistoryofBaseball_005",
+  "fingerprint": "cca661b4eaeb2760",
+  "first_arm": "offS",
+  "db": "TheHistoryofBaseball",
+  "run": "11.3 certified SQL shown"
+ },
+ "s027": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s027",
+  "case_id": "kaggledbqa_test_WhatCDHipHop_022",
+  "fingerprint": "3ebb0fbb3e381790",
+  "first_arm": "offS",
+  "db": "WhatCDHipHop",
+  "run": "11.3 certified SQL shown"
+ },
+ "s028": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s028",
+  "case_id": "kaggledbqa_test_Pesticide_032",
+  "fingerprint": "7bdc6b92302b8260",
+  "first_arm": "offS",
+  "db": "Pesticide",
+  "run": "11.3 certified SQL shown"
+ },
+ "s029": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p113-2026-12-22-packets.json",
+  "id": "s029",
+  "case_id": "kaggledbqa_test_GeoNuclearData_009",
+  "fingerprint": "abd149214539d9f2",
+  "first_arm": "offS",
+  "db": "GeoNuclearData",
+  "run": "11.3 certified SQL shown"
+ },
+ "s030": {
+  "set": "Stand-in, 11.3 and 12.7 runs, 2026-12-23",
+  "file": "standin-gpt6luna-p127-2026-12-23-packets.json",
+  "id": "s030",
+  "system": "genie",
+  "case_id": "kaggledbqa_test_TheHistoryofBaseball_020",
+  "fingerprint": "1da6a9ddb6a50302",
+  "first_arm": "genie122",
+  "db": "TheHistoryofBaseball",
+  "run": "12.7 Genie with the joins"
  }
 }

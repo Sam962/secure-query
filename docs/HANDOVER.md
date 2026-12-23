@@ -53,9 +53,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
   them.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
-  few to use. The packets up to 10.4 (s018) are on one private rating page, the
-  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; how to read the ratings back: `docs/adjudication/README.md`).
-  11.3's and 12.7's (s019–s030) are not on it yet:
+  few to use. Every open packet is on one private rating page, the
+  [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set; how to read the ratings back: `docs/adjudication/README.md`):
   - **The stand-in after Phase 12 (12.7, 2026-12-23, the shipped default, P8 on):** 67
     right, 52 refused, real errors 5 (3.4%, 95% CI 1.5–7.8%), acceptable answers 89.
     Genie, re-run with the joins on the two schemas that got them, gives 90, 2, 21 and 123.
@@ -118,8 +117,7 @@ Open, all waiting for Sam:
 2. A human adjudication pass. The wrong answers behind today's numbers are on the rating
    page (8.3): both head-to-heads, the 19 of the 6.1 re-grade, every wrong answer of the
    7.3 Spider test run (including those that reuse labels from 2026-11-12 and 11-13) and the
-   18 of 8.2, 9.3 and 10.4. Not on it: the 12 of 11.3 and 12.7 (s019–s030, model-rated in
-   `docs/adjudication/`), and the 60 right answers (`*-right60-packets.json`,
+   18 of 8.2, 9.3 and 10.4, and the 12 of 11.3 and 12.7 (s019–s030). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
 3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P22 (another

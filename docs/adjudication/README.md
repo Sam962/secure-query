@@ -553,8 +553,8 @@ confirming run.
 
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
-[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 295 blind
-packets in six sets, one per round. A person picks a set, sees the question, the reference
+[Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 307 blind
+packets in seven sets, one per round. A person picks a set, sees the question, the reference
 and the system's SQL and rows (plus the reference's rows without its LIMIT where it has one,
 and the note on an answer the row limit cut), and rates real error, defensible reading or
 benchmark fault, with an optional note. Ratings save as they go, in the page's `ratings`
@@ -568,9 +568,7 @@ collection, keyed by page id.
 | Spider test, P8 run, 2026-12-22 (7.3: every wrong answer, reused labels too) | t001–t044 | 44 |
 | Stand-in, P8 run, 2026-12-22 (8.2 and 9.3: newly rated answers) | s001–s013 | 13 |
 | Stand-in, P21 run, 2026-12-22 (10.4: newly rated answers) | s014–s018 | 5 |
-
-Not on the page yet: s019–s029 (11.3) and s030 (12.7). They are rated by models in this
-folder and can be added as a seventh set.
+| Stand-in, 11.3 and 12.7 runs, 2026-12-23 (newly rated answers, added 2026-12-23) | s019–s030 | 12 |
 
 `review-desk-key.json` maps each page id to its source packet (or, for t, to its run, case
 and SQL hash); keep it and the source keys from the person rating. To use the ratings, an
