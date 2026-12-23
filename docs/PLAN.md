@@ -857,6 +857,29 @@ Rules as in Phase 12.
     noise. The stand-in gives 70 right, 47 refused, 7 real errors and 92 acceptable answers,
     against 70, 49, 5 and 92.
 
+## Phase 18 — The gap in right answers (agent, under Sam's goal)
+
+Genie leads on right answers, 90 to 70 on the stand-in, and that is mostly refusals: we refuse
+47 questions and it refuses 2. Most of ours are two readings that disagree, and usually one of
+the two is right: 23 of 28 on the stand-in (15.1), 39 of 48 on Spider dev and 8 of 11 on
+KaggleDBQA dev (17.3's runs). Phases 13 to 17 did not go after this. "No fixed rule picks the
+right one" (P23), but a third reader was never tried.
+
+- [ ] **18.1 Two of three.** When the first two readings disagree, a third model reads the
+  question, without seeing theirs. If its answer is the same as one of the two, by the gate's
+  own comparison, that answer is served. If not, the refusal stands. So the principle stays:
+  nothing is served unless two independent models reach the same answer.
+  - **The third reader** is `gpt-6.2-sol` at medium reasoning, a larger model than the first
+    two and neither of the models that rate our answers. It runs only on a disagreement.
+  - **The rule, set before any run.** Spider dev certify-half and KaggleDBQA dev, three tries
+    each, the first two readings replayed. It passes only if:
+    1. right answers go up with p < 0.05 on the two suites together;
+    2. wrong answers added stay within Phase 12's bar on each suite (p >= 0.05);
+    3. at least 80% of the newly served answers are right, on the two suites together.
+    Then one run on the stand-in, reported whatever it shows.
+  - **The default is Sam's call**, as it was for P8: it changes when the product answers.
+  - **Budget:** about 700 calls to `gpt-6.2-sol`, the stand-in included.
+
 ## Parking lot (needs Sam's decision; do not start)
 
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
