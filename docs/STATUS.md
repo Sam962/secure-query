@@ -73,6 +73,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- 2026-12-23: **Sign-in works the way Databricks Apps sends it (PLAN 19.1).** Apps forwards the
+  caller's token in `X-Forwarded-Access-Token`; we read only `X-Databricks-Access-Token`, so inside
+  an App every question was refused. All three endpoints now read both, and the platform's wins.
+  Without a token a question is still refused. No test covered this header before; one now does on
+  each endpoint. Checked through the API, not yet inside a real App.
 - **2026-12-23 — PLAN 18.3: when the data has no answer, Genie misleads on 7 of 92 questions and ours on none (p = 0.016).**
   - **Why.** Every head-to-head so far asked only questions the data can answer, so a refusal
     could only cost us. This is the other half.

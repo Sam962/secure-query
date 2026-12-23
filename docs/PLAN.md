@@ -950,12 +950,13 @@ rules. A real customer has rules: what counts as a sale, how a rate is computed,
 ends. Genie reads such rules as text and as SQL expressions; nothing makes it follow them. Our
 checker reads every query before it runs, so some of them can be enforced.
 
-- [ ] **19.1 Sign-in inside Databricks Apps.** Apps forwards the caller's token in
+- [x] **19.1 Sign-in inside Databricks Apps.** Apps forwards the caller's token in
   `X-Forwarded-Access-Token`; we read only `X-Databricks-Access-Token`, so inside an App every
   question is refused. Read both on `/ask`, `/ask/review` and `/ask/execute`. The one the
   platform sets wins. Without a token it still refuses, and never falls back to the app's own
   identity. Checked through the API; trying it in a real App needs one created in Sam's
   workspace, which he has not been asked for.
+  **Done 2026-12-23**, with a test on each endpoint that failed before the change.
 - [ ] **19.2 Rules the model can't break.** Three kinds, declared in the catalog JSON:
   1. **Levels.** A column that holds a level on a day (stock on hand, an account balance) is
      never added up across days.

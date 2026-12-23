@@ -175,8 +175,8 @@ def resolve_principal(
 ) -> Principal:
     """Resolve the caller. Never reads identity from a JSON body.
 
-    `warehouse_token` is the end-user Databricks credential forwarded by Apps /
-    OAuth (e.g. X-Databricks-Access-Token). It is never taken from JSON.
+    `warehouse_token` is the end-user Databricks credential, from a header: Databricks Apps
+    sends X-Forwarded-Access-Token, other gateways X-Databricks-Access-Token. Never from JSON.
     """
     mode = auth_mode()
     registry = settings if settings is not None else principal_registry()
