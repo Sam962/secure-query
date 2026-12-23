@@ -12,6 +12,10 @@
   question is stored only as a hash.
 - A signed Evidence Bundle on every response, shown in the UI as "Why this was allowed".
   The bundle lists the checks that ran (`SQL_PATH_CHECKS`; the SQL path is the only path).
+- Business rules the owner declares and the kernel enforces: one formula per metric, levels
+  never added up across days, and where the data ends (19.2, `kernel/rules.py`).
+- Joins: the checker works out which ones repeat rows from keys, groups and equalities, and
+  refuses a total over them (19.2b, `kernel/grain.py`).
 - Self-consistency gate: the question is planned twice; different answers refuse, and the
   refusal names what the two readings disagree on (17.2).
 - A filter on a value that is not stored refuses (`no_stored_value`) and shows close stored values.
@@ -26,7 +30,8 @@
   key; trace and audit files are hash-chained; per-person rate limit and `/metrics`.
 - Databricks: execution as the end user (`SECURE_QUERY_DATABRICKS_AUTH=user`); the UC
   catalog draft reads real foreign keys; sensitive-looking column names default to high PII.
-- Genie Conversation API client and head-to-head scorecard (code only; no live run yet).
+- Genie Conversation API client and head-to-head scorecard, run live on the stand-in and seven
+  Spider databases.
 
 ## Not production on company data
 

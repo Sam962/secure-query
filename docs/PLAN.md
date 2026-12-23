@@ -1082,8 +1082,15 @@ checker reads every query before it runs, so some of them can be enforced.
         with its text, first rows and SQL without schema names. That is at most one call a
         question. The products write their text differently, so my own rating is blind only in
         name; gpt-5.1 is not told that there are two products.
-    - **Left, in order:** the six questions on ours; record the two SHA-256 and commit; then open
-      the questions and run.
+    - The references are ClickHouse SQL. `data/business/refs.py` writes them in Databricks SQL and
+      finds the questions to leave out. A tie decides an answer when a LIMIT anywhere in the query
+      cuts through one, or when the answer changes with RANK in place of ROW_NUMBER. It is right on
+      19 ClickHouse queries of my own, five of which must be left out.
+    - The whole chain was rehearsed on my six questions, from asking to the score, with scripted
+      replies in place of our models and of the rater, and Genie's real ones. Every outcome was
+      the one scripted.
+    - **Left, in order:** OpenAI credit; the six questions on ours; record the two SHA-256 and
+      commit; then open the questions and run.
 
 ## Parking lot (needs Sam's decision; do not start)
 

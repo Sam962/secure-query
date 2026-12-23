@@ -14,8 +14,8 @@ adjudicated wrong-rate (PLAN.md, Goal).
 ## Where things stand (2026-12-23)
 
 - `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23).
-  Phases 15 to 19 are on `trusted-core`; no pull request is open for them (text for 15 to 18
-  ready in `data/pr/pr-phases-15-18.md`). Sam opens and merges.
+  Phases 15 to 19 are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-15-19.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
