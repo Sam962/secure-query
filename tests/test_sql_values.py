@@ -167,6 +167,21 @@ def test_unmatched_literals_names_values_no_row_has() -> None:
     assert unmatched_literals(sql, CATALOG, probe_returning("Rock", "Rock And Roll")) == [("Genre", "Name", "Polka")]
 
 
+def test_a_column_two_tables_spell_differently_is_checked_in_each() -> None:
+    """One table's column took the other's capitals: its values went unchecked, and Postgres has no such column."""
+    from secure_query.kernel.catalog import Catalog, ColumnSpec, TableSpec
+    from secure_query.kernel.sql_validate import validate_sql
+    from secure_query.planner.sql_values import unmatched_literals
+
+    spelled = {"Budget": "State", "Score": "state"}
+    tables = [TableSpec(name=t, columns=[ColumnSpec(name=c, dtype="str")]) for t, c in spelled.items()]
+    catalog = Catalog(tenant_id="t", tables=tables)
+    for table, column in spelled.items():
+        sql = f"SELECT COUNT(*) FROM {table} WHERE STATE = 'VA'"
+        assert f""""{column}" = 'VA'""" in validate_sql(sql, catalog).compiled.sql
+        assert unmatched_literals(sql, catalog, probe_returning("Virginia")) == [(table, column, "VA")]
+
+
 class RecordingClient:
     """Returns canned SQL responses and keeps every message the planner sent."""
 

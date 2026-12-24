@@ -11,7 +11,7 @@ the resolved tree must satisfy an **allowlist** policy:
   - every join is on an approved join key, or on one column compared with itself where one
     side has a single row for it (a total beside its rows)
   - the owner's rules hold: levels, the end of the data, metric formulas (`kernel/rules.py`)
-  - only known SQL functions; no session/meta helpers (CURRENT_USER, VERSION, …)
+  - it is made only of the constructs and functions listed below
   - no total counts a row twice, through any subquery or CTE (`kernel/grain.py`)
   - an outer LIMIT no larger than the catalog maximum (no LIMIT n PERCENT)
 
@@ -31,6 +31,7 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import OptimizeError, SqlglotError
+from sqlglot.helper import find_new_name
 from sqlglot.optimizer.qualify import qualify
 from sqlglot.optimizer.scope import traverse_scope
 
@@ -43,59 +44,59 @@ from secure_query.kernel.joins import approved_path
 from secure_query.kernel.logical_plan import Filter
 from secure_query.kernel.rules import clock_errors, fill_metrics, level_errors
 
-_STATEMENTS = tuple(
-    getattr(exp, name)
-    for name in (
-        "Insert", "Update", "Delete", "Merge", "Create", "Drop", "Alter", "Command",
-        "Copy", "Pragma", "Set", "Use", "Transaction", "Commit", "Rollback", "LoadData",
-        "Attach", "Detach", "Install", "Grant", "Revoke", "Cache", "Uncache", "Refresh",
-        "Analyze", "Export", "Describe", "Summarize",
-    )
-    if hasattr(exp, name)
+# What a query may be made of, by sqlglot's names. Whatever is on neither list is refused, so a
+# construct nobody thought of, or one a later sqlglot learns to read, stays closed until it is added.
+_SHAPES = frozenset(
+    (
+        "Select Union Intersect Except Subquery With CTE From Join Lateral Table TableAlias Where Group "
+        "Having Qualify Order Ordered Limit LimitOptions Fetch Offset Distinct Rollup Cube GroupingSets "
+        "Window WindowSpec Filter WithinGroup IgnoreNulls RespectNulls "
+        "Alias Column Identifier Star Dot Bracket Paren Tuple Literal Boolean Null Interval IntervalSpan "
+        "Var DataType DataTypeParam JSONPath JSONPathRoot JSONPathKey JSONPathSubscript "
+        "Not EQ NEQ GT GTE LT LTE NullSafeEQ NullSafeNEQ Is In Between Like ILike SimilarTo Glob Escape "
+        "Any All Add Sub Mul Div IntDiv Mod Neg DPipe BitwiseAnd BitwiseOr AtTimeZone FromTimeZone"
+    ).split()
 )
-# Nodes that read columns without becoming Column refs — allowlist rejects them.
-_FORBIDDEN_SHAPES = tuple(
-    getattr(exp, name)
-    for name in (
-        "Columns",  # DuckDB COLUMNS('Email') / COLUMNS(*)
-        "PositionalColumn",  # #12
-        "Struct",  # STRUCT(*) / struct(c.*) packs every column including PII
-        "TableSample",
-        "Version",  # VERSION AS OF — time-travel / alternate snapshot
-        "HistoricalData",  # DuckDB AT (VERSION => n): reads rows deleted since, e.g. for privacy
-        # Who and where the query runs (CURRENT_DATE and the clock are allowed: they read no
-        # data and "how old" / "this year" need them; the answer then depends on the day).
-        "CurrentUser",
-        "CurrentSchema",
-        "CurrentCatalog",
-        "CurrentDatabase",
-        "CurrentVersion",
-        "SessionParameter",
-        "Lock",  # FOR UPDATE / FOR SHARE — not a read-only snapshot
-        "Explode",  # one row becomes several: a table function in the SELECT or in LATERAL VIEW
-        "Inline",
-        "Stack",
-        "Unnest",
-        "TableColumn",  # Postgres whole-row `SELECT c FROM t c`
-    )
-    if hasattr(exp, name)
+# Functions that make one value from their arguments, one row or one group at a time. Left out: what
+# reads something else (SECRET, READ_CSV, CURRENT_USER) or every column (STRUCT, COLUMNS), sends values
+# to a model (AI_CLASSIFY), makes rows (EXPLODE), can fill the memory from one number (REPEAT, SPACE)
+# or answers differently each time (RANDOM, UUID). The clock is in: it reads no data, and "this year"
+# needs it.
+_FUNCTIONS = frozenset(
+    (
+        "And Or Xor Case If Coalesce Nullif Nvl2 Greatest Least EqualNull DecodeCase IsNan Exists "
+        "Cast TryCast ToChar ToNumber ToDouble ToBoolean Collate "
+        "Abs Ceil Floor Round Trunc Sign Sqrt Cbrt Pow Exp Ln Log Pi Radians Degrees Sin Cos Tan Asin "
+        "Acos Atan Atan2 SafeDivide SafeAdd SafeSubtract SafeMultiply WidthBucket "
+        "Lower Upper Initcap Trim Length Substring SubstringIndex Left Right Replace Translate Concat "
+        "ConcatWs StrPosition Contains StartsWith EndsWith Reverse Split SplitPart StringToArray Ascii "
+        "Chr RegexpLike RegexpILike RegexpFullMatch RegexpExtract RegexpExtractAll RegexpReplace "
+        "RegexpCount RegexpInstr RegexpSubstr RegexpSplit Levenshtein Soundex ParseUrl "
+        "CurrentDate CurrentTimestamp CurrentDatetime CurrentTime Localtimestamp Date Time Timestamp "
+        "Datetime DateAdd DateSub DateDiff DateTrunc DateBin TimestampAdd TimestampSub TimestampDiff "
+        "TimestampTrunc DatetimeAdd DatetimeSub DatetimeDiff DatetimeTrunc TimeAdd TimeSub TimeDiff "
+        "TimeTrunc AddMonths MonthsBetween LastDay NextDay Extract Year Quarter Month Week WeekOfYear Day "
+        "DayOfMonth DayOfWeek DayOfWeekIso DayOfYear Dayname Monthname Hour Minute Second YearOfWeek "
+        "YearOfWeekIso DateFromParts TimestampFromParts TimeFromParts MakeInterval DateFromUnixDate "
+        "UnixDate UnixToTime UnixToStr UnixSeconds UnixMillis UnixMicros TimeToUnix StrToDate StrToTime "
+        "StrToUnix TimeToStr TimeStrToTime TimeStrToDate DateStrToDate TsOrDsToDate TsOrDsToDateStr "
+        "TsOrDsToTimestamp TsOrDsToDatetime TsOrDsToTime TsOrDsAdd TsOrDsDiff ParseDatetime ParseTime "
+        "ConvertTimezone "
+        "Count CountIf Sum Avg Min Max AnyValue First Last ArgMax ArgMin Median Mode PercentileCont "
+        "PercentileDisc Quantile ApproxQuantile ApproxDistinct Stddev StddevPop StddevSamp Variance "
+        "VariancePop Corr CovarPop CovarSamp Skewness Kurtosis RegrSlope RegrIntercept RegrR2 LogicalAnd "
+        "LogicalOr GroupConcat ArrayAgg ArrayUniqueAgg Grouping GroupingId "
+        "RowNumber Rank DenseRank PercentRank CumeDist Ntile Lag Lead FirstValue LastValue NthValue "
+        "Array ArrayContains ArraySize ArrayToString ArraySort ArrayDistinct ArrayMin ArrayMax ArrayFirst "
+        "ArrayLast JSONExtract JSONExtractScalar JSONBExtract JSONBExtractScalar"
+    ).split()
 )
-# Functions sqlglot does not model as typed nodes, per dialect (only those that exist
-# there). Any other unknown function, or any dialect not listed, is rejected.
+# Functions sqlglot does not know as nodes of their own, per dialect (only those that exist there).
 _SAFE_ANONYMOUS = {
     "duckdb": frozenset({"strftime", "strptime", "date_part", "datediff", "date_diff"}),
     "postgres": frozenset({"date_part"}),
-    "databricks": frozenset(),
+    "databricks": frozenset({"make_date", "date_part", "weekday", "try_to_date", "try_to_timestamp"}),
 }
-
-
-# Functions that build values or rows from a number: one call can allocate gigabytes
-# (repeat('x', 2e9), generate_series(1, 2e9)), and a statement timeout does not bound memory.
-_UNBOUNDED_FUNCTIONS = tuple(
-    getattr(exp, name)
-    for name in ("Repeat", "Pad", "GenerateSeries", "ExplodingGenerateSeries", "GenerateDateArray")
-    if hasattr(exp, name)
-)
 
 
 @dataclass(frozen=True)
@@ -133,27 +134,22 @@ def validate_sql(
     if len(statements) != 1:
         raise SqlValidationFailed([_error("sql.statements", "exactly one statement is allowed")])
     tree = statements[0]
-    if not isinstance(tree, exp.Query) or any(isinstance(n, _STATEMENTS) for n in tree.walk()):
+    if not isinstance(tree, exp.Query):
         raise SqlValidationFailed([_error("sql.read_only", "only a read-only SELECT is allowed")])
     if any(w.args.get("recursive") for w in tree.find_all(exp.With)):
-        raise SqlValidationFailed([_error("sql.recursive", "recursive CTEs are not allowed (unbounded)")])
-    unbounded = sorted({type(f).__name__ for f in tree.find_all(*_UNBOUNDED_FUNCTIONS)})
-    if unbounded:
-        raise SqlValidationFailed(
-            [_error("sql.function", f"{', '.join(unbounded)} can allocate unbounded memory; not allowed")]
-        )
+        wrong = "recursive CTEs are not allowed (unbounded): join the table to itself once for each level"
+        raise SqlValidationFailed([_error("sql.recursive", wrong)])
     errors = clock_errors(tree, catalog)
-    if broken := fill_metrics(tree, catalog):
+    if broken := fill_metrics(tree, catalog) or _not_listed(tree, dialect):
         raise SqlValidationFailed([*errors, *broken])
     for fetch in list(tree.find_all(exp.Fetch)):
         # FETCH FIRST 3 ROWS ONLY is LIMIT 3, which is what every check below reads. WITH TIES and
-        # PERCENT ask for something LIMIT does not say, and _forbid_shapes refuses them.
+        # PERCENT ask for something LIMIT does not say, and _limit_errors refuses them.
         options = fetch.args.get("limit_options")
         if options is None or not (options.args.get("with_ties") or options.args.get("percent")):
             fetch.replace(exp.Limit(expression=fetch.args.get("count") or exp.Literal.number(1)))
-    shape_errors = _forbid_shapes(tree)
-    if shape_errors:
-        raise SqlValidationFailed(shape_errors)
+    if limit_errors := _limit_errors(tree):
+        raise SqlValidationFailed(limit_errors)
     misquoted = _misquoted_identifiers(tree, catalog, dialect)
     if misquoted:
         raise SqlValidationFailed(
@@ -172,19 +168,13 @@ def validate_sql(
     for table in tree.find_all(exp.Table):
         if not isinstance(table.this, exp.Identifier):
             raise SqlValidationFailed([_error("sql.table_function", "table functions are not allowed")])
-        if not table.args.get("catalog") and table.text("db").lower() == catalog.tenant_id.lower():
-            # The catalog summary the model reads names its tenant, and on Databricks the model
-            # often writes it as the schema. Only that qualifier is dropped, so the configured
-            # schema and every check below still apply; any other is refused.
-            table.set("db", None)
-        if table.args.get("db") or table.args.get("catalog"):
+        # The catalog summary the model reads names its tenant, and on Databricks the model often
+        # writes it as the schema. Only that qualifier is accepted, and _own_names drops it, so
+        # the configured schema and every check below still apply; any other is refused.
+        if table.args.get("catalog") or table.db.lower() not in ("", catalog.tenant_id.lower()):
             raise SqlValidationFailed([_error("sql.unknown_table", f"{table.sql()} is not a catalog table")])
         if table.name.lower() not in tables and table.name.lower() not in ctes:
             raise SqlValidationFailed([_error("sql.unknown_table", f"{table.name} is not in the catalog")])
-        if table.args.get("version") is not None or table.args.get("sample") is not None:
-            raise SqlValidationFailed(
-                [_error("sql.forbidden", "VERSION AS OF / TABLESAMPLE are not allowed")]
-            )
 
     _name_outputs(tree, catalog)
     try:
@@ -194,11 +184,9 @@ def validate_sql(
     except (OptimizeError, SqlglotError) as exc:
         raise SqlValidationFailed([*errors, _error("sql.unknown_column", str(exc).splitlines()[0])]) from exc
 
+    _own_names(tree, tables)
     _restore_case(tree, tables)
     used: set[tuple[str, str]] = set()
-    for func in tree.find_all(exp.Anonymous):
-        if str(func.this).lower() not in _SAFE_ANONYMOUS.get(dialect, frozenset()):
-            errors.append(_error("sql.function", f"function {func.this} is not allowed"))
     # Qualify rewrites Postgres `SELECT c FROM t c` into TableColumn; catch it here.
     table_column = getattr(exp, "TableColumn", None)
     if table_column is not None and any(isinstance(n, table_column) for n in tree.walk()):
@@ -208,31 +196,29 @@ def validate_sql(
                 "whole-row table references are not allowed; name the columns",
             )
         )
-    # scope.columns omits `c.*` under CAST/COUNT; walk the tree for starred columns.
+    # qualify has written out every `SELECT *`. A star that is left stands for columns nobody checked
+    # (`CAST(c.* AS TEXT)`; DuckDB's `* LIKE '%mail%'` shows the columns so named), except in COUNT(*).
+    if any(not isinstance(star.parent, exp.Count) for star in tree.find_all(exp.Star)):
+        wrong = "qualified star / whole-row references are not allowed; name the columns"
+        errors.append(_error("sql.star", wrong))
+    # A column still without a table is an output the query sorts by, or it is refused: named like a
+    # source in reach it is that source's whole row, else the catalog has no such column, which
+    # qualify does not report in HAVING.
+    aliases = {id(s.expression): {name.lower() for name, _ in s.references} for s in traverse_scope(tree)}
     for column in tree.find_all(exp.Column):
-        if isinstance(column.this, exp.Star):
-            errors.append(
-                _error(
-                    "sql.star",
-                    "qualified star / whole-row references are not allowed; name the columns",
-                )
-            )
-            break
-    # Unqualified column whose name is an alias of its own or an outer query = whole-row reference.
-    aliases = {id(s.expression): {a.lower() for a in s.sources} for s in traverse_scope(tree)}
-    for column in tree.find_all(exp.Column):
+        sorts = _sorts_by_output(column)
+        if column.table or sorts and isinstance(column.parent, exp.Ordered):
+            continue
         around, query = set(), column.find_ancestor(exp.Query)
-        while isinstance(query, exp.Query) and not column.table:
+        while isinstance(query, exp.Query):
             around |= aliases.get(id(query), set())
             query = query.find_ancestor(exp.Query, exp.CTE)  # a CTE does not see the query it serves
         if column.name.lower() in around:
-            errors.append(
-                _error(
-                    "sql.whole_row",
-                    f"{column.name} names a table alias, not a column; name the columns",
-                )
-            )
+            wrong = f"{column.name} names a table alias, not a column; name the columns"
+            errors.append(_error("sql.whole_row", wrong))
             break
+        if not sorts:
+            errors.append(_error("sql.unknown_column", column.name))
 
     for scope in traverse_scope(tree):
         base = {
@@ -247,15 +233,6 @@ def validate_sql(
         for column in scope.columns:
             if isinstance(column.this, exp.Star):
                 continue  # already reported above
-            # Whole-row leftovers: alias names a source, not a column.
-            if not column.table and column.name.lower() in source_aliases:
-                errors.append(
-                    _error(
-                        "sql.whole_row",
-                        f"{column.name} names a table alias, not a column; name the columns",
-                    )
-                )
-                continue
             spec_table = base.get(column.table)
             if (
                 spec_table is None
@@ -294,6 +271,7 @@ def validate_sql(
             if not any(e.code == "sql.join_cast" for e in joins):  # compared as text, nothing may repeat
                 errors.extend(repeated_rows(facts))
             errors.extend(level_errors(facts))
+            errors.extend(_compares_with_itself(scope))
     if errors:
         raise SqlValidationFailed(errors)
 
@@ -304,6 +282,7 @@ def validate_sql(
     read_tables = frozenset(
         tables[t.name.lower()].name for t in tree.find_all(exp.Table) if t.name.lower() in tables
     )
+    tree = _without_qualify(tree, catalog.sql_dialect)
     _inject_row_filters(tree, tables, row_filters, catalog)
     original_limit = _limit_value(tree)
     if original_limit is not None:
@@ -326,18 +305,47 @@ def validate_sql(
     )
 
 
-def _forbid_shapes(tree: exp.Expression) -> list[ValidationError]:
-    """Reject AST shapes that read columns without becoming allowlisted Column refs."""
+def _compares_with_itself(scope) -> list[ValidationError]:
+    """`id IN (SELECT id FROM t)` where t has no id takes the id of the query around it, so it holds
+    for every row or for none. SQL allows it and nobody means it."""
+    select, own = scope.expression, {alias for alias, _ in scope.references}
+    test = select.parent.parent if isinstance(select.parent, exp.Subquery) else select.parent
+    returned = [column for output in select.expressions for column in output.find_all(exp.Column)]
+    if not isinstance(test, exp.In) or not own or not returned or any(c.table in own for c in returned):
+        return []
+    wrong = f"IN compares the outer query's {returned[0].name} with itself; return a column of {', '.join(sorted(own))}"
+    return [_error("sql.unknown_column", wrong)]
+
+
+def _sorts_by_output(column: exp.Column) -> bool:
+    """Whether the column is in the ORDER BY or DISTINCT ON of a query with an output of that name.
+    `ORDER BY total` sorts by the output `total` on every engine, also when a table in the FROM is
+    called `total`."""
+    clause = column.find_ancestor(exp.Order, exp.Distinct, exp.Query)
+    query = clause.parent if isinstance(clause, (exp.Order, exp.Distinct)) else None
+    return isinstance(query, exp.Query) and column.name in query.named_selects
+
+
+def _not_listed(tree: exp.Expression, dialect: str) -> list[ValidationError]:
+    """What the query is made of and neither list above holds."""
+    known, functions, shapes = _SAFE_ANONYMOUS.get(dialect, frozenset()), set(), set()
+    for node in tree.walk():
+        if isinstance(node, exp.Anonymous):  # `other.strftime(x)` is whatever somebody put in `other`
+            if str(node.this).lower() not in known or isinstance(node.parent, exp.Dot):
+                functions.add(str(node.this))
+        elif isinstance(node, exp.Func):
+            if type(node).__name__ not in _FUNCTIONS:
+                functions.add(node.sql_name())
+        elif type(node).__name__ not in _SHAPES:
+            shapes.add(type(node).__name__)
+    wrong = "is not allowed; name approved catalog columns only"
+    return [_error("sql.function", f"function {name} is not allowed") for name in sorted(functions)] + [
+        _error("sql.forbidden", f"{name} {wrong}") for name in sorted(shapes)
+    ]
+
+
+def _limit_errors(tree: exp.Expression) -> list[ValidationError]:
     errors: list[ValidationError] = []
-    if _FORBIDDEN_SHAPES:
-        found = sorted({type(n).__name__ for n in tree.find_all(*_FORBIDDEN_SHAPES)})
-        if found:
-            errors.append(
-                _error(
-                    "sql.forbidden",
-                    f"{', '.join(found)} is not allowed; name approved catalog columns only",
-                )
-            )
     for limit in tree.find_all(exp.Limit, exp.Fetch):
         # LIMIT 100 PERCENT / LIMIT (SELECT …) bypass the integer row cap.
         node = limit.expression if isinstance(limit, exp.Limit) else limit
@@ -369,19 +377,76 @@ def _misquoted_identifiers(tree: exp.Expression, catalog: Catalog, dialect: str)
     )
 
 
-def _restore_case(tree: exp.Expression, tables: dict) -> None:
-    """qualify lower-cases identifiers; put back catalog spelling (case-sensitive backends)."""
-    columns = {
-        c.name.lower(): c.name for t in tables.values() for c in t.columns
-    }
+def with_references(tree: exp.Expression) -> set[int]:
+    """The ids of the table nodes that name a WITH query they can see. Every other one is a table,
+    also when it has such a name: `WITH payroll AS (SELECT * FROM payroll)` reads the table payroll."""
+    return {id(t) for s in traverse_scope(tree) for t in s.tables if not t.db and t.name in s.cte_sources}
+
+
+def _own_names(tree: exp.Expression, tables: dict) -> None:
+    """Refuse a table outside the catalog, whatever names the query gives its WITH queries. One named
+    like a catalog table gets another name, so that no later step takes one for the other."""
+    seen = with_references(tree)
+    ctes = {cte.alias.lower() for cte in tree.find_all(exp.CTE)}
+    new = {name: find_new_name(ctes | set(tables), name) for name in ctes & set(tables)}
     for table in tree.find_all(exp.Table):
-        spec = tables.get(table.name.lower())
-        if spec is not None:
-            table.set("this", exp.to_identifier(spec.name, quoted=True))
-    for column in tree.find_all(exp.Column):
-        canonical = columns.get(column.name.lower())
-        if canonical is not None:
-            column.set("this", exp.to_identifier(canonical, quoted=True))
+        name = table.name.lower()
+        if id(table) in seen:
+            table.set("this", exp.to_identifier(new.get(name, table.name), quoted=True))
+        elif name not in tables:
+            raise SqlValidationFailed([_error("sql.unknown_table", f"{table.name} is not in the catalog")])
+        table.set("db", None)
+    for cte in tree.find_all(exp.CTE):
+        cte.args["alias"].set("this", exp.to_identifier(new.get(cte.alias.lower(), cte.alias), quoted=True))
+
+
+def _restore_case(tree: exp.Expression, tables: dict) -> None:
+    """qualify lower-cases identifiers; put back catalog spelling (case-sensitive backends).
+
+    Only on catalog tables and their columns: what a subquery returns keeps the lower case.
+    """
+    for scope in traverse_scope(tree):
+        read = {name: t for name, t in scope.sources.items() if isinstance(t, exp.Table) and t.name.lower() in tables}
+        for column in scope.columns:
+            for spec in tables[read[column.table].name.lower()].columns if column.table in read else ():
+                if spec.name.lower() == column.name.lower():
+                    column.set("this", exp.to_identifier(spec.name, quoted=True))
+        for table in read.values():
+            table.set("this", exp.to_identifier(tables[table.name.lower()].name, quoted=True))
+
+
+def _without_qualify(tree: exp.Query, dialect: str) -> exp.Query:
+    """`QUALIFY c` as a subquery that computes `c`, with the filter, the sort and the limit around it.
+
+    Postgres has no QUALIFY and Databricks takes no total in one. sqlglot's own rewrite for Postgres
+    leaves the LIMIT inside, where it cuts rows before the filter sees them.
+    """
+    for select in reversed(list(tree.find_all(exp.Select))):  # the innermost first
+        grouped = dialect == "databricks" and select.args.get("group")
+        if select.args.get("qualify") and (dialect == "postgres" or grouped):
+            outer = _filter_outside(select.copy())
+            tree = outer if select is tree else tree
+            select.replace(outer)
+    return tree
+
+
+def _filter_outside(select: exp.Select) -> exp.Select:
+    outer = exp.select(*(exp.column(name, quoted=True) for name in select.named_selects))
+    for part in ("distinct", "order", "limit", "offset"):
+        if select.args.get(part):
+            outer.set(part, select.args[part].pop())
+
+    def inside(node: exp.Expression, name: str) -> exp.Column:
+        """The outer query's name for `node`, which the subquery computes beside its outputs."""
+        name = find_new_name(select.named_selects, name)
+        select.select(exp.alias_(node, name, quoted=True), copy=False)
+        return exp.column(name, quoted=True)
+
+    for term in outer.args["order"].expressions if outer.args.get("order") else ():
+        if any(c.table for c in term.find_all(exp.Column)) or term.find(exp.AggFunc):
+            term.set("this", inside(term.this.copy(), "sorted_by"))
+    kept = inside(select.args["qualify"].pop().this, "kept")
+    return outer.from_(select.subquery("ranked")).where(kept)
 
 
 def _filter_literals(tree: exp.Expression) -> tuple[tuple[str, ...], tuple[float, ...]]:

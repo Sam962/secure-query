@@ -34,13 +34,17 @@ KEYS = [
     ("item", "prod_id", "prod", "id"),
     ("snap", "cust_id", "cust", "id"),
 ]
+_Name = str.capitalize  # the catalog spells names with a capital, the queries do not
 CATALOG = Catalog(
     tenant_id="t",
     tables=[
-        TableSpec(name=t, columns=[ColumnSpec(name=c, dtype="int") for c in [*columns, "rid"]])
+        TableSpec(name=_Name(t), columns=[ColumnSpec(name=_Name(c), dtype="int") for c in [*columns, "rid"]])
         for t, columns in TABLES.items()
     ],
-    join_keys=[JoinKey(left_table=a, left_column=b, right_table=c, right_column=d) for a, b, c, d in KEYS],
+    join_keys=[
+        JoinKey(left_table=_Name(a), left_column=_Name(b), right_table=_Name(c), right_column=_Name(d))
+        for a, b, c, d in KEYS
+    ],
 )
 _NOT_COMPARED = ("number", "place", "other")
 
@@ -223,6 +227,39 @@ class Writer:
         return f"SELECT {hidden(numbered)}{body}", outputs
 
 
+def named(text: str, rng: random.Random) -> str:
+    """Some of the subqueries of `text` in a WITH, most named like a table read nowhere else, with
+    some of that table's column names."""
+    moved: list[str] = []
+    for body in _outermost(text):
+        if rng.random() < 0.5:
+            continue
+        before, after = text.split(f"<<{body}>>", 1)
+        free = [t for t in TABLES if not re.search(rf"\b{t}\b", before + after + "".join(moved))]
+        name = rng.choice(free) if free and rng.random() < 0.8 else f"cte{len(moved)}"
+        alias = after.split()[1]
+        used = sorted(set(re.findall(rf"\b{alias}\.(\w+)", before + after)))
+        rng.shuffle(used)
+        for old, new in zip(used, TABLES.get(name, ())):
+            body = re.sub(rf"\bAS {old}\b", f"AS {new}", body)
+            before, after = (re.sub(rf"\b{alias}\.{old}\b", f"{alias}.{new}", part) for part in (before, after))
+        text = f"{before}{name}{after}"
+        moved.append(f"{name} AS ({body})")
+    return f"WITH {', '.join(moved)} {text}" if moved else text
+
+
+def _outermost(text: str) -> list[str]:
+    """What stands between each outermost << and its >>."""
+    found, depth = [], 0
+    for mark in re.finditer(r"<<|>>", text):
+        depth += 1 if mark[0] == "<<" else -1
+        if mark[0] == "<<" and depth == 1:
+            start = mark.end()
+        elif depth == 0:
+            found.append(text[start : mark.start()])
+    return found
+
+
 def query(seed: int) -> tuple[str, str]:
     """A query that adds up one value, and the truth query for it."""
     writer = Writer(random.Random(seed))
@@ -232,12 +269,10 @@ def query(seed: int) -> tuple[str, str]:
     truth = re.sub(r"\[\[.*?\]\]", "", text)
     for mark in ("{{", "}}", "[[", "]]"):
         tested, truth = tested.replace(mark, ""), truth.replace(mark, "")
+    tested = named(f"SELECT SUM({value.sql}) AS total FROM {tested}", random.Random(-1 - seed))
     tested = tested.replace("<<", "(").replace(">>", ")")
     truth = truth.replace("<<", "(SELECT *, ROW_NUMBER() OVER () AS rid FROM (").replace(">>", ") q)")
-    return (
-        f"SELECT SUM({value.sql}) AS total FROM {tested}",
-        f"SELECT COUNT({value.row}), COUNT(DISTINCT {value.row}) FROM {truth}",
-    )
+    return tested, f"SELECT COUNT({value.row}), COUNT(DISTINCT {value.row}) FROM {truth}"
 
 
 def run(first: int, count: int, *, tries: int = 6) -> tuple[Counter, list[str]]:

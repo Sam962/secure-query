@@ -5,8 +5,9 @@
 ## What works (verified in code and tests)
 
 - Trust kernel: model SQL → allowlist validate → regenerate → read-only execute → audit + trace.
-- The allowlist refuses COLUMNS(), `#n`, STRUCT(*), whole-row references, VERSION AS OF,
-  TABLESAMPLE, fan-out through a CTE, and derived-side Cartesian joins
+- A query may hold only the constructs and functions on a list (19.2f), so COLUMNS(), `#n`,
+  STRUCT(*), VERSION AS OF, files, secrets and AI functions are refused. So are whole-row
+  references, fan-out through a CTE and derived-side Cartesian joins
   (`tests/test_sql_validate.py`, `tests/test_adversarial.py`).
 - A trace record for every ask, confirm, refuse and execute (`data/trace.jsonl`); the
   question is stored only as a hash.
@@ -78,6 +79,21 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-23 — PLAN 19.2f: four ways around the catalog found and closed. `main` has them until
+  this branch is merged.** A model-written query could read a table outside the catalog by giving a
+  WITH query its name, a column outside it in HAVING, and on DuckDB a restricted column with
+  `SELECT * LIKE '%mail%'`; and every function the parser knows was allowed, `secret` and
+  `ai_classify` among them. No recorded reply has one of these shapes. The checker now resolves a
+  name where it stands, and a query may hold only listed constructs and functions.
+  - The same cause gave wrong answers in rare shapes, now right or refused: a total over a subquery
+    named like a table (16,263.56 for 2,328.60), QUALIFY with a LIMIT on Postgres, `id IN (SELECT id
+    FROM t)` where t has no id.
+  - Checked: 4,047 attacks, none gets through (38 before). Taking a table or column out of the
+    catalog refuses every query that read it (31,240 cases; 25 failed before). DuckDB's own plans
+    read no column the checker had not named (2,541 queries). 80,000 random queries, no row counted
+    twice. All 3,820 real queries served before still are. No verdict changed by the code on 1,014
+    replayed questions, no model call. 33 of 36 sabotages fail a named test; the other three change
+    no result, or now have a test. 1,042 passed.
 - **2026-12-23 — PLAN 19.3: set-up of the business test begun, not run.** The 25 retail tables are
   in the workspace and match the source on all 244 columns. Our catalog and the Genie space are
   written from one source, and the space is created. The questions are unopened and there is no

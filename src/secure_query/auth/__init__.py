@@ -51,16 +51,18 @@ class Principal:
 
 
 def _sql_tables(sql: str, dialect: str) -> set[str]:
-    """Tables a query reads (CTE names excluded); a query that does not parse reads everything."""
+    """Tables a query reads, not its WITH queries; a query that does not parse reads everything."""
     import sqlglot
     from sqlglot import exp
 
+    from secure_query.kernel.sql_validate import with_references
+
     try:
         tree = sqlglot.parse_one(sql, read=dialect)
-    except sqlglot.errors.ParseError:
+        seen = with_references(tree)
+    except sqlglot.errors.SqlglotError:
         return {"\0unparseable"}
-    ctes = {c.alias_or_name for c in tree.find_all(exp.CTE)}
-    return {t.name for t in tree.find_all(exp.Table) if t.name not in ctes}
+    return {t.name for t in tree.find_all(exp.Table) if id(t) not in seen}
 
 
 def catalog_for_principal(base: Catalog, principal: Principal) -> Catalog:

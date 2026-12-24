@@ -119,6 +119,10 @@ adjudicated wrong-rate (PLAN.md, Goal).
     gate called a float total different when its cents moved between runs, and a list over 1,000
     rows different when it was sorted another way; the checker refused a table joined to itself on
     one column.
+  - 19.2f: four ways around the catalog, found in a last review and closed. `main` has them until
+    this branch is merged. A query may now hold only the constructs and functions listed at the top
+    of `kernel/sql_validate.py`. A new query shape goes into `tests/test_meaning.py`: every shape
+    there must also be refused once a table or column it reads is taken out of the catalog.
   - 19.3: the business test against Genie, 25 retail tables with an owner's rules document. Read
     its entry in PLAN.md before touching anything: its questions stay unopened until the code,
     our catalog and the Genie space are frozen.

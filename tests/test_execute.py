@@ -177,6 +177,15 @@ def test_timeout_is_audited(tiny_db: Path, tmp_path: Path, monkeypatch: pytest.M
     assert record["row_count"] == 0
 
 
+def test_no_other_file_on_the_machine_can_be_read(tiny_db: Path, tmp_path: Path) -> None:
+    """The validator refuses this query; DuckDB has to refuse it as well."""
+    (tmp_path / "secrets.csv").write_text("password\nhunter2\n")
+    for source in (f"'{tmp_path}/secrets.csv'", f"read_csv('{tmp_path}/secrets.csv')"):
+        query = CompiledQuery(sql=f"SELECT * FROM {source}", plan_hash="p", sql_hash="s", parameters=[], row_cap=None)
+        with pytest.raises(ExecutionError):
+            execute_duckdb(query, tiny_db)
+
+
 def test_missing_db_raises(tmp_path: Path) -> None:
     compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
     with pytest.raises(ExecutionError, match="not found"):

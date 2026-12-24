@@ -80,6 +80,8 @@ def test_a_person_sees_only_certified_answers_over_tables_they_may_read() -> Non
     both = CATALOG.model_copy(update={"certified": [
         *CATALOG.certified,
         CertifiedQuery(id="invoices", question="How many invoices?", sql='SELECT COUNT(*) FROM "Invoice"'),
+        CertifiedQuery(id="hidden", question="Total billed?",
+                       sql='WITH "Invoice" AS (SELECT "Total" AS t FROM "Invoice") SELECT SUM(t) FROM "Invoice"'),
     ]})
     scoped = catalog_for_principal(both, Principal(principal_id="p", tenant_id=both.tenant_id,
                                                    allowed_tables=frozenset({"Customer"})))

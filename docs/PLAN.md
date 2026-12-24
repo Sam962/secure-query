@@ -1020,6 +1020,44 @@ checker reads every query before it runs, so some of them can be enforced.
   **Done 2026-12-23.** On the warehouse, 87,788 rows written two ways agree, and the same list
   without one store does not. No verdict changed on 1,014 replayed questions, no model call. All 15
   sabotages of 19.2c to 19.2e fail a named test.
+- [x] **19.2f Ways around the catalog.** Found in the last review of the checker before 19.3
+  freezes it. The code is older than this phase, so `main` has the same holes. Each was served:
+  1. **A table outside the catalog**, on every engine, when a WITH query has its name: `WITH payroll
+     AS (SELECT ... FROM payroll) ...`. Also a table the catalog hides from that person and, on
+     DuckDB, a file on the server. Restricted columns and row filters held.
+  2. **A column outside the catalog in HAVING**, on every engine. Its value is not shown, but which
+     groups come back tells something about it.
+  3. **A restricted column on DuckDB**: `SELECT * LIKE '%mail%'` shows every column so named.
+  4. **Every function the parser knows**, among them two that Databricks accepts (asked with EXPLAIN
+     only): `secret` looks up a stored secret, and `ai_classify` sends stored values to a model.
+
+  The first was confirmed through `ask()` with a scripted reply. No recorded reply has any of these
+  shapes. On Databricks the grants of whoever runs the query still applied: the signed-in person
+  with `SECURE_QUERY_DATABRICKS_AUTH=user`, otherwise the service's own identity.
+
+  **The cause:** the checker asked whether a name was known, not what it meant where it stood, and
+  it held a list of what is forbidden, where ADR 005 asks for a list of what is allowed. Both are
+  now the other way round: names are resolved where they stand, and a query may hold only the
+  constructs and functions listed in `kernel/sql_validate.py`. DuckDB may open no other file.
+
+  **The same cause gave wrong answers**, now right or refused:
+  - a total over a subquery named like a table trusted that table's key: 16,263.56 for 2,328.60;
+  - on Postgres such a subquery was read as the table itself, without its filter;
+  - on Postgres QUALIFY with a LIMIT cut rows before the filter: 180 of 412 were left;
+  - `id IN (SELECT id FROM t)`, where t has no id, compared the column with itself;
+  - a column two tables spell with different capitals had its value check skipped in one of them.
+
+  And correct queries that failed now run: a total inside QUALIFY on Databricks, sorting by an
+  output named like its subquery, and five date functions there (`make_date`, `try_to_date`, ...).
+
+  **Done 2026-12-23.** 4,047 tries at a restricted or unlisted column: 38 leaks or crashes before,
+  none now. Take away a table or column that a real query uses and it must be refused: 25 of
+  31,235 such cases were served before, none of 31,240 now; `tests/test_sql_validate.py` holds
+  every shape of `tests/test_meaning.py` to that on three dialects. DuckDB's own query plans read
+  8,435 columns in 2,541 recorded queries, and the checker had named each one. All 3,820 recorded
+  and own queries served before are still served, and one more. No verdict changed by the code on 1,014 replayed
+  questions, no model call: one flips on a tie (dev_0955, P25), and two KaggleDBQA questions wait
+  for a new model call, because their value check now runs.
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
@@ -1056,20 +1094,25 @@ checker reads every query before it runs, so some of them can be enforced.
     no model call, Genie question or rating has been spent on the test.
     - The 25 tables are in `workspace.retail`. All 244 columns match the local copy: values
       present, distinct values, sums or lengths, lowest and highest.
-    - `data/business/build.py` writes our catalog and the Genie space from one source: 48 joins, the
-      same descriptions, the whole document. Ours declares 8 formulas, the stock levels and the
-      last day of the data. Genie gets the 8 formulas as SQL snippets, value matching on all 106
-      text columns it accepts and format help on every column. The earlier spaces had value
-      matching only on the columns we list. The space is created and stores exactly what was sent.
+    - `data/business/build.py` writes our catalog and the Genie space from one source: 53 joins (51
+      for Genie, which takes a join in both directions as one), the same descriptions, the whole
+      document. Ours declares 8 formulas, the stock levels and the last day of the data. Genie gets
+      the 8 formulas as SQL snippets, value matching on all 106 text columns it accepts and format
+      help on every column. The earlier spaces had value matching only on the columns we list. The
+      space is created and stores exactly what was sent.
+    - One difference between the two: the document calls the catalog's margin "profit margin" for
+      products only. Our checker would hold every question with that name to the formula, so ours
+      declares no name for it and reads the rule in the document; Genie keeps it as a synonym.
     - The document has two claims the data contradicts. Both products get it unchanged; the
       descriptions do not repeat them.
-    - `data/business/accept.py`: 63 correct queries of my own for the document's patterns. The checker
-      serves 62 with the rows they should return (one is cut at our 10,000-row cap, one breaks a
-      tie the other way). Refused: a turnover join, because the catalog cannot say a sales row
-      is unique by day, store and product.
-    - `data/business/path.py`: the same 63 queries in place of the models' replies, through `ask()`
-      on the warehouse: about a second each, the same rows.
-    - Six questions of my own: Genie answers all six. Ours could not be tried, because the OpenAI
+    - `data/business/accept.py`: 127 correct queries of my own for the document's patterns. The
+      checker serves 123 with the rows they should return (one is cut at our 10,000-row cap, one
+      breaks a tie the other way). Refused: a turnover join, because the catalog cannot say a sales
+      row is unique by day, store and product; two recursions; an average of list prices over sales.
+    - `data/business/path.py`: the same 127 queries in place of the models' replies, through `ask()`
+      on the warehouse: 120 return the same rows as the local copy. The others: the four refused, the
+      list that is cut, the tie, and one where the comparison's own translation loses a bracket.
+    - Nine questions of my own: Genie answers all nine. Ours could not be tried, because the OpenAI
       account had run out of credits.
     - The grader is written (`data/business/grade.py`) and right on 14 made-up cases. It fixes what
       was left open above:
@@ -1086,14 +1129,17 @@ checker reads every query before it runs, so some of them can be enforced.
       finds the questions to leave out. A tie decides an answer when a LIMIT anywhere in the query
       cuts through one, or when the answer changes with RANK in place of ROW_NUMBER. It is right on
       19 ClickHouse queries of my own, five of which must be left out.
-    - The whole chain was rehearsed on my six questions, from asking to the score, with scripted
+    - The whole chain was rehearsed on six of my questions, from asking to the score, with scripted
       replies in place of our models and of the rater, and Genie's real ones. Every outcome was
       the one scripted.
-    - **Left, in order:** OpenAI credit; the six questions on ours; record the two SHA-256 and
+    - **Left, in order:** OpenAI credit; the nine questions on ours; record the two SHA-256 and
       commit; then open the questions and run.
 
 ## Parking lot (needs Sam's decision; do not start)
 
+- **P29. Postgres and names in capitals** (noted 2026-12-23, 19.2f). A model that writes
+  `"Customer"` in quotes is refused there as unknown, because the parser lower-cases our schema and
+  not the quoted name. It fails on the safe side. Postgres is for local tests only (README).
 - **P1. Retire the LogicalPlan question planner — done 2026-11-22** (Sam asked, after an
   over-engineering review). Owner metrics reach the SQL planner as formulas (P18 G3) and
   common questions as certified answers (P4), so the second path was no longer the route to

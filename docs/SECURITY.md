@@ -4,8 +4,8 @@
 
 | Threat | Control |
 |--------|---------|
-| LLM writes SQL (injection) | Model SQL is parsed, **allowlist**-checked against the catalog, and regenerated (`kernel/sql_validate.py`); its text never runs. COLUMNS/#n/STRUCT/whole-row/VERSION refuse |
-| LLM invents columns/tables | Every expression must resolve to an approved catalog column |
+| LLM writes SQL (injection) | Model SQL is parsed, **allowlist**-checked against the catalog, and regenerated (`kernel/sql_validate.py`); its text never runs. It may hold only the constructs and functions on a list, so what the parser learns later stays closed. Not on it: COLUMNS, `#n`, STRUCT, VERSION, files, secrets, AI functions, who and where the query runs. On DuckDB the engine also refuses every other file on the machine |
+| LLM invents columns/tables | Every expression must resolve to an approved catalog column. A name is judged by what it means where it stands: a WITH query named like a table does not open that table (19.2f) |
 | PII exfiltration | Column policy; high-PII blocked; shapes that skip Column nodes are forbidden |
 | Wrong confident answers | Consistency gate + refusal; adjudicated wrong-rate is the product metric |
 | The model uses its own version of an official number, adds a stock across days, or counts back from today when the data ended earlier | The owner declares the formula, the levels and the last day (`docs/CATALOG_REVIEW.md`, section 6). The kernel puts the formula in and refuses a query that breaks one of the three. Only what is declared is enforced |
@@ -29,7 +29,7 @@
 | Control | Implementation | Verified by |
 |---------|----------------|-------------|
 | LQP planner never outputs SQL | `planner.plan.parse_plan_json` + `_SQL_LEAK_RE` | `test_planner.py`, CI grep |
-| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins, row filters, integer LIMIT. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
+| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, made only of listed constructs and functions, catalog columns only, no PII, no whole row, approved joins, row filters, integer LIMIT. Taking a table or column out of the catalog, or restricting it, refuses every query that read it. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
 | The owner's rules hold in every query | `kernel/rules.py`: levels, the end of the data, `METRIC(id)`; the planner refuses a question that names a metric and is not answered with it | `test_rules.py` |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
