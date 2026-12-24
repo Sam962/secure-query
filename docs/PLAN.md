@@ -1055,9 +1055,10 @@ checker reads every query before it runs, so some of them can be enforced.
   31,235 such cases were served before, none of 31,240 now; `tests/test_sql_validate.py` holds
   every shape of `tests/test_meaning.py` to that on three dialects. DuckDB's own query plans read
   8,435 columns in 2,541 recorded queries, and the checker had named each one. All 3,820 recorded
-  and own queries served before are still served, and one more. No verdict changed by the code on 1,014 replayed
-  questions, no model call: one flips on a tie (dev_0955, P25), and two KaggleDBQA questions wait
-  for a new model call, because their value check now runs.
+  and own queries served before are still served, and one more. No verdict changed by the code on
+  1,014 replayed questions, no model call; two KaggleDBQA questions wait for a new model call,
+  because their value check now runs. (dev_0955 went wrong in one replay and was right again in the
+  next, on the same query: a tie, P25.)
 - [ ] **19.3 The business test.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
@@ -1076,7 +1077,9 @@ checker reads every query before it runs, so some of them can be enforced.
     translated to Databricks SQL, does not return the published reference result on our tables; and
     one whose answer is over the 5,000 rows Genie's API returns or whose LIMIT cuts through a tie.
   - **The runs:** three tries each, the worst counts. Ours is the shipped default with 19.2,
-    through `ask()` on the warehouse. A question back counts as a refusal, for both.
+    through `ask()` on the warehouse. A question back counts as a refusal, for both. A try that a
+    product's API loses before it replies (rate limit, network, no credit) is asked again, for
+    both; a reply never is. Nothing is graded while a try is missing.
   - **Grading:** a try is right by the key when its values match the reference (extra columns
     allowed). Every other answer is rated by Claude and by gpt-5.1, both without being told which
     product it is from, with the rules document in front of them, by the rubric of the earlier
