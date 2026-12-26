@@ -1148,7 +1148,18 @@ checker reads every query before it runs, so some of them can be enforced.
         (checked today: the space stores exactly this)
       - the test's scripts: `run.py` `c7115f374e84f2e1`, `grade.py` `151a1e34f009ab82`,
         `refs.py` `8277eb0630661441`
-    - **Left:** open the questions and run.
+    - **The questions opened (2026-12-25, after the freeze; repository at `4c37310`).** 82 of the 100
+      are kept. Left out by the rules above, before either product was asked:
+      - q33, as in the paper; q14 and q21, over 5,000 rows;
+      - 15 whose reference does not return the published result on our tables. In q07, q27, q79,
+        q85 and q88 a tie decides the rows. In q15, q22, q42, q57, q62, q80 and q92 Cube's tables
+        have no spaces at the end of some names and ours do; the tables were not changed. In q40,
+        q44 and q77 ClickHouse gives 0 or infinity where Databricks gives NULL.
+    - Changes to the test's own scripts after the questions were opened, both in `refs.py`: its
+      `build` step was written, which takes a published result of 100 rows as cut there; and
+      `any` skips NULLs, as in ClickHouse (it brought back q90). It is right on 20 queries of my own.
+      `refs.py` `ede14d1de35a9f5e`, `questions.json` `3d30e8212997c825`, `references.json` `bc2a3128d4611e59`.
+    - **Left:** ask both products, grade, rate, score.
 
 ## Parking lot (needs Sam's decision; do not start)
 
