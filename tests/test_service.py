@@ -129,6 +129,33 @@ def test_ask_runs_the_consistency_gate_with_the_clients_own_second_reader(monkey
 
 
 @requires_chinook
+@pytest.mark.parametrize("max_limit", [1000, 10_000])
+def test_a_long_list_sorted_two_ways_is_one_answer(monkeypatch, max_limit: int) -> None:
+    """2,240 rows, of which the person sees the first 1,000 and is told so. The gate compares whole
+    lists: row by row when the catalog lets a query return them all, else by what each one holds."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    config = runtime_config()
+    catalog = config.catalog.model_copy(update={"max_limit": max_limit})
+
+    def reply(second_sql: str, first_sql: str = "SELECT InvoiceLineId, UnitPrice FROM InvoiceLine ORDER BY InvoiceLineId"):
+        client = MockLLMClient([json.dumps({"sql": first_sql})])
+        client.check_twin = lambda: MockLLMClient([json.dumps({"sql": second_sql})])
+        return ask("List every invoice line", principal=Principal(principal_id="alice", tenant_id="chinook"),
+                   config=config, catalog=catalog, client=client)
+
+    same = reply("SELECT UnitPrice, InvoiceLineId FROM InvoiceLine WHERE InvoiceLineId > 0 ORDER BY InvoiceLineId DESC")
+    assert same.status == "ok" and len(same.rows) == 1000 and "truncated" in same.answer
+    for other in ("InvoiceLineId, UnitPrice FROM InvoiceLine WHERE InvoiceLineId > 40",
+                  "InvoiceLineId, Quantity FROM InvoiceLine", "TrackId, UnitPrice FROM InvoiceLine"):
+        assert reply(f"SELECT {other} ORDER BY 1").clarify_code == "unstable_answer"
+    # The kernel puts its limit inside such a query too, so what the whole list holds stays unknown.
+    inside = "WITH l AS (SELECT UnitPrice FROM InvoiceLine WHERE InvoiceLineId > {}) SELECT UnitPrice FROM l"
+    assert reply(inside.format(900), inside.format(0)).clarify_code == "unstable_answer"
+
+
+@requires_chinook
 def test_a_wider_second_reading_is_served_and_named_in_the_evidence(monkeypatch) -> None:
     """The second reading shows the same customers and their ids: its query is the answer."""
     import json
@@ -156,6 +183,40 @@ def _disagreeing_client():
     twin._model = "second-model"
     first.check_twin = lambda: twin
     return first
+
+
+@requires_chinook
+def test_a_refusal_names_what_its_two_readings_disagree_on(monkeypatch, tmp_path) -> None:
+    """The person is told what to settle; the trace and the signed evidence keep the kinds only. A row
+    filter on one of the tables is not a difference, and one reading without a query is said as such."""
+    import json
+
+    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    config = runtime_config()
+    rio_only = Eq(
+        op="eq",
+        column=ColumnRef(table_id="Invoice", column_id="BillingCity"),
+        value=LiteralValue(type="string", value="Rio de Janeiro"),
+    )
+    scoped = Principal(principal_id="alice", tenant_id="chinook", row_filters=(rio_only,))
+    out = ask("How many in Brazil?", principal=scoped, config=config, catalog=config.catalog, client=_disagreeing_client())
+    assert out.clarify_code == "unstable_answer" and out.readings == []
+    assert (
+        "One reading requires that Country is 'Brazil'; the other requires that BillingCountry is 'Brazil'. "
+        "Say which you mean and ask again."
+    ) in out.clarify_message
+    assert "Rio" not in out.clarify_message and "BillingCity" not in out.clarify_message
+    assert tuple(out.evidence["readings_differ_on"]) == ("filter",)
+    trace = (tmp_path / "trace.jsonl").read_text().splitlines()[-1]
+    assert json.loads(trace)["readings_differ_on"] == ["filter"] and "Brazil" not in trace
+
+    client = _disagreeing_client()
+    client.check_twin = lambda: MockLLMClient([json.dumps({"cannot_answer": True, "reason": "no"})])
+    alone = ask("How many in Brazil?", principal=scoped, config=config, catalog=config.catalog, client=client)
+    assert alone.clarify_code == "unstable_answer" and "Only one of two independent readings" in alone.clarify_message
 
 
 @requires_chinook
@@ -255,15 +316,48 @@ def test_second_reader_can_be_another_model(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_default_model_is_checked_by_a_different_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader."""
+    """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader. It reads
+    at temperature 0 (PLAN 17.3); a model that checks itself must sample, or it repeats itself."""
     pytest.importorskip("openai")
-    from secure_query.planner.llm import DEFAULT_CHECK_MODEL, DEFAULT_MODEL, OpenAIClient
+    from secure_query.planner.llm import CHECK_TEMPERATURE, DEFAULT_CHECK_MODEL, DEFAULT_MODEL, OpenAIClient
 
     monkeypatch.delenv("SECURE_QUERY_CHECK_MODEL", raising=False)
-    assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_CHECK_MODEL
+    paired = OpenAIClient(api_key="sk-test", provider="openai").check_twin()
+    assert paired._model == DEFAULT_CHECK_MODEL and paired.temperature == 0.0
     other_endpoint = OpenAIClient(api_key="sk-test", provider="openai", base_url="http://localhost:9/v1")
     assert other_endpoint.check_twin()._model == DEFAULT_MODEL  # it may not serve the paired model
+    assert other_endpoint.check_twin().temperature == CHECK_TEMPERATURE
     local = OpenAIClient(api_key="sk-test", provider="ollama", model=DEFAULT_MODEL, base_url="http://localhost:9/v1")
     assert local.check_twin()._model == DEFAULT_MODEL
     monkeypatch.setenv("SECURE_QUERY_CHECK_MODEL", DEFAULT_MODEL)  # one model, read twice
     assert OpenAIClient(api_key="sk-test", provider="openai").check_twin()._model == DEFAULT_MODEL
+
+
+@requires_chinook
+def test_an_answer_whose_limit_cuts_through_a_tie_says_so(monkeypatch, tmp_path) -> None:
+    """An answer that sorts and fills its own LIMIT runs one more statement, which counts the rows
+    left out that rank the same as its last row (PLAN P25). The answer, its trace and its Evidence
+    Bundle give the count; the rows shown do not change."""
+    import json
+
+    monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
+    monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
+    monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
+    config = runtime_config()
+
+    def answer(limit: int):
+        sql = f"SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT {limit}"
+        client = MockLLMClient([json.dumps({"sql": sql})])
+        client.check_twin = lambda: MockLLMClient([json.dumps({"sql": sql})])
+        return ask("Which countries have the most invoices?", principal=Principal(principal_id="alice", tenant_id="chinook"),
+                   config=config, catalog=config.catalog, client=client)
+
+    tied, clear = answer(3), answer(2)
+    assert tied.status == "ok" and [row[0] for row in tied.rows] == ["USA", "Canada", "Brazil"]  # France ties Brazil
+    assert "Tie at the limit: 1 more row ranks the same as the last row shown and was left out." in tied.answer
+    assert tied.evidence["tied_past_limit"] == 1 and clear.evidence["tied_past_limit"] == 0
+    assert "Tie at the limit" not in clear.answer
+    traces = {t["trace_id"]: t for t in map(json.loads, (tmp_path / "trace.jsonl").read_text().splitlines())}
+    assert traces[tied.trace_id]["tied_past_limit"] == 1 and traces[clear.trace_id]["tied_past_limit"] == 0
+    audit = [json.loads(line) for line in (tmp_path / "audit.jsonl").read_text().splitlines()]
+    assert len(audit) == 4 and sum(a["sql_hash"] == tied.audit["sql_hash"] for a in audit) == 1  # answer, then check

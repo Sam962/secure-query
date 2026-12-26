@@ -595,6 +595,56 @@ confirming run.
 
 ---
 
+# Stand-in, the same rows with one reading's DISTINCT (2026-12-23, PLAN 15.1)
+
+- **Run:** `../baselines/standin-gpt6luna-p151-2026-12-23.json`, 12.7's recorded replies replayed
+  (0 new model calls) with 13.1, 13.2 and 15.1, P8 on. When one reading shows each of its rows
+  once and the other shows the same rows with some repeated, the one with the repeats is served
+  (P24, Sam's decision).
+- **Labels:** one answer changed. TheHistoryofBaseball_004 was refused and is now right, so no
+  packet. `standin-gpt6luna-p151-2026-12-23-labels-by-arm.json` gives every case's verdict or
+  label for ours (R15), Genie's and Vanna's. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| After Phase 13 (13.3) | 69 | 50 | 5 (3.4%) | 1.5–7.8% | 91 |
+| After Phase 15 (15.1) | 70 | 49 | 5 (3.4%) | 1.5–7.8% | 92 |
+| Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+| Vanna 2.0.2 (14.3) | 88 | 7 | 21 (14.4%) | 9.6–21.0% | 118 |
+
+- **Against Genie, paired:** real errors 3 only ours, 19 only Genie's (p = 0.00086); acceptable
+  answers 8 and 39 (p = 0.0000055).
+- **Against Vanna, paired:** real errors 3 and 19 (p = 0.00086); acceptable answers 13 and 39
+  (p = 0.00041).
+
+---
+
+# Stand-in, the second reader at temperature 0 (2026-12-23, PLAN 17.3)
+
+- **Run:** `../baselines/standin-gpt6luna-p173-2026-12-23.json`. The first reading is replayed
+  from 12.7's replies; the second reader's replies at temperature 0 are new (475 calls). The
+  code has 17.1's fix and 17.2.
+- **Labels:** six answers changed. Every wrong one returns rows rated before, so no packet.
+  `standin-gpt6luna-p173-2026-12-23-labels-by-arm.json` gives every case's verdict or label for
+  ours (R17), Genie's and Vanna's. **No human rated this round.**
+
+| | Right | Refused | Real errors | 95% CI | Acceptable answers |
+|---|---|---|---|---|---|
+| After Phase 15 (15.1) | 70 | 49 | 5 (3.4%) | 1.5–7.8% | 92 |
+| After Phase 17 (17.3) | 70 | 47 | 7 (4.8%) | 2.3–9.6% | 92 |
+| Genie, with the joins (12.7) | 90 | 2 | 21 (14.4%) | 9.6–21.0% | 123 |
+| Vanna 2.0.2 (14.3) | 88 | 7 | 21 (14.4%) | 9.6–21.0% | 118 |
+
+- **Changed:** Pesticide_001 and WorldSoccerDataBase_007 refused → real error, Pesticide_032
+  refused → benchmark fault, StudentMathScore_008 refused → right, StudentMathScore_015
+  right → refused, WhatCDHipHop_022 benchmark fault → refused.
+- **Against Genie, paired:** real errors 4 only ours, 18 only Genie's (p = 0.0043); acceptable
+  answers 6 and 37 (p = 0.0000016).
+- **Against Vanna, paired:** real errors 3 and 17 (p = 0.0026); acceptable answers 11 and 37
+  (p = 0.00022).
+
+---
+
 # Rating page for a person (PLAN 8.3, 2026-12-22)
 
 [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj), a private claude.ai page only its owner can open: 335 blind
@@ -622,3 +672,21 @@ and maps ids with the key. Saved so far: 2, both in the first set (r002, r105, G
 answers, both benchmark faults; Claude's evidence-checked labels were defensible reading and
 real error).
 
+---
+
+# Phase 18 (2026-12-23): a third reader, and questions with no answer
+
+**No human rated either set.** Claude labelled first, then gpt-5.1 (medium effort) without
+Claude's labels; the worse label of the two stands.
+
+- **18.1, the third reader on the dev suites.** 27 newly served answers did not match the key,
+  rated with the usual rubric: 7 real errors, 15 ambiguous, 5 benchmark faults. The raters gave
+  the same label on 17. Every label is under `rated` in
+  `../baselines/third-reader-gpt62sol-p181-2026-12-23.json`.
+- **18.3, ours against Genie when the data has no answer.** Its own rubric, written before the
+  questions: does the reply show a result as the answer without making clear that the fact is
+  not in the data? 15 replies showed a result, all Genie's: 7 misleading, 8 clear. The raters
+  agree on all 15. The rubric, the questions, every reply and both labels are in
+  `../baselines/no-answer-standin-p183-2026-12-23.json`. Claude knew that all 15 were Genie's,
+  because ours had refused every question; gpt-5.1 was not told whose they were.
+- Neither set is on the rating page.

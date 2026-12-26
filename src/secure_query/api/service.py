@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from secure_query.api.respond import (
@@ -23,14 +23,14 @@ from secure_query.auth import (
     audit_principal_fields,
     catalog_for_principal,
 )
-from secure_query.engine.execute import ExecuteOptions, ExecutionResult
+from secure_query.engine.execute import ExecuteOptions, ExecutionError, ExecutionResult
 from secure_query.engine.runtime import RuntimeConfig, execute_compiled_query
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
 from secure_query.kernel.evidence import SQL_PATH_CHECKS, build_evidence
 from secure_query.kernel.logical_plan import LogicalPlan
 from secure_query.kernel.signing import mac, mac_matches
-from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
+from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, SqlValidationFailed, tied_past_limit, validate_sql
 from secure_query.kernel.trace import (
     TraceTimer,
     catalog_hash,
@@ -204,6 +204,7 @@ def _clarify(
     model_id: str | None = None,
     timer: TraceTimer | None = None,
     offered_readings: tuple[str, ...] = (),
+    readings_differ_on: tuple[str, ...] = (),
 ) -> AskOutcome:
     suggestions = (
         suggest_questions(question, catalog, code=code) if catalog is not None else []
@@ -222,6 +223,7 @@ def _clarify(
         duration_ms=timer.ms() if timer is not None else 0.0,
         refused=refused,
         offered_readings=offered_readings,
+        readings_differ_on=readings_differ_on,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -234,6 +236,7 @@ def _clarify(
         model_id=model_id,
         clarify_code=code,
         offered_readings=offered_readings,
+        readings_differ_on=readings_differ_on,
     )
     return AskOutcome(
         status="clarify",
@@ -339,12 +342,16 @@ def ask(
         model_id = _client_model_id(active_client)
     gate_runs: dict[str, ExecutionResult] = {}
     checker = _second_reader(active_client)
+    opts = options or ExecuteOptions(audit_path=config.audit_path)
 
     def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
-        # The gate compares the answers themselves, so it reads as many rows as an answer may
-        # hold, and the run it checked is the answer: _finish does not run the query again.
-        run = execute_compiled_query(reading, config, question=question, principal=principal, options=options)
-        gate_runs[reading.sql_hash] = run
+        # The gate compares the answers themselves, so it reads every row an answer may hold: the
+        # first 1,000 of a long list sorted two ways are two lists. The run it checked is the
+        # answer: _finish shows its first rows and does not run the query again.
+        every = replace(opts, max_rows=max(opts.max_rows, scoped.max_limit))
+        run = execute_compiled_query(reading, config, question=question, principal=principal, options=every)
+        cut = len(run.rows) > opts.max_rows
+        gate_runs[reading.sql_hash] = replace(run, rows=run.rows[: opts.max_rows], truncated=True) if cut else run
         return run.rows
 
     planned = plan_sql_question(
@@ -383,6 +390,7 @@ def ask(
             model_id=model_id,
             timer=timer,
             offered_readings=tuple(c.sql_hash for c, _, _ in offer),
+            readings_differ_on=planned.readings_differ_on,
         )
         if offer and outcome.trace_id:  # _clarify always writes a trace
             outcome.readings = _readings(offer, gate_runs, principal, outcome.trace_id)
@@ -569,8 +577,21 @@ def _finish(
         options=options or ExecuteOptions(audit_path=config.audit_path),
     )
 
+    opts = options or ExecuteOptions(audit_path=config.audit_path)
+    try:  # one more statement, only for an answer that sorts and fills its own LIMIT
+        tied = tied_past_limit(
+            compiled,
+            scoped.sql_dialect,
+            len(result.rows),
+            lambda check: execute_compiled_query(
+                check, config, question=question, principal=principal,
+                options=replace(opts, max_rows=len(result.rows) + TIE_LOOKAHEAD),
+            ).rows,
+        )
+    except ExecutionError:  # a check that cannot run says nothing; the answer stands
+        tied = 0
     answer = format_template_answer(
-        question, answer_plan, result, catalog=scoped, compiled=compiled
+        question, answer_plan, result, catalog=scoped, compiled=compiled, tied_past_limit=tied
     )
     rows = [[format_result_value(c) for c in row] for row in result.rows]
     column_units = result_column_units(
@@ -590,6 +611,7 @@ def _finish(
         result_fingerprint=fingerprint,
         duration_ms=timer.ms() if timer is not None else 0.0,
         chosen_from=chosen_from,
+        tied_past_limit=tied,
     )
     write_trace(record)
     evidence = build_evidence(
@@ -606,6 +628,7 @@ def _finish(
         policy_checks=policy_checks,
         gate_fingerprints=gate_fingerprints,
         chosen_from=chosen_from,
+        tied_past_limit=tied,
     )
     return AskOutcome(
         status="ok",

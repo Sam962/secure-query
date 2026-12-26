@@ -342,9 +342,9 @@ def resolve_warehouse_token(principal: Principal | None) -> str:
     user_token = (principal.warehouse_token if principal is not None else None) or None
     if not user_token:
         raise ExecutionError(
-            "end-user Databricks identity required: set principal warehouse_token "
-            "(X-Databricks-Access-Token / OAuth on-behalf-of) or "
-            "SECURE_QUERY_DATABRICKS_AUTH=shared for demo only"
+            "end-user Databricks identity required: send the caller's token in "
+            "X-Forwarded-Access-Token (Databricks Apps does, with user authorization on) or "
+            "X-Databricks-Access-Token, or set SECURE_QUERY_DATABRICKS_AUTH=shared for demo only"
         )
     return user_token
 

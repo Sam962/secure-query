@@ -219,6 +219,7 @@ def _run_with_timeout(
     import duckdb
 
     con = duckdb.connect(str(path), read_only=read_only)
+    con.execute("SET enable_external_access = false")  # this database, and no other file on the machine
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="sq-duckdb")
     fut = pool.submit(_execute_once, con, sql, max_rows)
     try:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from sqlglot import exp
+from sqlglot import exp, parse_one
 
 from secure_query.demo.chinook import sample_catalog
 from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
@@ -50,7 +50,139 @@ def test_one_statement_only() -> None:
     ],
 )
 def test_sources_must_be_catalog_tables(sql: str) -> None:
-    assert codes(sql) & {"sql.table_function", "sql.unknown_table"}
+    assert codes(sql) & {"sql.function", "sql.table_function", "sql.unknown_table"}
+
+
+DIALECTS = ["duckdb", "postgres", "databricks"]
+SECRET = "SELECT s.password AS p FROM secrets s"
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+@pytest.mark.parametrize(
+    "sql",
+    [
+        f"WITH secrets AS ({SECRET}) SELECT x.p FROM secrets x",
+        f'WITH "Secrets" AS ({SECRET}) SELECT x.p FROM "Secrets" x',
+        "WITH secrets AS (SELECT COUNT(*) AS n FROM secrets) SELECT n FROM secrets",
+        f"WITH a AS ({SECRET}), secrets AS (SELECT Name FROM Genre) SELECT p FROM a",  # not defined yet
+        f"SELECT p FROM ({SECRET}) q UNION ALL SELECT p FROM (WITH secrets AS (SELECT Name AS p FROM Genre) SELECT p FROM secrets) r",
+        "WITH secrets AS (SELECT Name FROM Genre) SELECT s.password FROM chinook.secrets s",
+    ],
+)
+def test_a_table_outside_the_catalog_cannot_hide_behind_a_with_query_of_its_name(sql: str, dialect: str) -> None:
+    """The first of these was served: the check asked whether a name was known, not what it meant there."""
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(sql, CATALOG.model_copy(update={"sql_dialect": dialect}))
+    assert {e.code for e in info.value.errors} <= {"sql.unknown_table", "sql.quoted_identifier", "sql.parse"}
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+@pytest.mark.parametrize(
+    "clause",
+    [
+        "GROUP BY Country HAVING MIN(ssn) > 'm'",  # was served: qualify does not report it
+        "GROUP BY Country HAVING MIN(\"Email\") > 'm'",
+        "GROUP BY Country HAVING COUNT(*) FILTER (WHERE ssn > 'm') > 1",
+        "GROUP BY Country ORDER BY MIN(ssn)",
+        "QUALIFY ROW_NUMBER() OVER (ORDER BY ssn) = 1",
+        "WHERE ssn > 'm'",
+    ],
+)
+def test_a_column_the_catalog_does_not_open_is_refused_in_every_clause(clause: str, dialect: str) -> None:
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(f"SELECT Country FROM Customer {clause}", CATALOG.model_copy(update={"sql_dialect": dialect}))
+    assert {e.code for e in info.value.errors} <= {"sql.unknown_column", "sql.pii", "sql.quoted_identifier"}
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+def test_what_is_taken_out_of_the_catalog_is_no_longer_read(dialect: str) -> None:
+    """Every shape of test_meaning.py is refused once a table or a column it reads is gone from the
+    catalog, or the column is restricted. A shape added there is covered here."""
+    from tests.test_meaning import STATEMENTS
+
+    catalog = CATALOG.model_copy(update={"sql_dialect": dialect, "metrics": [], "synonyms": [], "certified": []})
+
+    def without(table: str, column: str | None, restrict: bool = False):
+        tables = [t for t in catalog.tables if column or t.name != table]
+        for i, t in enumerate(tables):
+            if t.name == table:
+                kept = [c.model_copy(update={"pii_risk": "high"}) if restrict and c.name == column else c for c in t.columns]
+                tables[i] = t.model_copy(update={"columns": [c for c in kept if restrict or c.name != column]})
+        return catalog.model_copy(update={"tables": tables})
+
+    tried = 0
+    for sql in STATEMENTS:
+        try:
+            reads = validate_sql(sql, catalog)
+        except SqlValidationFailed:
+            continue  # not this dialect's SQL
+        smaller = [without(t, None) for t in reads.tables]
+        smaller += [without(t, c, restrict) for t, c in reads.columns for restrict in (False, True)]
+        for less in smaller:
+            tried += 1
+            with pytest.raises(SqlValidationFailed):
+                validate_sql(sql, less)
+    assert tried > 200
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+@pytest.mark.parametrize(
+    "call",
+    [
+        "SECRET('scope', 'key')",  # Databricks looks it up
+        "AI_CLASSIFY(Name, ARRAY('a', 'b'))",  # sends stored values to a model
+        "AI_QUERY('m', Name)",
+        "READ_CSV(Name)",
+        "SESSION_USER",
+        "SPACE(2000000000)",
+        "RANDOM()",
+        "UUID()",
+        "other.UPPER(Name)",  # somebody's own function under a known name
+        "other.DATE_PART('year', Name)",
+        "other.MAKE_DATE(1, 1, 1)",
+    ],
+)
+def test_a_function_the_parser_knows_is_not_yet_an_allowed_one(call: str, dialect: str) -> None:
+    """Most of these were served: only names unknown to sqlglot were refused."""
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(f"SELECT {call} AS x FROM Genre", CATALOG.model_copy(update={"sql_dialect": dialect}))
+    assert {e.code for e in info.value.errors} <= {"sql.function", "sql.parse", "sql.misquoted"}
+
+
+@pytest.mark.parametrize(
+    ("dialect", "sql", "code"),
+    [
+        # DuckDB: every column whose name matches, so this showed the restricted Email.
+        ("duckdb", "SELECT * LIKE '%mail%' FROM Customer", "sql.star"),
+        ("duckdb", "SELECT * SIMILAR TO '.*mail.*' FROM Customer", "sql.star"),
+        ("duckdb", "SELECT x FROM (SELECT * GLOB '*mail*' FROM Customer) AS t(x)", "sql.star"),
+        ("databricks", "SELECT * FROM STREAM(Customer)", "sql.forbidden"),
+        ("databricks", "SELECT Name FROM Genre WHERE Name = ${p}", "sql.forbidden"),
+        ("postgres", "SELECT Name INTO copied FROM Genre", "sql.forbidden"),
+        ("postgres", "SELECT Name FROM Genre WHERE Name OPERATOR(other.=) 'Rock'", "sql.forbidden"),
+        # For DuckDB sqlglot writes this one as an endless recursion over SELECT *.
+        ("duckdb", "SELECT Name FROM Genre CONNECT BY PRIOR GenreId = GenreId", "sql.forbidden"),
+    ],
+)
+def test_a_construct_on_no_list_is_refused(dialect: str, sql: str, code: str) -> None:
+    with pytest.raises(SqlValidationFailed) as info:
+        validate_sql(sql, CATALOG.model_copy(update={"sql_dialect": dialect}))
+    assert code in {e.code for e in info.value.errors}
+
+
+def test_databricks_date_functions_sqlglot_does_not_know_are_allowed() -> None:
+    dbx = CATALOG.model_copy(update={"sql_dialect": "databricks"})
+    validate_sql("SELECT COUNT(*) FROM Invoice WHERE InvoiceDate >= MAKE_DATE(2009, 1, 1)", dbx)
+    validate_sql("SELECT WEEKDAY(InvoiceDate) AS d, SUM(Total) FROM Invoice GROUP BY 1", dbx)
+
+
+def test_in_does_not_compare_a_column_with_itself() -> None:
+    """Genre has no CustomerId, so SQL takes the outer one: every customer, or none, without an error."""
+    for test in ("IN", "NOT IN"):
+        trap = f"SELECT COUNT(*) FROM Customer WHERE CustomerId {test} (SELECT CustomerId FROM Genre WHERE Name = 'Rock')"
+        assert codes(trap) == {"sql.unknown_column"}
+    own = "SELECT COUNT(*) FROM Customer c WHERE CustomerId IN (SELECT COALESCE(i.CustomerId, c.CustomerId) FROM Invoice i)"
+    validate_sql(own, CATALOG)
 
 
 def test_unknown_column_is_rejected() -> None:
@@ -218,6 +350,7 @@ ROW_FILTER_PROBES = [
     "WITH all_c AS (SELECT CustomerId FROM Customer) SELECT COUNT(*) FROM all_c",
     "SELECT COUNT(*) FROM (SELECT CustomerId FROM Customer UNION ALL SELECT CustomerId FROM Customer) t",
     "SELECT COUNT(*) FROM chinook.Customer",  # qualified with the catalog's own tenant id
+    "WITH customer AS (SELECT CustomerId FROM Customer) SELECT COUNT(*) FROM customer",  # named like the table
 ]
 
 USA_INVOICES = "SELECT COUNT(*) FROM Invoice i JOIN Customer c ON i.CustomerId = c.CustomerId WHERE c.Country = 'USA'"
@@ -237,6 +370,8 @@ def test_a_table_qualified_with_the_catalogs_own_tenant_is_that_table() -> None:
     sql = validate_sql("SELECT COUNT(*) FROM \"chinook\".\"Customer\" AS c WHERE c.Country = 'USA'", CATALOG).compiled.sql
     assert "chinook" not in sql.lower()
     validate_sql("SELECT c.Country FROM CHINOOK.Customer c", CATALOG)
+    beside = "WITH customer AS (SELECT Name FROM Genre) SELECT Country FROM chinook.Customer"
+    assert 'FROM "Customer" AS "customer"' in validate_sql(beside, CATALOG).compiled.sql
     for other in ("SELECT COUNT(*) FROM other.Customer", "SELECT COUNT(*) FROM main.chinook.Customer"):
         with pytest.raises(SqlValidationFailed) as info:
             validate_sql(other, CATALOG)
@@ -597,6 +732,9 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     assert served.compiled.sql.count("GenreId") == 2 and "GenreId" in served.source_sql  # the wider one
     kept = ask(wide, narrow)
     assert kept.status == "ok" and not kept.from_second_reading and kept.compiled.sql.count("GenreId") == 2
+    trailing = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId < 3"})
+    last = ask(narrow, trailing, lambda q: [("Rock", 1), ("Jazz", 2)] if q.sql.count("GenreId") == 2 else [("Rock",), ("Jazz",)])
+    assert last.status == "ok" and last.from_second_reading  # wherever the extra column stands
     assert ask(narrow, more_rows).clarify_code == "unstable_answer"  # another row is another answer
 
     def one_value(query):  # a count of 2, and the id 2 beside a name
@@ -606,6 +744,130 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
     named = json.dumps({"sql": "SELECT Name, GenreId FROM Genre WHERE GenreId = 2"})
     assert ask(count, named, one_value).clarify_code == "unstable_answer"
 
+
+def test_a_table_joins_itself_on_one_column() -> None:
+    """Products bought together, customers of one city, employees with one manager."""
+    pairs = "FROM InvoiceLine a JOIN InvoiceLine b ON a.InvoiceId = b.InvoiceId AND a.TrackId < b.TrackId"
+    validate_sql(f"SELECT a.TrackId, b.TrackId AS other, COUNT(DISTINCT a.InvoiceId) AS n {pairs} GROUP BY 1, 2", CATALOG)
+    validate_sql(
+        "SELECT a.LastName, b.LastName AS other FROM Customer a "
+        "JOIN Customer b ON a.City = b.City AND a.CustomerId < b.CustomerId",
+        CATALOG,
+    )
+    validate_sql(
+        "SELECT DISTINCT a.InvoiceId FROM InvoiceLine a JOIN InvoiceLine b ON a.InvoiceId = b.InvoiceId "
+        "WHERE a.TrackId = 1 AND b.TrackId = 2",
+        CATALOG,
+    )
+    # Every line meets every other line of its invoice: nothing may be added up or counted over the pairs.
+    assert codes(f"SELECT SUM(a.UnitPrice) AS s {pairs}") == {"sql.fan_out"}
+    assert codes(f"SELECT COUNT(*) AS n {pairs}") == {"sql.fan_out"}
+    assert "sql.join_not_allowed" in codes(
+        "SELECT a.LastName FROM Customer a JOIN Customer b ON a.City = b.Country"
+    )
+
+
+def test_the_gate_takes_a_float_total_added_in_another_order_as_the_same() -> None:
+    """A warehouse returned 2718202629.8114 and 2718202629.8076 for one total, a run apart."""
+    import json
+    from decimal import Decimal
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    one = json.dumps({"sql": "SELECT BillingCountry, SUM(Total) AS t FROM Invoice GROUP BY BillingCountry"})
+    two = json.dumps({"sql": "SELECT BillingCountry, SUM(Total * 1) AS t FROM Invoice GROUP BY BillingCountry"})
+
+    def agree(first, second) -> bool:
+        result = plan_sql_question(
+            "Sales by country?", CATALOG, MockLLMClient([one]), check_client=MockLLMClient([two]),
+            value_probe=lambda query: [("USA", second if "* 1" in query.sql else first), ("Chile", 1.5)],
+        )
+        return result.status == "ok"
+
+    assert agree(2718202629.8114, 2718202629.8076)
+    assert agree(51.06125, 51.06124999999999)  # on the edge of the fourth decimal
+    assert agree(Decimal("5.10"), Decimal("5.1000")) and agree(Decimal("5.10"), 5.1) and agree(Decimal("7.00"), 7)
+    assert not agree(2718202629.81, 2718202712.44)  # one more order
+    assert not agree(20070101311332, 20070101311333)  # an order number, whole or stored as a float
+    assert not agree(20070101311332.0, 20070101311333.0)
+    assert not agree(0.0512, 0.0513)
+
+
+def test_gate_serves_two_years_side_by_side_or_one_under_the_other() -> None:
+    """The same totals, a row for each year or a column: they agree, and the columns are served."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    long = json.dumps({"sql": "SELECT BillingCountry, YEAR(InvoiceDate) AS y, SUM(Total) AS t FROM Invoice GROUP BY 1, 2"})
+    wide = json.dumps(
+        {"sql": "SELECT BillingCountry, SUM(Total) FILTER (WHERE YEAR(InvoiceDate) = 2009) AS a, "
+                "SUM(Total) FILTER (WHERE YEAR(InvoiceDate) = 2010) AS b FROM Invoice GROUP BY 1"}
+    )  # fmt: skip
+    years = [("USA", 2009, 10.5), ("USA", 2010, 12.0), ("Chile", 2009, 3.0), ("Chile", 2010, 2.0)]
+
+    def ask(first: str, second: str, across, down=years):
+        return plan_sql_question(
+            "How did sales change from 2009 to 2010 by country?", CATALOG, MockLLMClient([first]),
+            value_probe=lambda query: across if "FILTER" in query.sql else down,
+            check_client=MockLLMClient([second]),
+        )
+
+    same = [("Chile", 3.0, 2.0), ("USA", 10.5, 12.0)]
+    served = ask(long, wide, same)
+    assert served.status == "ok" and served.from_second_reading and "FILTER" in served.compiled.sql
+    kept = ask(wide, long, same)
+    assert kept.status == "ok" and not kept.from_second_reading and "FILTER" in kept.compiled.sql
+    assert ask(long, wide, [("Chile", 3.0, 2.0, -1.0), ("USA", 10.5, 12.0, 1.5)]).status == "ok"  # and the change
+    one_row = ask(long, wide, [(10.5, 12.0)], [(2009, 10.5), (2010, 12.0)])  # no country
+    assert one_row.status == "ok" and one_row.from_second_reading
+    for other in (
+        [("Chile", 3.0, 2.0), ("USA", 10.5, 12.5)],  # one number differs
+        [("Chile", 3.0, 12.0), ("USA", 10.5, 2.0)],  # the right numbers, one beside another country
+        [("Chile", 3.0, 3.0), ("USA", 10.5, 10.5)],  # one year twice
+        [("Chile", 3.0), ("USA", 10.5)],  # a year is missing
+        [("Chile", 3.0, 2.0)],  # a country is missing
+        [],
+    ):
+        assert ask(long, wide, other).clarify_code == "unstable_answer"
+        assert ask(wide, long, other).clarify_code == "unstable_answer"
+    twice = [("USA", 2009, 10.5), ("USA", 2010, 10.5), ("Chile", 2009, 3.0), ("Chile", 2010, 3.0)]
+    assert ask(long, wide, same, twice).clarify_code == "unstable_answer"  # 2009's numbers in both rows
+
+
+def test_gate_serves_the_reading_with_the_repeated_rows() -> None:
+    """The same rows, one reading with DISTINCT: they agree, and the rows as returned are served (P24)."""
+    import json
+
+    from secure_query.planner import MockLLMClient
+    from secure_query.planner.sql_plan import plan_sql_question
+
+    once = json.dumps({"sql": "SELECT DISTINCT BillingCountry FROM Invoice WHERE Total > 20"})
+    many = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 20"})
+    other_repeats = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 19"})
+    fewer = json.dumps({"sql": "SELECT BillingCountry FROM Invoice WHERE Total > 25"})
+
+    def probe(query):
+        if "> 19" in query.sql:  # the same rows, repeated differently
+            return [("USA",), ("Chile",), ("Chile",)]
+        if "> 25" in query.sql:  # repeats, but not the same rows
+            return [("USA",), ("USA",)]
+        return [("USA",), ("Chile",)] if "DISTINCT" in query.sql.upper() else [("USA",), ("Chile",), ("USA",)]
+
+    def ask(first: str, second: str):
+        return plan_sql_question(
+            "Which countries billed an invoice over 20?", CATALOG, MockLLMClient([first]), value_probe=probe,
+            check_client=MockLLMClient([second]),
+        )
+
+    served = ask(once, many)
+    assert served.status == "ok" and served.from_second_reading and "DISTINCT" not in served.compiled.sql.upper()
+    kept = ask(many, once)
+    assert kept.status == "ok" and not kept.from_second_reading and "DISTINCT" not in kept.compiled.sql.upper()
+    assert ask(many, other_repeats).clarify_code == "unstable_answer"  # both repeat rows, differently
+    assert ask(once, fewer).clarify_code == "unstable_answer"  # other rows
 
 def test_sql_path_applies_row_filters() -> None:
     import json
@@ -658,10 +920,16 @@ def test_pre_aggregated_subquery_joined_on_its_key_is_allowed() -> None:
     )
 
 
-def test_derived_side_of_unknown_grain_is_refused() -> None:
-    assert "sql.fan_out_unknown_grain" in codes(
+def test_a_derived_side_with_several_rows_per_key_is_refused() -> None:
+    assert "sql.fan_out" in codes(
         "SELECT c.Country, SUM(c.SupportRepId) FROM Customer c JOIN "
-        "(SELECT DISTINCT CustomerId FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country"
+        "(SELECT DISTINCT CustomerId, BillingCity FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country"
+    )
+    # Distinct customers meet each customer once.
+    validate_sql(
+        "SELECT c.Country, SUM(c.SupportRepId) FROM Customer c JOIN "
+        "(SELECT DISTINCT CustomerId FROM Invoice) i ON i.CustomerId = c.CustomerId GROUP BY c.Country",
+        CATALOG,
     )
 
 
@@ -826,7 +1094,7 @@ def test_databricks_double_quoted_identifier_is_refused() -> None:
 )
 def test_allowlist_rejects_column_bypasses(sql: str) -> None:
     """COLUMNS(), #n, STRUCT(*) read PII without becoming Column refs — must refuse."""
-    assert codes(sql) & {"sql.forbidden", "sql.pii", "sql.star"}
+    assert codes(sql) & {"sql.function", "sql.forbidden", "sql.pii", "sql.star"}
 
 
 @pytest.mark.parametrize(
@@ -864,8 +1132,44 @@ def test_limit_percent_is_refused() -> None:
 
 
 def test_session_helpers_are_refused() -> None:
-    assert "sql.forbidden" in codes("SELECT VERSION()")
-    assert "sql.forbidden" in codes("SELECT CURRENT_USER")
+    assert "sql.function" in codes("SELECT VERSION()")
+    assert "sql.function" in codes("SELECT CURRENT_USER")
+
+
+def test_a_subquery_named_like_a_table_is_not_taken_for_it() -> None:
+    """It was: a total over it trusted the table's key, and Postgres read the table instead."""
+    several = "(SELECT c.CustomerId, i.InvoiceId FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId)"
+    total = "SELECT SUM(i.Total) AS t FROM Invoice i JOIN customer c ON i.CustomerId = c.CustomerId"
+    assert codes(f"WITH customer AS {several} {total}") == {"sql.fan_out"}
+    validate_sql(f"WITH customer AS (SELECT CustomerId FROM Customer) {total}", CATALOG)
+    free = "WITH customer AS (SELECT Country FROM Customer), customer_2 AS (SELECT Name FROM Genre) SELECT Name FROM customer_2"
+    assert '"customer_3" AS' in validate_sql(free, CATALOG).compiled.sql
+    one = "WITH customer AS (SELECT Country FROM Customer WHERE Country = 'USA') SELECT Country FROM customer"
+    sql = validate_sql(one, CATALOG.model_copy(update={"sql_dialect": "postgres"})).compiled.sql
+    assert sql.count('"Customer"') == 1 and 'FROM "customer_2"' in sql
+
+
+@pytest.mark.parametrize("dialect", ["duckdb", "postgres", "databricks"])
+def test_sorting_by_an_output_named_like_a_table_is_not_a_whole_row(dialect: str) -> None:
+    """`WITH total AS (... AS total) ... ORDER BY total` sorts by the column; a row stays refused."""
+    catalog = CATALOG.model_copy(update={"sql_dialect": dialect})
+    counted = "(SELECT Country, COUNT(*) AS total FROM Customer GROUP BY Country)"
+    for sql in (
+        f"WITH total AS {counted} SELECT Country, total FROM total ORDER BY total DESC",
+        f"WITH total AS {counted} SELECT Country, total - 5 AS gap FROM total AS gap ORDER BY gap",
+        f"WITH gap AS {counted} SELECT a.Country, a.total - 5 AS gap FROM gap a ORDER BY ABS(gap)",
+        "SELECT CustomerId AS c FROM Customer c ORDER BY c",
+    ):
+        validate_sql(sql, catalog)
+    for sql in (
+        "SELECT CustomerId FROM Customer c ORDER BY c",
+        "SELECT CustomerId AS c FROM Customer c ORDER BY LENGTH(CAST(c AS VARCHAR))",
+        "SELECT CustomerId, RANK() OVER (ORDER BY c) AS c FROM Customer c",
+        "SELECT CustomerId AS c FROM Customer c WHERE EXISTS (SELECT 1 FROM Invoice i WHERE CAST(c AS VARCHAR) = 'x')",
+    ):
+        with pytest.raises(SqlValidationFailed) as info:
+            validate_sql(sql, catalog)
+        assert {e.code for e in info.value.errors} <= {"sql.whole_row", "sql.unknown_column"}
 
 
 def test_postgres_whole_row_and_star_casts_are_refused() -> None:
@@ -890,7 +1194,7 @@ def test_databricks_version_sample_struct_are_refused() -> None:
     ):
         with pytest.raises(SqlValidationFailed) as info:
             validate_sql(sql, dbx)
-        assert {e.code for e in info.value.errors} & {"sql.forbidden"}
+        assert {e.code for e in info.value.errors} & {"sql.forbidden", "sql.function"}
 
 
 @pytest.mark.parametrize(
@@ -1011,7 +1315,7 @@ def test_gate_compares_the_whole_answer_not_the_first_rows() -> None:
 def test_current_date_is_allowed_but_not_who_or_where() -> None:
     validate_sql("SELECT InvoiceId FROM Invoice WHERE YEAR(CURRENT_DATE) - YEAR(InvoiceDate) > 10", CATALOG)
     validate_sql("SELECT COUNT(*) FROM Invoice WHERE InvoiceDate < CURRENT_TIMESTAMP", CATALOG)
-    assert "sql.forbidden" in codes("SELECT CURRENT_USER FROM Genre")
+    assert "sql.function" in codes("SELECT CURRENT_USER FROM Genre")
     assert codes("SELECT CURRENT_SCHEMA FROM Genre")  # rejected (parsed here as an unknown column)
 
 
@@ -1221,3 +1525,132 @@ def test_a_cast_that_cuts_values_is_not_the_key(dialect: str, on: str) -> None:
     with pytest.raises(SqlValidationFailed):
         validate_sql(f"SELECT a.name, e.amount FROM account a JOIN event e ON {on}", catalog)
     validate_sql("SELECT a.name, e.amount FROM account a JOIN event e ON CAST(a.id AS VARCHAR) = e.account_id", catalog)
+
+
+LAST_LINE = "FROM InvoiceLine QUALIFY ROW_NUMBER() OVER (PARTITION BY InvoiceId ORDER BY InvoiceLineId DESC) = 1"
+BEST_CITY = """FROM Invoice GROUP BY BillingCountry, BillingCity
+    QUALIFY RANK() OVER (PARTITION BY BillingCountry ORDER BY SUM(Total) DESC) = 1"""
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "databricks"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        f"SELECT InvoiceId {LAST_LINE}",  # the table has more rows than the kernel's limit
+        f"SELECT InvoiceId {LAST_LINE} ORDER BY UnitPrice DESC, InvoiceLineId LIMIT 7 OFFSET 3",
+        f"SELECT DISTINCT UnitPrice {LAST_LINE}",
+        f"SELECT BillingCity, ROUND(SUM(Total), 2) AS Total {BEST_CITY}",
+        f"SELECT BillingCity, ROUND(SUM(Total), 2) AS s {BEST_CITY} ORDER BY s / COUNT(*) DESC, 1 LIMIT 4",
+        f"WITH b AS (SELECT BillingCity, BillingCountry AS kept {BEST_CITY}) SELECT COUNT(*), MAX(kept) FROM b",
+        f"""WITH b AS (SELECT InvoiceId {LAST_LINE} ORDER BY InvoiceId LIMIT 9)
+            SELECT InvoiceId FROM b QUALIFY RANK() OVER (ORDER BY InvoiceId DESC) < 3""",
+        """SELECT InvoiceId, DATE_TRUNC('month', InvoiceDate) AS InvoiceDate FROM Invoice
+            QUALIFY ROW_NUMBER() OVER (PARTITION BY Invoice.InvoiceDate ORDER BY InvoiceId) = 1""",
+    ],
+)
+def test_qualify_keeps_its_meaning_on_an_engine_that_lacks_it(sql: str, dialect: str) -> None:
+    """On Postgres the limit cut rows before the filter. Databricks takes no total in QUALIFY."""
+    import duckdb
+    import sqlglot
+
+    from tests.conftest import CHINOOK_DB
+
+    if not CHINOOK_DB.exists():
+        pytest.skip("Chinook DuckDB missing; run load_chinook")
+    con = duckdb.connect(str(CHINOOK_DB), read_only=True)
+    served = validate_sql(sql, CATALOG.model_copy(update={"sql_dialect": dialect, "max_limit": 1000})).compiled.sql
+    assert ("QUALIFY" in served) == (dialect == "databricks" and "GROUP BY" not in sql)
+    assert bool(parse_one(served, read=dialect).args.get("order")) == sql.endswith(("LIMIT 4", "OFFSET 3"))
+    written, kept = (con.execute(q).fetchall() for q in (sql, sqlglot.transpile(served, read=dialect, write="duckdb")[0]))
+    assert kept == written if sql.endswith(("LIMIT 4", "OFFSET 3")) else sorted(kept) == sorted(written)
+
+
+def test_tie_check_counts_the_rows_a_limit_left_out_that_rank_the_same() -> None:
+    """PLAN P25: the rows past an answer's own LIMIT with its last row's sort values, counted
+    exactly up to TIE_LOOKAHEAD. Nothing runs where nothing can have been cut."""
+    import duckdb
+
+    from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, tied_past_limit
+    from tests.conftest import CHINOOK_DB
+
+    if not CHINOOK_DB.exists():
+        pytest.skip("Chinook DuckDB missing; run load_chinook")
+    con = duckdb.connect(str(CHINOOK_DB), read_only=True)
+    ran: list[str] = []
+
+    def run(check):
+        ran.append(check.sql)
+        return con.execute(check.sql).fetchall()
+
+    def tied(sql: str) -> int:
+        compiled = validate_sql(sql, CATALOG).compiled
+        return tied_past_limit(compiled, CATALOG.sql_dialect, len(con.execute(compiled.sql).fetchall()), run)
+
+    by_count = "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT {}"
+    assert tied(by_count.format(3)) == 1  # Brazil is shown; France has as many invoices
+    assert tied(by_count.format(2)) == 0
+    assert tied("SELECT BillingCountry, COUNT(*) FROM Invoice GROUP BY BillingCountry ORDER BY 2 LIMIT 1") == 14
+    assert tied("SELECT Name FROM Track ORDER BY MediaTypeId LIMIT 1") == TIE_LOOKAHEAD
+    assert len(ran) == 4
+    for nothing_cut in (
+        "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC",  # the kernel's LIMIT
+        "SELECT BillingCountry FROM Invoice LIMIT 2",  # no sort of its own
+        "SELECT DISTINCT BillingCountry FROM Invoice ORDER BY BillingCountry LIMIT 2",  # added columns change the rows
+        by_count.format(100),  # fewer rows than the LIMIT
+    ):
+        assert tied(nothing_cut) == 0
+    assert len(ran) == 4
+
+
+def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
+    """The kernel's tie-breakers render as `1 NULLS LAST` on Databricks; the check drops them."""
+    from secure_query.kernel.sql_validate import tied_past_limit
+
+    catalog = CATALOG.model_copy(update={"sql_dialect": "databricks"})
+    sql = "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT 3"
+    compiled = validate_sql(sql, catalog).compiled
+    assert "1 NULLS LAST" in compiled.sql
+    checks: list[str] = []
+
+    def run(check):
+        checks.append(check.sql)
+        return [("USA", 91), ("Canada", 56), ("Brazil", 35), ("France", 35), ("Germany", 28)]
+
+    assert tied_past_limit(compiled, "databricks", 3, run) == 1
+    assert checks[0].endswith("ORDER BY COUNT(*) DESC LIMIT 103") and "AS tie_key_0" in checks[0]
+    unreadable = compiled.__class__(sql="SELECT (( FROM", plan_hash="x", sql_hash="x", parameters=[])
+    assert tied_past_limit(unreadable, "databricks", 1, run) == 0 and len(checks) == 1  # the answer stands
+
+
+def test_fetch_first_is_the_limit_it_means() -> None:
+    """Regression: FETCH FIRST 3 ROWS ONLY was dropped, and the answer had the kernel's 1,000 rows."""
+    query = "SELECT Name FROM Genre ORDER BY Name {}"
+    limited = validate_sql(query.format("LIMIT 3"), CATALOG)
+    for written in ("FETCH FIRST 3 ROWS ONLY", "FETCH NEXT 3 ROWS ONLY"):
+        fetched = validate_sql(query.format(written), CATALOG)
+        assert fetched.compiled.sql == limited.compiled.sql and fetched.limit == 3 and fetched.compiled.row_cap is None
+    assert validate_sql(query.format("FETCH FIRST ROW ONLY"), CATALOG).limit == 1
+    assert validate_sql(query.format("FETCH FIRST 5000 ROWS ONLY"), CATALOG).compiled.row_cap == CATALOG.max_limit
+    for more in ("FETCH FIRST 3 ROWS WITH TIES", "FETCH FIRST 3 PERCENT ROWS ONLY"):  # not what LIMIT 3 returns
+        assert "sql.limit" in codes(query.format(more))
+    assert "LIMIT 3)" in validate_sql(
+        "SELECT COUNT(*) FROM Track WHERE GenreId IN (SELECT GenreId FROM Genre ORDER BY Name FETCH FIRST 3 ROWS ONLY)", CATALOG
+    ).compiled.sql
+
+
+@pytest.mark.parametrize(
+    ("sql", "headings"),
+    [
+        ("SELECT COUNT(*) FROM Invoice", ["count"]),
+        ("SELECT BillingCountry, SUM(Total) FROM Invoice GROUP BY BillingCountry", ["billingcountry", "sum_total"]),
+        ("SELECT ROUND(AVG(Total), 2), COUNT(*), COUNT(*) FROM Invoice", ["avg_total", "count", "count_2"]),
+        ("SELECT SUM(Total) / COUNT(*) FROM Invoice", ["result"]),  # an average, so not "sum_total"
+        ("SELECT COUNT(*) FROM Invoice UNION ALL SELECT COUNT(*) FROM Customer", ["count"]),
+        ("SELECT COUNT(*) AS invoices, COUNT(*) FROM Invoice", ["invoices", "count"]),
+        # `count` is a column of the inner query, and ORDER BY means that column
+        ("SELECT COUNT(*) FROM (SELECT BillingCountry AS count FROM Invoice) s GROUP BY count ORDER BY count", ["count_2"]),
+    ],
+)
+def test_a_computed_column_gets_a_heading_a_person_can_read(sql: str, headings: list[str]) -> None:
+    """The parser's stand-in was `_col_0`, on a quarter of the answers (PLAN 18.4)."""
+    assert parse_one(validate_sql(sql, CATALOG).compiled.sql, read="duckdb").named_selects == headings

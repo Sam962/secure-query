@@ -38,6 +38,9 @@ class PlannerResult:
     blocked: CompiledQuery | None = None
     """A valid query a guard refused. Never executed by the product; the eval harness
     runs it to score whether the guard blocked a right or wrong answer."""
+    readings_differ_on: tuple[str, ...] = ()
+    """On an `unstable_answer` refusal, the kinds of difference its message names (unmatched_rows,
+    filter, columns, ...); empty when none could be named."""
     second_blocked: CompiledQuery | None = None
     """On an `unstable_answer` refusal, the second reading's query (None when it had none),
     scored by the eval harness the same way: was either reading right?"""

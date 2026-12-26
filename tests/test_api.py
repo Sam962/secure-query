@@ -130,6 +130,28 @@ def test_token_mode_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     assert body["status"] in {"confirm", "ok", "clarify"}
 
 
+@pytest.mark.parametrize("path", ["/ask", "/ask/review", "/ask/execute"])
+def test_the_callers_warehouse_token_reaches_the_query(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """Databricks Apps forwards the caller's token as X-Forwarded-Access-Token (PLAN 19.1); other
+    gateways send X-Databricks-Access-Token. The platform's wins; without either there is none,
+    and execute_databricks refuses instead of using the service's own."""
+    seen = []
+
+    def record(question, *, principal, **_):
+        seen.append(principal.warehouse_token)
+        raise fastapi.HTTPException(status_code=418)
+
+    monkeypatch.setattr("secure_query.api.http.ask", record)
+    monkeypatch.setattr("secure_query.api.http.execute_reviewed", record)
+    body = {"question": "revenue by country"} | ({"plan_hash": "h"} if path == "/ask/execute" else {})
+    apps, gateway = {"X-Forwarded-Access-Token": "apps"}, {"X-Databricks-Access-Token": "gateway"}
+    for headers in (apps, gateway, apps | gateway, {}):
+        assert client.post(path, json=body, headers=headers).status_code == 418
+    assert seen == ["apps", "gateway", "apps", None]
+
+
 def _sql_json(group_column: str) -> str:
     return json.dumps(
         {"sql": f'SELECT "{group_column}", COUNT(*) AS invoice_count FROM "Invoice" '

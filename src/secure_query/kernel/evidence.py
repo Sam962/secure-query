@@ -41,6 +41,10 @@ class EvidenceBundle:
     """The refusal (trace id) whose disagreeing readings offered this query: the person chose it."""
     offered_readings: tuple[str, ...] = ()
     """On a refusal that showed the disagreeing readings: each one's sql_hash."""
+    tied_past_limit: int = 0
+    """Rows the answer's own LIMIT left out that rank the same as its last row (the answer says so)."""
+    readings_differ_on: tuple[str, ...] = ()
+    """On a refusal whose two readings disagreed: the kinds of difference its message names."""
     signature: str = ""
 
     def payload_for_sign(self) -> dict[str, Any]:
@@ -51,6 +55,10 @@ class EvidenceBundle:
             data.pop("chosen_from")
         if not data["offered_readings"]:
             data.pop("offered_readings")
+        if not data["tied_past_limit"]:
+            data.pop("tied_past_limit")
+        if not data["readings_differ_on"]:
+            data.pop("readings_differ_on")
         return data
 
     def sign(self) -> EvidenceBundle:
@@ -74,6 +82,7 @@ SQL_PATH_CHECKS = (
     "no_pii_high",
     "approved_joins",
     "fan_out",
+    "owner_rules",
     "row_filters",
     "read_only",
     "limit_capped",
@@ -97,6 +106,8 @@ def build_evidence(
     gate_fingerprints: tuple[str, ...] = (),
     chosen_from: str | None = None,
     offered_readings: tuple[str, ...] = (),
+    tied_past_limit: int = 0,
+    readings_differ_on: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Return a signed evidence dict ready for AskOutcome / API responses.
 
@@ -127,5 +138,7 @@ def build_evidence(
         gate_fingerprints=gate_fingerprints,
         chosen_from=chosen_from,
         offered_readings=tuple(offered_readings),
+        tied_past_limit=tied_past_limit,
+        readings_differ_on=tuple(readings_differ_on),
     ).sign()
     return bundle.to_dict()

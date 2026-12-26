@@ -80,6 +80,8 @@ def test_a_person_sees_only_certified_answers_over_tables_they_may_read() -> Non
     both = CATALOG.model_copy(update={"certified": [
         *CATALOG.certified,
         CertifiedQuery(id="invoices", question="How many invoices?", sql='SELECT COUNT(*) FROM "Invoice"'),
+        CertifiedQuery(id="hidden", question="Total billed?",
+                       sql='WITH "Invoice" AS (SELECT "Total" AS t FROM "Invoice") SELECT SUM(t) FROM "Invoice"'),
     ]})
     scoped = catalog_for_principal(both, Principal(principal_id="p", tenant_id=both.tenant_id,
                                                    allowed_tables=frozenset({"Customer"})))
@@ -151,6 +153,19 @@ def test_a_narrower_confirming_reading_is_checked_against_the_approved_answers_l
     result = plan_sql_question("Which countries do customers live in?", CATALOG,
                                Replies({"certified": "customers_by_country"}), value_probe=probe, check_client=second)
     assert result.status == status
+
+
+def test_the_approved_query_is_served_when_the_confirming_reading_shows_more() -> None:
+    def probe(query):
+        rows = [("USA", 13, "x"), ("Canada", 8, "y")]
+        return rows if "MAX" in query.sql else [row[:2] for row in rows]
+
+    second = Replies({"certified": "customers_by_country"},
+                     {"sql": 'SELECT "Country", COUNT(*) AS n, MAX("City") AS c FROM "Customer" GROUP BY "Country"'})
+    result = plan_sql_question("Count customers in each country", CATALOG, Replies({"certified": "customers_by_country"}),
+                               value_probe=probe, check_client=second)
+    assert result.status == "ok" and result.certified_id == "customers_by_country"
+    assert not result.from_second_reading and "MAX" not in result.compiled.sql
 
 
 def test_rows_compared_as_a_set_may_hold_values_that_are_not_hashable() -> None:

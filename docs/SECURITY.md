@@ -4,10 +4,11 @@
 
 | Threat | Control |
 |--------|---------|
-| LLM writes SQL (injection) | Model SQL is parsed, **allowlist**-checked against the catalog, and regenerated (`kernel/sql_validate.py`); its text never runs. COLUMNS/#n/STRUCT/whole-row/VERSION refuse |
-| LLM invents columns/tables | Every expression must resolve to an approved catalog column |
+| LLM writes SQL (injection) | Model SQL is parsed, **allowlist**-checked against the catalog, and regenerated (`kernel/sql_validate.py`); its text never runs. It may hold only the constructs and functions on a list, so what the parser learns later stays closed. Not on it: COLUMNS, `#n`, STRUCT, VERSION, files, secrets, AI functions, who and where the query runs. On DuckDB the engine also refuses every other file on the machine |
+| LLM invents columns/tables | Every expression must resolve to an approved catalog column. A name is judged by what it means where it stands: a WITH query named like a table does not open that table (19.2f) |
 | PII exfiltration | Column policy; high-PII blocked; shapes that skip Column nodes are forbidden |
 | Wrong confident answers | Consistency gate + refusal; adjudicated wrong-rate is the product metric |
+| The model uses its own version of an official number, adds a stock across days, or counts back from today when the data ended earlier | The owner declares the formula, the levels and the last day (`docs/CATALOG_REVIEW.md`, section 6). The kernel puts the formula in and refuses a query that breaks one of the three. Only what is declared is enforced |
 | Over-broad queries | Required `limit`; execute timeout + row cap |
 | Caller claims another identity | Identity from env / Bearer token / SSO header — never from JSON body |
 | Restricted user runs a privileged metric | `catalog_for_principal` drops metrics whose tables are not visible |
@@ -16,6 +17,8 @@
 | Caller runs their own SQL via `/ask/execute` | Reviews are HMAC-signed for the principal (`SECURE_QUERY_REVIEW_SECRET`); unsigned or foreign reviews get 403 |
 | A leaked review is replayed later | The signature carries an expiry (`SECURE_QUERY_REVIEW_TTL_SECONDS`, default 15 minutes) |
 | A person runs a reading the gate refused | Off by default (`SECURE_QUERY_OFFER_READINGS`). Each reading offered passed the validator, its first rows come from the gate's own run as the caller, and its review is signed with the refusal's trace id: the answer's trace line and Evidence Bundle name that refusal (`chosen_from`) and the model that wrote the query. The refusal's own trace line and Evidence Bundle name the readings it showed (`offered_readings`, their sql hashes), which join to the audit rows of the gate's runs |
+| The tie check reads more than the answer | The second statement an answer may run (16.1) is the kernel's rewrite of the validated query: the same tables, filters, row filters and grouping, with its own sort values added as columns (no column the query did not already use) and a LIMIT 100 rows longer. It runs as the caller and is audited; only the count of tied rows leaves it |
+| A refusal's words reveal a policy or a stored value | What two readings disagree on (17.2) is read off their validated queries, validated again without the caller's row filters, so no policy filter can appear. No rows are shown. A value named is one the model wrote, in its stored spelling when the value lookup, run with the caller's row filters, found one. The trace and the Evidence Bundle keep the kinds of difference, never the words |
 | Audit file edited after the fact | Trace and audit lines are hash-chained (`kernel/ledger.py`); `scripts/verify_audit.py` finds an edited or removed line |
 | One caller floods the model or warehouse | Per-person rate limit (`SECURE_QUERY_RATE_LIMIT_PER_MINUTE`, default 60 in production) |
 | Unreviewed catalog reaches production | Startup refuses a catalog without an `approval` record or with `allow_any_join` |
@@ -26,11 +29,15 @@
 | Control | Implementation | Verified by |
 |---------|----------------|-------------|
 | LQP planner never outputs SQL | `planner.plan.parse_plan_json` + `_SQL_LEAK_RE` | `test_planner.py`, CI grep |
-| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, catalog columns only, no PII, no COLUMNS/#n/STRUCT/whole-row, approved joins (derived sides do not auto-approve), fan-out incl. CTE launder, row filters, integer LIMIT | `test_sql_validate.py`, `test_adversarial.py` |
+| Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, made only of listed constructs and functions, catalog columns only, no PII, no whole row, approved joins, row filters, integer LIMIT. Taking a table or column out of the catalog, or restricting it, refuses every query that read it. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
+| The owner's rules hold in every query | `kernel/rules.py`: levels, the end of the data, `METRIC(id)`; the planner refuses a question that names a metric and is not answered with it | `test_rules.py` |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
 | A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |
 | A refusal that showed the readings records which ones | `api/service.py` `_offer`; `kernel/trace.py` and `kernel/evidence.py` `offered_readings` (signed when set) | `test_service.py`, `test_evidence.py` |
+| An answer whose own LIMIT cut through a tie says so, and records the count | `kernel/sql_validate.py` `tied_past_limit`; `api/service.py` `_finish`; `kernel/trace.py` and `kernel/evidence.py` `tied_past_limit` (signed when set) | `test_sql_validate.py`, `test_service.py`, `test_evidence.py` |
+| A refusal names the kinds of difference between its two readings | `kernel/explain.py` `explain_difference`; `planner/sql_plan.py` `_disagreement`; `kernel/trace.py` and `kernel/evidence.py` `readings_differ_on` (signed when set) | `test_explain.py`, `test_service.py`, `test_evidence.py` |
+| The query that runs means what the model wrote | Each planner and kernel rewrite keeps the rows: 75 SQL shapes run as written and through `ask()` | `test_meaning.py` |
 | validate before compile | `validate_and_compile()` | unit tests |
 | AST-only compile | `kernel/compile.py` sqlglot nodes | CI grep (no f-string SQL) |
 | Execute RO + timeout + limit | `engine/execute.py`; Postgres session `default_transaction_read_only`; timeouts cancel the query | `test_execute.py`, `test_postgres.py`, `test_databricks.py` |
@@ -90,7 +97,7 @@ model serving, a self-hosted model) and qualify that model first ([EVAL.md](EVAL
 
 ## Databricks
 
-- `execute_databricks` runs compiled SQL on a SQL warehouse as the **end-user** identity by default (`SECURE_QUERY_DATABRICKS_AUTH=user`): the caller’s token comes from `X-Databricks-Access-Token` / principal `databricks_token` / OAuth on-behalf-of. `shared` mode (service PAT) is demo-only. UC RLS/masks apply to the person asking. On timeout the running statement is cancelled.
+- `execute_databricks` runs compiled SQL on a SQL warehouse as the **end-user** identity by default (`SECURE_QUERY_DATABRICKS_AUTH=user`): the caller’s token comes from `X-Forwarded-Access-Token` (Databricks Apps sets it, and it wins), `X-Databricks-Access-Token` or the principal's `databricks_token`. With none of them the question is refused; the service's own token is never used instead. In a Databricks App, turn on user authorization with a SQL scope (`sql:restricted-query` is the read-only one), set `SECURE_QUERY_AUTH_MODE=header`, and list each person in the principals file under the value Apps sends in `X-Forwarded-User`. This is tested through the API, not yet inside a real App. `shared` mode (service PAT) is demo-only. UC RLS/masks apply to the person asking. On timeout the running statement is cancelled.
 - The warehouse principal must be SELECT-only (USE CATALOG / USE SCHEMA / SELECT). `/ready` checks this when `SECURE_QUERY_DATABRICKS_SCHEMA` is set: `SHOW GRANTS ON SCHEMA` for the current user, 503 on any write-capable privilege. Only direct grants are visible, not grants through groups, so it is a necessary check, not a proof.
 - `draft_catalog` / `fetch_unity_catalog_draft` build an **unapproved** catalog from `information_schema`. Foreign keys come from `referential_constraints` + key/constraint column usage — query failure fails the draft (no silent empty join allowlist). Untagged columns whose names look sensitive (`email`, `phone`, `address`, …) default to `pii=high`; explicit `public` / `pii_none` clears that. A data owner must still review before the object is the planner allowlist.
 - The draft also proposes joins the schema does not declare (`with_discovered_joins`; `--no-joins` turns it off): a column whose every value is stored in another table's key, with names that agree. It runs counts and a NOT EXISTS check with the drafting credentials, reads no `pii=high` column, and sends nothing to the model provider. Proposed joins are printed for the owner and become join keys only through the owner's approval, like any other catalog entry. A wrong join the owner approves would let the model join tables that do not relate, so the review must cover them.

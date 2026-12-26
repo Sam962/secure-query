@@ -5,14 +5,20 @@
 ## What works (verified in code and tests)
 
 - Trust kernel: model SQL → allowlist validate → regenerate → read-only execute → audit + trace.
-- The allowlist refuses COLUMNS(), `#n`, STRUCT(*), whole-row references, VERSION AS OF,
-  TABLESAMPLE, fan-out through a CTE, and derived-side Cartesian joins
+- A query may hold only the constructs and functions on a list (19.2f), so COLUMNS(), `#n`,
+  STRUCT(*), VERSION AS OF, files, secrets and AI functions are refused. So are whole-row
+  references, fan-out through a CTE and derived-side Cartesian joins
   (`tests/test_sql_validate.py`, `tests/test_adversarial.py`).
 - A trace record for every ask, confirm, refuse and execute (`data/trace.jsonl`); the
   question is stored only as a hash.
 - A signed Evidence Bundle on every response, shown in the UI as "Why this was allowed".
   The bundle lists the checks that ran (`SQL_PATH_CHECKS`; the SQL path is the only path).
-- Self-consistency gate: the question is planned twice; different answers refuse.
+- Business rules the owner declares and the kernel enforces: one formula per metric, levels
+  never added up across days, and where the data ends (19.2, `kernel/rules.py`).
+- Joins: the checker works out which ones repeat rows from keys, groups and equalities, and
+  refuses a total over them (19.2b, `kernel/grain.py`).
+- Self-consistency gate: the question is planned twice; different answers refuse, and the
+  refusal names what the two readings disagree on (17.2).
 - A filter on a value that is not stored refuses (`no_stored_value`) and shows close stored values.
 - A ranked or thresholded answer shows the number it was ranked by, whatever the model wrote.
 - Correlated subqueries (`WHERE NOT EXISTS (... = outer.id)`) validate; outer references get
@@ -25,7 +31,8 @@
   key; trace and audit files are hash-chained; per-person rate limit and `/metrics`.
 - Databricks: execution as the end user (`SECURE_QUERY_DATABRICKS_AUTH=user`); the UC
   catalog draft reads real foreign keys; sensitive-looking column names default to high PII.
-- Genie Conversation API client and head-to-head scorecard (code only; no live run yet).
+- Genie Conversation API client and head-to-head scorecard, run live on the stand-in and seven
+  Spider databases.
 
 ## Not production on company data
 
@@ -71,6 +78,368 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 (5%), 7 abstained, 1 harness error; Northwind dev 7/10 right, 3 wrong.
 
 ## Changelog
+
+- **2026-12-23 — PLAN 19.2f: four ways around the catalog found and closed. `main` has them until
+  this branch is merged.** A model-written query could read a table outside the catalog by giving a
+  WITH query its name, a column outside it in HAVING, and on DuckDB a restricted column with
+  `SELECT * LIKE '%mail%'`; and every function the parser knows was allowed, `secret` and
+  `ai_classify` among them. No recorded reply has one of these shapes. The checker now resolves a
+  name where it stands, and a query may hold only listed constructs and functions.
+  - The same cause gave wrong answers in rare shapes, now right or refused: a total over a subquery
+    named like a table (16,263.56 for 2,328.60), QUALIFY with a LIMIT on Postgres, `id IN (SELECT id
+    FROM t)` where t has no id.
+  - Checked: 4,047 attacks, none gets through (38 before). Taking a table or column out of the
+    catalog refuses every query that read it (31,240 cases; 25 failed before). DuckDB's own plans
+    read no column the checker had not named (2,541 queries). 80,000 random queries, no row counted
+    twice. All 3,820 real queries served before still are. No verdict changed by the code on 1,014
+    replayed questions, no model call. 33 of 36 sabotages fail a named test; the other three change
+    no result, or now have a test. 1,042 passed.
+- **2026-12-23 — PLAN 19.3: set-up of the business test begun, not run.** The 25 retail tables are
+  in the workspace and match the source on all 244 columns. Our catalog and the Genie space are
+  written from one source, and the space is created. The questions are unopened and there is no
+  result yet. What is left is listed under 19.3.
+- **2026-12-23 — PLAN 19.2e: a long list is no longer refused because its two readings sort it
+  differently.** The gate compared the first 1,000 rows of each. It now compares whole lists, and
+  one longer than the row limit by what it holds. On the warehouse, 87,788 rows written two ways
+  agree; the same list without one store does not. No verdict changed on 1,014 replayed questions,
+  no model call; 937 tests pass.
+- **2026-12-23 — PLAN 19.2d: a table may be joined to itself on one column.** Products bought
+  together and two employees with one manager were refused; they are served now, and any total
+  over such pairs is still refused. 84,000 random queries, no row counted twice; no verdict
+  changed on 1,014 replayed questions, no model call; 935 tests pass.
+- **2026-12-23 — PLAN 19.2c: a large total is no longer refused because its cents moved.** A
+  warehouse adds floating-point amounts in another order on every run: on 12.6 million real sales
+  rows the same 2.7 billion total came back with other cents, and the gate took that for two
+  answers. Two orders of adding looked like two answers in 28 of 30 tries for the total, 14 to 17
+  of 30 for sales by store or month, and in none now. Order numbers one apart still differ. No
+  verdict changed on 1,014 replayed questions, no model call; 934 tests pass. No earlier suite had
+  totals this large.
+- **2026-12-23 — PLAN 19.2: three business rules the owner declares and the model can't break.**
+  - **One formula per number.** The model writes `METRIC(return_rate)` and the kernel puts the owner's
+    formula there. A question that uses the metric's name is answered with it or refused.
+  - **Levels.** A stock or a balance is never added up across days. The total on one day, at the end
+    of each month, an average and a highest level work. The rule follows a level through subqueries,
+    windows and unions.
+  - **Where the data ends.** "Last month" counts back from the day the owner gives. A query that
+    reads the clock is refused.
+  - A catalog that declares none gets the same prompt and the same checks as before.
+  - **Check.**
+    - Random queries: 390,000 seeds gave 9,691 served level totals, and none added a customer's level
+      on two days. The rule refuses some totals that would have been right by luck (`WHERE level = 3`).
+    - Breaking any one of 32 lines in the new code fails a named test.
+    - Replayed with no model call: Spider dev, KaggleDBQA dev and the stand-in, 1,014 questions, no
+      verdict changed.
+    - Live, through `POST /ask`: 22 business questions I wrote on the made-up bike-share schema, with my
+      own reference SQL. 20 right, 2 refused, none wrong. One refusal was the long and wide tables
+      below; asked again after the change it is right. The other was my data: one amount has two decimals and the other one, DuckDB
+      rounds their union, and the gate caught the 0.04 difference.
+  - **What the live check changed.** The prompt now says how to total a level at the end of each period.
+    `METRIC(id) FILTER (...)` works. The one repair is told everything that is wrong at once. The gate
+    takes "2021 beside 2022" and "2021 above 2022" as the same answer when every number matches, and
+    serves the fuller reading wherever its extra columns stand. Asked again, the two month-end and
+    quarter-end questions needed no repair. 58 calls in all.
+  - **Limits.** A formula reads one table. The checker takes the owner's word that the table has one row
+    for each day and item. My schema and questions are easier than a real company's.
+- **2026-12-23 — PLAN 19.2b: the checker works out which joins repeat rows. More correct queries served, and wrong totals the old one let through refused.**
+  - **Why.** Of 59 correct everyday business queries I wrote over a made-up bike-share schema, the
+    checker refused 24: quantity times price, rows joined first and totalled after, the latest day
+    of each station joined back, this year against last. It knew a few shapes that repeat no rows
+    and refused the rest. No benchmark question had shown it.
+  - **Now** it works from facts: a key fixes its row, a group key its group, an equality each side
+    by the other. A total is right when the row it adds fixes the whole joined row
+    (`kernel/grain.py`, in place of the separate join and fan-out checks). What does not follow
+    from the facts is still refused.
+  - **Old holes, closed.** The old checker served totals that count a value twice: joins inside
+    parentheses, which skipped every join check; a window total, a correlated total or `ROLLUP`
+    subtotals added up again; a customer's number kept as a group key beside their orders and then
+    summed; `EXPLODE` or `UNNEST` in the SELECT.
+  - **Check.**
+
+    | | Old checker | New |
+    |---|---|---|
+    | 59 correct business queries served | 35 | 58 |
+    | 10 wrong-number queries served | 0 | 0 |
+    | 20,000 random queries: served | 5,646 | 8,439 |
+    | … of those, a row counted twice | 80 | 0 |
+
+    315,000 more random queries: 131,875 served, no row counted twice. Breaking any one of 23 rules
+    in the new module fails a named test. Replayed with no model call: KaggleDBQA dev is unchanged,
+    the stand-in gains one right answer, and Spider dev has one more wrong by the key (it counts
+    countries where the question asks for speakers). One more Spider case changed because an
+    approved query's `LIMIT 1` cuts a tie, which DuckDB breaks differently from run to run.
+  - **Still refused though correct:** a month cut from a date joined to a stored month-start column.
+  - **Speed:** about 5 ms a query; past a size limit, what is left counts as unknown.
+  - DuckDB 2.0.0's optimizer returns wrong rows for a few of the random queries (a `LIMIT` over a
+    left join, a first row by `ROW_NUMBER`), so the random test runs with it off.
+- 2026-12-23: **Sign-in works the way Databricks Apps sends it (PLAN 19.1).** Apps forwards the
+  caller's token in `X-Forwarded-Access-Token`; we read only `X-Databricks-Access-Token`, so inside
+  an App every question was refused. All three endpoints now read both, and the platform's wins.
+  Without a token a question is still refused. No test covered this header before; one now does on
+  each endpoint. Checked through the API, not yet inside a real App.
+- **2026-12-23 — PLAN 18.3: when the data has no answer, Genie misleads on 7 of 92 questions and ours on none (p = 0.016).**
+  - **Why.** Every head-to-head so far asked only questions the data can answer, so a refusal
+    could only cost us. This is the other half.
+  - **The questions.** `gpt-6.3-astra` wrote 12 for each of the 8 stand-in databases from their
+    tables and columns: what a person who works with the data would ask, but no column holds.
+    Claude and gpt-5.1 checked all 96 before any run; gpt-5.1 called 4 partly answerable, and
+    they were dropped. The method and the rule were committed, and the rubric written, before
+    the questions existed.
+  - **Result**, one try each on the same warehouse:
+
+    | 92 questions with no answer in the data | Refused | Showed a result, made the gap clear | Misleading answer |
+    |---|---|---|---|
+    | Ours, the shipped default | 92 | 0 | 0 (95% CI 0–4.0%) |
+    | Genie | 77 | 8 | 7 (7.6%, 3.7–14.9%) |
+
+  - **What Genie's 7 are.** Four are a zero from searching a text column for a word: "What
+    percentage of crimes were reported through the online police reporting system?" gets "0% …
+    no crimes were reported using the online system". The other three put another fact in place
+    of the missing one: World Series MVP awards counted as championships, the sample's date
+    given as the harvest date, and the data's year given as the first payment date. Checked in
+    the data: "World Series MVP" is the only award that matched, and no crime outcome mentions
+    CCTV, DNA or online reporting.
+  - **What it does not show.** Genie handled 85 of the 92 honestly. One try each, and one model
+    wrote the questions; they ask for facts that are clearly absent. The near misses, where
+    another column looks close, are 18.2's, and Genie was not asked those: there ours put
+    another column in place of the missing one in 6 of 250, as Claude reads them. Two models
+    rated the replies (they agree on all 15 that show a result), and no person has.
+  - **Time to reply:** median 0.9 s for ours, 7.2 s for Genie.
+  - **File:** `docs/baselines/no-answer-standin-p183-2026-12-23.json`, with the prompts, every
+    question, both replies and both ratings.
+
+- **2026-12-23 — PLAN 18.4: a computed column has a heading a person can read.**
+  - **Before.** A model often writes `SELECT COUNT(*)` without naming the column, and the answer
+    came back under the parser's stand-in, `_col_0`: 23 of our 99 answers on the stand-in, 8 of
+    50 on KaggleDBQA dev and 204 of 739 on Spider dev. No eval saw it, because they compare
+    values and not headings.
+  - **Now** the kernel names it after what it computes: `count`, `avg_age`, `sum_fire_size`. A
+    ratio or a CASE is headed `result`, because naming it after one of its parts would mislead.
+    A name the query or the catalog already uses is never taken, so no reference in the query
+    can change meaning (`_name_outputs` in `kernel/sql_validate.py`).
+  - **Check.** Replayed with no model call: no verdict and no row changes on Spider dev,
+    KaggleDBQA dev and the stand-in (1,014 questions), and no `_col_` heading is left. Asked over
+    HTTP with the live models. 8 new test cases; both guards fail if the name may collide. 790
+    passed.
+
+- **2026-12-23 — PLAN 18.1 and 18.2: a third reader for the questions two readings disagree on. Measured, not shipped.**
+  - **The idea.** Genie's lead in right answers is mostly our refusals, and most of those are two
+    readings that disagree where one is right. `gpt-6.2-sol` read those questions, blind to the
+    other two queries; an answer it shared with either reading was served.
+  - **Result.** Three tries, worst try counts, the first two readings replayed:
+
+    | | Off (shipped) | On | Paired p (right, wrong) |
+    |---|---|---|---|
+    | Spider dev (803) | 662 right, 77 wrong, 64 refused | 680, 102, 21 | 0.00004, 0.00000006 |
+    | KaggleDBQA dev (65) | 43, 7, 15 | 49, 10, 6 | 0.031, 0.25 |
+
+  - **It fails the rule set before the runs, on two of three bars:** Spider dev gains more wrong
+    answers than Phase 12's bar allows, and 25 of the 52 newly served answers match the key
+    (48%; 80% needed). So no stand-in run was made and the code is not in the product.
+  - **What the other 27 are.** Rated as the head-to-heads are: 7 real errors, 20 acceptable. So
+    45 of the 52 (87%) would serve a person and 7 (13%) would mislead. Our answers on the
+    stand-in are at 7 of 99, Genie's at 21 of 144 (15%). Those are other questions, so this is
+    only a guide: the third reader buys answers at about Genie's error rate.
+  - **Questions with no answer (18.2).** 250 made from Spider dev: 150 with a column the answer
+    needs taken out of the catalog, 100 asked of another database. The shipped default answers
+    12, with the third reader 15, and 22 if it may also overrule a first reading that declined
+    (p = 0.002, which fails). All 100 asked of another database are refused by the default. Of
+    its 12 answers, 6 are right by another route and 6 use another column in place of the
+    missing one, as Claude reads them (not rated).
+  - **Files:** `docs/baselines/third-reader-gpt62sol-p181-2026-12-23.{json,patch}`. The patch has
+    the code and 3 tests, off unless `SECURE_QUERY_TIE_MODEL` is set.
+
+- **2026-12-23 — PLAN 17.3: the second reader at temperature 0 (P26, Sam's decision). Shipped by its rule; no gain shown.**
+  - **What changed.** When the gate's second reader is another model (`gpt-6.1-terra` by
+    default), it reads at temperature 0 instead of 0.7. A model that reads twice itself keeps
+    0.7.
+  - **Dev.** Three tries each, a question's verdict is its worst try, and the first reading is
+    replayed, so only the second reader's replies are new:
+
+    | | 0.7 | 0 | Paired p (right, wrong) | Per ask, 0.7 → 0 |
+    |---|---|---|---|---|
+    | Spider dev (803) | 659 right, 78 wrong, 66 refused | 662, 76, 65 | 0.55, 0.69 | right 83.1 → 83.4%, wrong 9.0 → 8.8%, refused 7.9 → 7.8% |
+    | KaggleDBQA dev (65) | 41, 7, 17 | 43, 7, 15 | 0.63, 1 | right 67.7 → 69.2%, wrong 10.3 → 10.3%, refused 22.1 → 20.5% |
+
+    With 17.1's fix the shipped code gives Spider dev 662, 77 and 64 (dev_0783, see 17.1), and
+    the same on KaggleDBQA dev.
+  - **The stand-in**, the one run the rule allows:
+
+    | | Right | Refused | Real errors | Acceptable answers |
+    |---|---|---|---|---|
+    | 0.7 (15.1) | 70 | 49 | 5 (3.4%, 1.5–7.8%) | 92 |
+    | 0 | 70 | 47 | 7 (4.8%, 2.3–9.6%) | 92 |
+
+    - The two more real errors are within noise (p = 0.5). Per ask the two are the same: 53.0%
+      right, 16.4% wrong, 30.6% refused.
+    - They are Pesticide_001 and WorldSoccerDataBase_007. At 0.7 all three tries refused each of
+      them; at 0 both models make the same mistake in two tries of three. P26 named this
+      risk, and the dev suites did not show it.
+    - **Against Genie, paired:** real errors 4 only ours, 18 only Genie's (p = 0.0043; 3 and 19
+      before); right answers 7 and 27 (p = 0.00082); acceptable answers 6 and 37
+      (p = 0.0000016).
+    - **Against Vanna, paired:** real errors 3 and 17 (p = 0.0026); right answers 6 and 24
+      (p = 0.0014); acceptable answers 11 and 37 (p = 0.00022).
+    - Every wrong answer returns rows rated before, so there was nothing new to rate.
+  - **No steadier either.** Questions with the same verdict in all three tries: Spider dev
+    773 → 778 (p = 0.36), KaggleDBQA dev 59 → 60 (p = 1), the stand-in 128 → 125 (p = 0.45).
+    So the runs do not bear out P26's reason, that sampling only adds noise to the check.
+  - **Why it ships.** The rule was set before the runs: dev decides, and the stand-in only
+    confirms. Going back to 0.7 because its stand-in run shows two fewer real errors would
+    be choosing by the holdout. `check_twin` in `planner/llm.py` holds the one condition that
+    undoes it, if Sam prefers 0.7.
+  - **Model calls:** 2,897 on dev and 475 on the stand-in. The question to Sam said about 2,600
+    for dev.
+  - **Files:**
+    - `docs/baselines/{spider-dev-certifyhalf,kaggledbqa-dev-warehouse-loo,standin}-gpt6luna-p173-2026-12-23.json`;
+    - `docs/baselines/second-reader-temperature-p173-2026-12-23.json`, every arm's verdict in
+      each try;
+    - `docs/adjudication/standin-gpt6luna-p173-2026-12-23-labels-by-arm.json`.
+
+- **2026-12-23 — PLAN 17.2: a refusal names what its two readings disagree on (P27, Sam's decision).**
+  - **What changed.** The refusal used to ask for "the exact measure, filters or time period".
+    It now says what to settle. Two live ones, from Spider dev:
+    - "Only one reading includes singer rows that have no song."
+    - "One reading requires that GovernmentForm is 'Republic'; the other requires that
+      GovernmentForm contains 'republic'."
+    When only one reading produced a query, the refusal says that instead of "different
+    answers".
+  - **How.** The kernel reads the sentences off the two validated queries, with no model call:
+    at most two, the most telling first (unmatched rows, filters, columns, ranking, row limit,
+    duplicates, grouping, tables). No rows are shown.
+    - Plain SELECTs over catalog tables only. A UNION, an EXCEPT, a CTE or a derived table
+      gets the old wording.
+    - The caller's row filters are left out of the comparison, so a policy never shows.
+    - The trace and the signed Evidence Bundle keep the kinds only (`readings_differ_on`,
+      signed when set, so earlier bundles still verify). The words can quote the question.
+  - **Coverage on recorded disagreements:** 38 of 42 on Spider dev and 12 of 12 on KaggleDBQA
+    dev. Not named: dev_0563, dev_0645 and dev_0646 (EXCEPT) and dev_0744 (a derived table).
+    The sentences were read against their queries. Graded results do not change: a refusal
+    stays a refusal.
+  - **Checked for false statements**, since a person acts on them. On 229 other pairs of Spider
+    dev readings, 202 get a sentence, the same one from either side, and a query never
+    differs from itself. Drafts that said something untrue were fixed and tested: a column
+    both readings show called missing from one, `NOT ILIKE` described as "contains", and a
+    condition inside a CASE taken for a filter.
+  - **A correction.** P27's entry said the columns shown differ in 29 of the 42. It is 25.
+  - **Tests:** `test_explain.py`, `test_service.py` (the words, the trace, the bundle and the
+    row filter) and `test_evidence.py`. They fail on the old code.
+  - **Not known:** whether people then answer in one try. No person has used it.
+
+- **2026-12-23 — PLAN 17.1: two rewrites changed what a query means. Fixed.**
+  - **`NOT LIKE` ran without its NOT.** "Does not contain" returned the rows that do contain.
+    The rewrite that makes LIKE ignore letter case rebuilt the node from its two operands,
+    and the installed sqlglot (30.41.0) keeps the NOT of `x NOT LIKE 'p'` in a third
+    argument. `NOT x LIKE 'p'` was not affected.
+    - **The gate could not see it.** Both readings pass through the same rewrite, so they
+      agreed, and the wrong answer was served with a signed Evidence Bundle.
+    - **Seen live** through `ask()` with both models on Spider dev databases, before and after
+      the fix:
+
+      | Question | Old code | Fixed | Direct count |
+      |---|---|---|---|
+      | Countries whose name does not contain "Islands" | 15 | 224 | 224 |
+      | Cities whose name does not contain "San" | 145 | 3,934 | 3,934 |
+      | Singers whose name does not include "Jo" | 2 | 4 | 4 |
+
+    - **Reach.** 33 of 28,167 recorded Spider dev replies write it (questions about countries
+      that are not a republic), and none of KaggleDBQA dev's 2,516 or the stand-in's 3,124.
+      No reference query of KaggleDBQA (146) or Spider dev does. So the numbers against Genie
+      and Vanna stand. Those suites could not have shown this bug. Spider test was not
+      scanned.
+    - **Since when.** The rewrite dates from 2026-10-07. When sqlglot began to keep the NOT
+      there was not checked.
+    - **One recorded answer gets worse.** dev_0783 (Spider dev) was refused because the bug
+      had inverted one of its two readings. Both now say "does not contain 'Republic'", the
+      reference means "is not 'Republic'", and the answer is served and graded wrong.
+  - **`FETCH FIRST n ROWS ONLY` lost its n.** Up to the kernel's row cap came back. It is now
+    the LIMIT it means; `WITH TIES` and `PERCENT` are refused. No recorded reply writes it.
+  - **How the other rewrites were checked.** Each SQL shape ran twice: as written, directly on
+    the database, and through `ask()` with the model's reply mocked.
+    - DuckDB, 182 shapes: 173 returned the same rows, 7 were refused, 2 are not valid there.
+    - Databricks, 152 shapes: 112 the same, 13 refused, 25 not valid there. Two differ, and
+      neither is a fault: LIKE ignores letter case by design, and an interval prints in
+      another format.
+  - **Tests:** `tests/test_meaning.py` keeps 75 shapes on the Chinook data. Three fail on the
+    old code, all from these two bugs. Also `test_sql_values.py`, `test_sql_validate.py` and
+    `test_warehouse_convert.py`.
+
+- **2026-12-23 — PLAN 16.1: an answer whose LIMIT cuts through a tie says so (P25, Sam's decision).**
+  - **What changed.** Some answers sort with their own ORDER BY ... LIMIT n and return n
+    rows. Those now run one more statement: the same query with its sort values added as
+    columns and 100 more rows. When rows past the cut rank the same as the last row
+    shown, the answer says how many: "Tie at the limit: 11 more rows rank the same as the
+    last row shown and were left out" ("100 or more" at the bound). The trace and the
+    signed Evidence Bundle carry the count (`tied_past_limit`, signed only when set, so
+    earlier bundles still verify). The rows, the served SQL and graded results do not
+    change.
+  - **Not the mechanism in the question to Sam.** That said the same statement would fetch
+    an extra row. It would have put added columns and a larger LIMIT into the SQL people
+    see, and into every runner that executes it, and one extra row cannot give a count.
+    - The kernel writes the second statement from the validated query: same tables,
+      filters and row filters, and no column the query did not already use.
+    - It runs as the caller and is audited; only the count leaves it.
+    - On the warehouse it took 164–189 ms, against 162–442 ms for the answers.
+  - **Skipped:** a LIMIT the kernel imposed (the answer is already marked truncated),
+    DISTINCT and set operations (added columns would change their rows), and a tie inside a
+    subquery (dev_0955's kind).
+  - **Measured on the answers 15.1's runs served**, through the same function:
+    - Spider dev: 135 of 737 answers ran the check (18%). 35 now say so: 28 graded right,
+      7 wrong, one at the bound.
+    - The stand-in, on the warehouse: 45 of 97 ran the check, and 3 say so (rated right,
+      benchmark fault and ambiguous). None of the 5 real errors is a tie, so the
+      head-to-head counts stand.
+  - **Tests:**
+    - `tests/test_sql_validate.py`: counts on the Chinook data (1, 0, 14, the bound).
+      Nothing runs for the kernel's LIMIT, a query without a sort, DISTINCT, or fewer rows
+      than the LIMIT. Databricks' `1 NULLS LAST` tie-breakers are dropped.
+    - `tests/test_service.py`: the answer, the trace and the bundle give the count, and
+      the rows do not change.
+    - `tests/test_evidence.py`: signed when set; earlier bundles still verify.
+    - All four fail on the old code; 699 passed.
+    - Reviewing the change found that SQL sqlglot cannot read back would have made the
+      check, and so the answer, fail. Such SQL is now not checked and the answer stands
+      (tested).
+  - **Live check** through `ask()` with both models.
+    - Spider dev on DuckDB: dev_0027 (1 more year with 3 concerts) and dev_0165 (2 more
+      models with the same horsepower) show the line. dev_0018 ran the check, found no
+      tie and shows nothing.
+    - The warehouse: GeoNuclearData_005 and _013 each show "1 more row" (two reactors of
+      1,660 MW). The check ran on Databricks with the kernel's `1 NULLS LAST` dropped, and
+      each bundle verifies.
+    - The live planner refused the four flight_2 questions this time, and
+      TheHistoryofBaseball_010's two readings disagreed.
+
+- **2026-12-23 — PLAN 15.1: the same rows, one reading with DISTINCT (P24, Sam's decision).**
+  - **What changed.** Sam chose the rule on 2026-12-23. One reading's answer may show each of
+    its rows once while the other's shows the same rows with some repeated (one wrote
+    DISTINCT, the other did not). Those readings now agree, and the one with the repeats is
+    served. When both repeat rows, differently, they still disagree.
+  - **Measured by replaying the shipped arms** (0 new model calls):
+
+    | | Before (13.2, 13.3) | With 15.1 |
+    |---|---|---|
+    | Spider dev certify-half | 655 right, 77 wrong, 71 refused | 658, 79, 66 |
+    | KaggleDBQA dev | 41 right, 7 wrong, 17 refused | unchanged |
+    | Stand-in | 69 right, 50 refused, 5 real errors, 91 acceptable | 70, 49, 5, 92 |
+
+    - **Spider dev:** the five questions 14.2 found are now answered: four right and one
+      wrong. The wrong one, dev_0171, serves 252 rows where the reference keeps DISTINCT's 26.
+    - **A sixth change is not the code's.** dev_0955's certified SQL takes the least common
+      breed with LIMIT 1, and two breeds tie. The same SQL gave the other answer in 6 of 40
+      runs.
+    - **The stand-in:** TheHistoryofBaseball_004 is answered, right. No answer needed a new
+      rating.
+    - **Against Genie:** real errors 3 only ours, 19 only Genie's (p = 0.00086); acceptable
+      answers 8 and 39 (p = 0.0000055). **Against Vanna:** real errors 3 and 19; acceptable
+      answers 13 and 39 (p = 0.00041).
+  - **Tests:** `tests/test_sql_validate.py`. The reading with the repeats is served from
+    either side; readings that both repeat rows, differently, or show other rows are still
+    refused. The test fails on the old code; 695 passed.
+  - **Live check** through `ask()` with both models, Spider dev on DuckDB, the five questions.
+    - First run: dev_0171 and dev_0768 were answered by the first reading. The other three
+      refused, because the second reader (temperature 0.7) wrote other queries that time.
+    - Second run of those three: each served the second reading's rows with the repeats
+      (6, 33 and 33 rows, the recorded answers graded right), written by `gpt-6.1-terra`.
 
 - **2026-12-23 — PLAN 14.4: a refusal that shows the readings records which ones.**
   - **Found reviewing 14.2.** With `SECURE_QUERY_OFFER_READINGS` on, a refusal shows two

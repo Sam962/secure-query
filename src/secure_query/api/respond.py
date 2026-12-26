@@ -12,6 +12,7 @@ from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
 from secure_query.kernel.explain import explain_plan
 from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.sql_validate import TIE_LOOKAHEAD
 
 # Binary float dust around invoice money (523.0600000000003).
 _CENT_REL_TOL = 1e-8
@@ -115,6 +116,18 @@ def money_scale_note(
     )
 
 
+def tie_note(tied: int) -> str | None:
+    """The line for rows the query's own LIMIT left out that rank the same as the last row
+    shown (PLAN P25)."""
+    if tied < 1:
+        return None
+    if tied >= TIE_LOOKAHEAD:
+        return f"Tie at the limit: {TIE_LOOKAHEAD} or more rows rank the same as the last row shown and were left out."
+    if tied == 1:
+        return "Tie at the limit: 1 more row ranks the same as the last row shown and was left out."
+    return f"Tie at the limit: {tied} more rows rank the same as the last row shown and were left out."
+
+
 def format_template_answer(
     question: str,
     plan: LogicalPlan | None,
@@ -123,6 +136,7 @@ def format_template_answer(
     catalog: Catalog | None = None,
     compiled: CompiledQuery | None = None,
     max_rows_show: int = 10,
+    tied_past_limit: int = 0,
 ) -> str:
     """Deterministic answer: explain-back + small result table. No LLM."""
     units = result_column_units(
@@ -132,6 +146,9 @@ def format_template_answer(
     if plan is not None:
         lines.append(f"Plan: {explain_plan(plan)}")
     lines.append(f"Rows returned: {len(result.rows)}" + (" (truncated)" if result.truncated else ""))
+    tie = tie_note(tied_past_limit)
+    if tie:
+        lines.append(tie)
     note = money_scale_note(result.columns, result.rows, units)
     if note:
         lines.append(note)

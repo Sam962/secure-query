@@ -286,7 +286,9 @@ def _principal_and_catalog(
             authorization=authorization,
             forwarded_user=x_forwarded_user or x_databricks_user,
             client_host=request.client.host if request.client else None,
-            warehouse_token=x_databricks_access_token,
+            # Databricks Apps forwards the caller's token in this header and sets it itself, so it
+            # wins over one the client sent.
+            warehouse_token=request.headers.get("x-forwarded-access-token") or x_databricks_access_token,
         )
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

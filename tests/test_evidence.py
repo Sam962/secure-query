@@ -60,6 +60,30 @@ def test_offered_readings_are_signed_and_earlier_bundles_still_verify() -> None:
     earlier = {k: v for k, v in build_evidence(**fields).items() if k not in ("chosen_from", "offered_readings")}
     assert EvidenceBundle(**{**earlier, "policy_checks": tuple(earlier["policy_checks"]), "gate_fingerprints": ()}).verify()
 
+def test_tied_past_limit_is_signed_and_earlier_bundles_still_verify() -> None:
+    """An answer whose LIMIT cut through a tie signs the count (PLAN 16.1); a bundle signed before
+    the field existed still verifies."""
+    fields = dict(kind="ok", trace_id="t4", question="q", policy_checks=("sql",))
+    raw = build_evidence(**fields, tied_past_limit=11)
+    as_bundle = {**raw, "policy_checks": tuple(raw["policy_checks"]), "gate_fingerprints": (), "offered_readings": ()}
+    assert EvidenceBundle(**as_bundle).verify()
+    assert not EvidenceBundle(**{**as_bundle, "tied_past_limit": 0}).verify()
+    earlier = {k: v for k, v in build_evidence(**fields).items() if k != "tied_past_limit"}
+    assert EvidenceBundle(**{**earlier, "policy_checks": ("sql",), "gate_fingerprints": (), "offered_readings": ()}).verify()
+
+
+def test_what_the_readings_differ_on_is_signed_and_earlier_bundles_still_verify() -> None:
+    """A refusal that names what its two readings disagree on signs the kinds (PLAN 17.2); a bundle
+    signed before the field existed still verifies."""
+    fields = dict(kind="refuse", trace_id="t5", question="q", clarify_code="unstable_answer")
+    raw = build_evidence(**fields, readings_differ_on=("filter", "columns"))
+    lists = {"policy_checks": ("refused",), "gate_fingerprints": (), "offered_readings": ()}
+    assert EvidenceBundle(**{**raw, **lists}).verify()
+    assert not EvidenceBundle(**{**raw, **lists, "readings_differ_on": ("filter",)}).verify()
+    earlier = {k: v for k, v in build_evidence(**fields).items() if k != "readings_differ_on"}
+    assert EvidenceBundle(**{**earlier, **lists}).verify()
+
+
 def test_ask_refuse_includes_evidence(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
     outcome = ask(

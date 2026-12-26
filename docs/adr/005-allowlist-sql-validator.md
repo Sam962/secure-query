@@ -34,6 +34,14 @@ execute and leaked PII. Fan-out aggregates laundered through a CTE, and
 - Evidence Bundle builds on TraceRecord + review HMAC; DPC-lite and link
   confidence thresholds refuse unstable / low-confidence plans.
 
+## Update 2026-12-23
+
+The policy was still a ban list for functions and query shapes: any the parser knew were allowed
+unless named. That let through `SECRET`, `AI_CLASSIFY` and DuckDB's `* LIKE '%mail%'`, which showed
+a restricted column (PLAN 19.2f). `kernel/sql_validate.py` now lists the constructs and functions a
+query may hold, and anything else is refused. To allow one more, add it to the list there with a
+test. An aggregate must be one sqlglot knows as an aggregate, or the double-count check misses it.
+
 ## Update 2026-11-11
 
 Both gates in the last bullet were measured (PLAN 1.4 and 1.5). DPC-lite never changed an

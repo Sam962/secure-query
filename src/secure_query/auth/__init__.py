@@ -51,16 +51,18 @@ class Principal:
 
 
 def _sql_tables(sql: str, dialect: str) -> set[str]:
-    """Tables a query reads (CTE names excluded); a query that does not parse reads everything."""
+    """Tables a query reads, not its WITH queries; a query that does not parse reads everything."""
     import sqlglot
     from sqlglot import exp
 
+    from secure_query.kernel.sql_validate import with_references
+
     try:
         tree = sqlglot.parse_one(sql, read=dialect)
-    except sqlglot.errors.ParseError:
+        seen = with_references(tree)
+    except sqlglot.errors.SqlglotError:
         return {"\0unparseable"}
-    ctes = {c.alias_or_name for c in tree.find_all(exp.CTE)}
-    return {t.name for t in tree.find_all(exp.Table) if t.name not in ctes}
+    return {t.name for t in tree.find_all(exp.Table) if id(t) not in seen}
 
 
 def catalog_for_principal(base: Catalog, principal: Principal) -> Catalog:
@@ -88,6 +90,7 @@ def catalog_for_principal(base: Catalog, principal: Principal) -> Catalog:
         metrics=[m for m in base.metrics if metric_tables(m) <= visible],
         certified=[c for c in base.certified if _sql_tables(c.sql, base.sql_dialect) <= visible],
         instructions=list(base.instructions),
+        data_ends=base.data_ends,
         max_limit=base.max_limit,
         require_limit=base.require_limit,
         sql_dialect=base.sql_dialect,
@@ -175,8 +178,8 @@ def resolve_principal(
 ) -> Principal:
     """Resolve the caller. Never reads identity from a JSON body.
 
-    `warehouse_token` is the end-user Databricks credential forwarded by Apps /
-    OAuth (e.g. X-Databricks-Access-Token). It is never taken from JSON.
+    `warehouse_token` is the end-user Databricks credential, from a header: Databricks Apps
+    sends X-Forwarded-Access-Token, other gateways X-Databricks-Access-Token. Never from JSON.
     """
     mode = auth_mode()
     registry = settings if settings is not None else principal_registry()

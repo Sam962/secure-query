@@ -1,0 +1,607 @@
+diff --git a/src/secure_query/api/service.py b/src/secure_query/api/service.py
+index 70da141..6bc3c73 100644
+--- a/src/secure_query/api/service.py
++++ b/src/secure_query/api/service.py
+@@ -341,7 +341,7 @@ def ask(
+         active_client = get_client()
+         model_id = _client_model_id(active_client)
+     gate_runs: dict[str, ExecutionResult] = {}
+-    checker = _second_reader(active_client)
++    checker, third = _second_reader(active_client), _third_reader(active_client)
+ 
+     def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
+         # The gate compares the answers themselves, so it reads as many rows as an answer may
+@@ -363,9 +363,10 @@ def ask(
+         ).rows,
+         answer_probe=answer_probe,
+         check_client=checker,
++        tie_client=third,
+     )
+-    if planned.from_second_reading:  # the query served is the second reader's
+-        model_id = _client_model_id(checker) or model_id
++    if planned.reader > 1:  # the query served is the second or the third reader's
++        model_id = _client_model_id((checker, third)[planned.reader - 2]) or model_id
+ 
+     if planned.status != "ok" or planned.compiled is None:
+         code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")
+@@ -662,6 +663,12 @@ def _second_reader(client: LLMClient) -> LLMClient | None:
+     return twin() if callable(twin) else None
+ 
+ 
++def _third_reader(client: LLMClient) -> LLMClient | None:
++    """The client that reads the question when the first two disagree, or None when it is off."""
++    twin = getattr(client, "tie_twin", None)
++    return twin() if callable(twin) else None
++
++
+ def production_auth_blocked() -> str | None:
+     """Dev identity is forbidden when SECURE_QUERY_ENV=production."""
+     env = (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower()
+diff --git a/src/secure_query/evals/accuracy.py b/src/secure_query/evals/accuracy.py
+index 5ccc5b2..cfbe3a1 100644
+--- a/src/secure_query/evals/accuracy.py
++++ b/src/secure_query/evals/accuracy.py
+@@ -191,6 +191,7 @@ def run_live_case(
+     sample_client: Any = None,
+     planner: Any = None,
+     check_client: Any = None,
++    tie_client: Any = None,
+     run_sql: RowRunner | None = None,
+ ) -> LiveCaseResult:
+     """`planner` defaults to plan_sql_question (tests may pass a stand-in).
+@@ -208,6 +209,7 @@ def run_live_case(
+             value_probe=partial(_probe, db_path, run_sql=run_sql),
+             answer_probe=partial(_answer_probe, db_path, run_sql=run_sql),
+             check_client=check_client,
++            tie_client=tie_client,
+         )
+     result = LiveCaseResult(case=case)
+     for _ in range(max(1, repeats)):
+diff --git a/src/secure_query/evals/replay.py b/src/secure_query/evals/replay.py
+index e011975..e5b8d03 100644
+--- a/src/secure_query/evals/replay.py
++++ b/src/secure_query/evals/replay.py
+@@ -110,6 +110,11 @@ class ReplayClient:
+         twin = getattr(self._inner, "check_twin", None)
+         return self._store.wrap(twin()) if callable(twin) else None
+ 
++    def tie_twin(self) -> ReplayClient | None:
++        """The inner client's third reader, replayed from the same store (None when it is off)."""
++        twin = getattr(self._inner, "tie_twin", None)
++        return self._store.wrap(twin()) if callable(twin) else None
++
+ 
+ def _key(request: dict[str, Any]) -> str:
+     text = json.dumps(request, sort_keys=True, ensure_ascii=False, default=str)
+diff --git a/src/secure_query/evals/run.py b/src/secure_query/evals/run.py
+index 2edb9a3..efd21b6 100644
+--- a/src/secure_query/evals/run.py
++++ b/src/secure_query/evals/run.py
+@@ -50,6 +50,12 @@ def _second_reader(client, provider: str | None):
+     return twin() if callable(twin) else _client(provider, CHECK_TEMPERATURE)
+ 
+ 
++def _third_reader(client):
++    """The product's third reader (`tie_twin`), or None when it is off or the client is scripted."""
++    twin = getattr(client, "tie_twin", None)
++    return twin() if callable(twin) else None
++
++
+ def main(argv: list[str] | None = None) -> int:
+     load_dotenv()
+     parser = argparse.ArgumentParser(description="Execution-accuracy eval runner")
+@@ -297,7 +303,7 @@ def _run_accuracy(args: argparse.Namespace) -> int:
+         return run_live_case(
+             case, catalog, client, db_path,
+             repeats=args.repeat, samples=args.samples, sample_client=sample_client,
+-            planner=planner, check_client=check_client,
++            planner=planner, check_client=check_client, tie_client=_third_reader(client),
+         )
+ 
+     from concurrent.futures import ThreadPoolExecutor
+diff --git a/src/secure_query/evals/scorecard.py b/src/secure_query/evals/scorecard.py
+index 14ee13f..0ee5e0f 100644
+--- a/src/secure_query/evals/scorecard.py
++++ b/src/secure_query/evals/scorecard.py
+@@ -293,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
+     parser.add_argument("--llm-offline", action="store_true", help="With --llm-cache: never call the model")
+     args = parser.parse_args(argv)
+ 
+-    from secure_query.evals.run import _client, _load_domain_suite, _second_reader
++    from secure_query.evals.run import _client, _load_domain_suite, _second_reader, _third_reader
+     from secure_query.planner import PlannerError
+ 
+     catalog, db_path, cases = _load_domain_suite(args.suite)  # same loader as evals.run
+@@ -336,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
+                     repeats=args.repeat,
+                     planner=plan_sql_question,
+                     check_client=check_client,
++                    tie_client=_third_reader(client),
+                     run_sql=run_sql,
+                 )
+             )
+diff --git a/src/secure_query/planner/llm.py b/src/secure_query/planner/llm.py
+index 47524aa..ef5cfa0 100644
+--- a/src/secure_query/planner/llm.py
++++ b/src/secure_query/planner/llm.py
+@@ -20,6 +20,8 @@ _TIMEOUT_S = 30.0
+ _LOCAL_TIMEOUT_S = 120.0  # a local 7B model can take longer than a hosted API
+ _MAX_RETRIES = 2
+ _MAX_TOKENS = 1200
++_TIE_MAX_TOKENS = 16000  # a reasoning model's hidden tokens count too; what it leaves is not billed
++_TIE_TIMEOUT_S = 120.0
+ _SEED = 7
+ _TOKEN_PARAMS = ("max_completion_tokens", "max_tokens")  # newer OpenAI models / everyone else
+ _OPTIONAL_PARAMS = ("temperature", "seed", "reasoning_effort")
+@@ -120,6 +122,9 @@ class OpenAIClient:
+         self._rejected: set[str] = set()  # parameters this model refused; see _create
+         self._breaker = _breaker_for(provider, base_url or "")
+         self._twin: OpenAIClient | None = None
++        self._tie: OpenAIClient | None = None
++        self._effort: str | None = None  # this client's own reasoning setting, over the environment's
++        self._max_tokens = _MAX_TOKENS
+         self._own_endpoint = provider == "openai" and not base_url
+         self._json_mode = (
+             json_mode if json_mode is not None else provider in ("openai", "groq")
+@@ -154,13 +159,13 @@ class OpenAIClient:
+             "model": self._model,
+             "messages": messages,
+             "temperature": self.temperature,
+-            self._token_param: _MAX_TOKENS,
++            self._token_param: self._max_tokens,
+             "seed": _SEED,
+         }
+         # Reasoning models accept a temperature only with reasoning off, and the two readings
+         # of the self-consistency gate need one. A model without the setting rejects it once
+         # and _create drops it.
+-        effort = (os.environ.get("SECURE_QUERY_REASONING_EFFORT") or "").strip() or (
++        effort = self._effort or (os.environ.get("SECURE_QUERY_REASONING_EFFORT") or "").strip() or (
+             "none" if self.provider == "openai" else ""
+         )
+         if effort:
+@@ -222,6 +227,19 @@ class OpenAIClient:
+             self._twin = twin
+         return self._twin
+ 
++    def tie_twin(self) -> OpenAIClient | None:
++        """The third reader, asked only when the first two disagree (PLAN 18.1); None when
++        SECURE_QUERY_TIE_MODEL is not set. A larger model that reasons before it writes: these
++        are the questions two models read differently."""
++        model = (os.environ.get("SECURE_QUERY_TIE_MODEL") or "").strip()
++        if model and self._tie is None:
++            tie = copy.copy(self)
++            tie._model, tie._effort, tie._max_tokens = model, "medium", _TIE_MAX_TOKENS
++            tie._client = self._client.with_options(timeout=_TIE_TIMEOUT_S)
++            tie._rejected = set()
++            self._tie = tie
++        return self._tie if model else None
++
+     def _create(self, create_kwargs: dict[str, Any]) -> Any:
+         """Send the request, adapting to the model: any model the endpoint serves should work.
+ 
+diff --git a/src/secure_query/planner/result.py b/src/secure_query/planner/result.py
+index 48c7246..4c2fb20 100644
+--- a/src/secure_query/planner/result.py
++++ b/src/secure_query/planner/result.py
+@@ -48,6 +48,11 @@ class PlannerResult:
+     """Execution fingerprints from the self-consistency gate."""
+     certified_id: str | None = None
+     """The analyst-approved answer the question was routed to, if any."""
+-    from_second_reading: bool = False
+-    """The query served is the second reading's: it shows what the first does and more, so
+-    the trace names the second reader's model."""
++    width: int | None = None
++    """How many columns the model's own SELECT has; the kernel only appends after them. None for
++    an approved query."""
++    reader: int = 1
++    """Whose query is served, so the trace names its model: the first reader's, the second's (it
++    shows what the first does and more), or the third's."""
++    agreed: tuple[int, ...] = ()
++    """The two readers whose answers match, when the first two disagreed and a third decided."""
+diff --git a/src/secure_query/planner/sql_plan.py b/src/secure_query/planner/sql_plan.py
+index 8742698..d7049db 100644
+--- a/src/secure_query/planner/sql_plan.py
++++ b/src/secure_query/planner/sql_plan.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ 
+ import itertools
+ import json
++import logging
+ import re
+ import threading
+ from collections import Counter
+@@ -25,7 +26,7 @@ from secure_query.kernel.explain import explain_difference
+ from secure_query.kernel.logical_plan import Filter
+ from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
+ from secure_query.kernel.trace import answer_fingerprint
+-from secure_query.planner.llm import LLMClient
++from secure_query.planner.llm import LLMClient, PlannerError
+ from secure_query.planner.result import PlannerResult
+ from secure_query.planner.sql_values import (
+     ValueProbe,
+@@ -114,6 +115,7 @@ def _parse(raw: str) -> dict:
+     return data
+ 
+ 
++_LOG = logging.getLogger(__name__)
+ _DIFFERENT = "Two independent readings of this question returned different answers, so I won't guess."
+ _ONE_ANSWER = "Only one of two independent readings of this question produced an answer, so I won't guess."
+ _ASK_AGAIN = "Name the exact measure, filters or time period and ask again."
+@@ -286,6 +288,35 @@ def _repeats(probe: ValueProbe, many: Any, once: Any) -> bool:
+     fewer = [tuple(_cell(v) for v in row) for row in fewer]
+     return len(more) > len(fewer) == len(set(fewer)) and set(more) == set(fewer)
+ 
++
++def _agreed(probe: ValueProbe, one: PlannerResult, other: PlannerResult, dialect: str) -> PlannerResult | None:
++    """The reading to serve when two give the same answer, or None when they disagree.
++
++    `one` is served, unless `other` shows what it does and more (the template's type code the
++    question names, beside its id), or the same rows with the repeats `one`'s DISTINCT dropped:
++    nothing either reading shows is dropped.
++    """
++    if one.compiled is None or other.compiled is None:
++        return None
++    # The same query, whatever it names its tables and columns, is the same answer: a capped,
++    # unordered result may come back as a different sample of rows, which is not a disagreement
++    # (Spider dev: 1,504 dates, two names for one sum).
++    if _same_query(other.compiled, one.compiled, dialect):
++        return one
++    own = (one.gate_fingerprints or (_probe_fingerprint(probe, one.compiled),))[0]
++    theirs = (other.gate_fingerprints or (_probe_fingerprint(probe, other.compiled),))[0]
++    if own is not None and theirs != own and one.width is not None:
++        # The other may show more columns (the measure this one left to the kernel, a detail):
++        # the answer shown is confirmed by its first columns.
++        theirs = _probe_fingerprint(probe, other.compiled, one.width)
++    if own is not None and theirs == own:
++        return one
++    for more, fewer in ((other, one), (one, other)):
++        if _shows_more(probe, more.compiled, fewer.compiled) or _repeats(probe, more.compiled, fewer.compiled):
++            return more
++    return None
++
++
+ def _no_stored_value(table: str, column: str, value: str, similar: Sequence[str]) -> str:
+     """What the person asking is told; `similar` are stored values they are allowed to read."""
+     close = f" Stored values close to it: {', '.join(repr(s) for s in similar)}." if similar else ""
+@@ -314,6 +345,7 @@ def plan_sql_question(
+     value_probe: ValueProbe | None = None,
+     check_client: LLMClient | None = None,
+     answer_probe: ValueProbe | None = None,
++    tie_client: LLMClient | None = None,
+ ) -> PlannerResult:
+     """Ask for SQL, validate it, allow `max_repairs` repairs with the validator's errors.
+ 
+@@ -329,6 +361,10 @@ def plan_sql_question(
+     keyword guards on both answer rate and precision). The second reading runs beside the
+     first, so the gate costs one wait, not two.
+ 
++    With `tie_client`, a third model reads the question when the two disagree, without seeing
++    their queries. An answer it shares with one of them is served; otherwise the refusal
++    stands. Nothing is served unless two readings reach the same answer.
++
+     `answer_probe` runs the two readings for that comparison. It should return as many rows
+     as the answer itself may hold; `value_probe` (small, for value lookups) is the fallback,
+     and two answers that only differ after its last row would then pass as equal.
+@@ -351,10 +387,23 @@ def plan_sql_question(
+     )
+     if check_client is None or value_probe is None:
+         return reading(client, answer_probe=None)
++
++    def third_reading() -> PlannerResult | None:
++        try:
++            return reading(tie_client)
++        except PlannerError as exc:  # it only ever adds an answer: without it, the refusal stands
++            _LOG.warning("the third reading failed: %s", exc)
++            return None
++
+     pool = ThreadPoolExecutor(max_workers=1)
+     second = pool.submit(reading, check_client)
+     try:
+-        return reading(client, second_reading=second.result, confirm_client=check_client)
++        return reading(
++            client,
++            second_reading=second.result,
++            confirm_client=check_client,
++            third_reading=third_reading if tie_client is not None else None,
++        )
+     finally:
+         # The first reading may end without asking for the second (a refusal, an error):
+         # cancel it if it has not started, otherwise let it finish unobserved.
+@@ -375,6 +424,7 @@ def _plan_one_reading(
+     answer_probe: ValueProbe | None,
+     second_reading: Callable[[], PlannerResult] | None = None,
+     confirm_client: LLMClient | None = None,
++    third_reading: Callable[[], PlannerResult | None] | None = None,
+     example: CertifiedQuery | None = None,
+ ) -> PlannerResult:
+     """One reading of the question. `second_reading` returns the independent one to compare with.
+@@ -481,79 +531,7 @@ def _plan_one_reading(
+                         raw_responses=raw_responses,
+                         clarify_code="validation_failed",
+                     )
+-            if second_reading is not None and own_fp is not None:
+-                second = second_reading()
+-                # The same query, whatever it names its tables and columns, is the same answer:
+-                # a capped, unordered result may come back as a different sample of rows, which
+-                # is not a disagreement (Spider dev: 1,504 dates, two names for one sum).
+-                same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
+-                if certified_id and second.certified_id == str(certified_id) and confirm_client is not None:
+-                    # Both chose this certified answer, so nothing checked that it answers this
+-                    # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
+-                    # year's. A reading that cannot route, shown the approved query, must agree.
+-                    uncertified = {"certified": []}
+-                    second = _plan_one_reading(
+-                        question,
+-                        catalog.model_copy(update=uncertified),
+-                        confirm_client,
+-                        max_repairs=max_repairs,
+-                        row_filters=row_filters,
+-                        prompt_catalog=(prompt_catalog or catalog).model_copy(update=uncertified),
+-                        relevant_tables=relevant_tables,
+-                        value_probe=value_probe,
+-                        answer_probe=answer_probe,
+-                        example=next(c for c in catalog.certified if c.id == certified_id),
+-                    )
+-                    same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
+-                    width = _model_width(sql, catalog.sql_dialect)  # a measure the kernel adds is not the answer
+-                    if not same_query and width and second.compiled is not None:
+-                        # Its last reply is the query it ran, so it parses.
+-                        shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), catalog.sql_dialect)
+-                        if shown and shown < width:
+-                            # It shows fewer columns than the approved query (the first names,
+-                            # not the first names and ages): the route holds when the approved
+-                            # answer, cut to those leading columns, has the same distinct rows.
+-                            same_query = _probe_fingerprint(answer_probe, validated.compiled, shown, True) == (
+-                                _probe_fingerprint(answer_probe, second.compiled, shown, True)
+-                            )
+-                second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
+-                if not same_query and second_fp != own_fp and width is not None:
+-                    # The second reading may show more columns (the measure this one left to the
+-                    # kernel, a detail): the answer shown is confirmed by its first columns.
+-                    second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
+-                if not same_query and second_fp != own_fp:
+-                    if _shows_more(answer_probe, second.compiled, validated.compiled) or _repeats(
+-                        answer_probe, second.compiled, validated.compiled
+-                    ):
+-                        # The second reading shows what this one does and more (the template's
+-                        # type code the question names, beside its id), or the same rows with
+-                        # the repeats this one's DISTINCT dropped: it is served, so nothing
+-                        # either reading shows is dropped.
+-                        return replace(
+-                            second, question=question, attempts=attempt, errors=errors,
+-                            raw_responses=raw_responses, from_second_reading=True,
+-                        )
+-                if not same_query and second_fp != own_fp and not (
+-                    _shows_more(answer_probe, validated.compiled, second.compiled)
+-                    or _repeats(answer_probe, validated.compiled, second.compiled)
+-                ):
+-                    message, differ_on = _disagreement(sql, second.source_sql, catalog)
+-                    return PlannerResult(
+-                        status="clarify",
+-                        question=question,
+-                        attempts=attempt,
+-                        errors=errors,
+-                        clarify_message=message,
+-                        readings_differ_on=differ_on,
+-                        raw_responses=raw_responses,
+-                        refused=True,
+-                        clarify_code="unstable_answer",
+-                        blocked=validated.compiled,
+-                        second_blocked=second.compiled,
+-                        source_sql=sql,
+-                        second_source_sql=second.source_sql,
+-                    )
+-            return PlannerResult(
++            mine = PlannerResult(
+                 status="ok",
+                 question=question,
+                 compiled=validated.compiled,
+@@ -562,6 +540,72 @@ def _plan_one_reading(
+                 raw_responses=raw_responses,
+                 gate_fingerprints=(own_fp,) if own_fp is not None else (),
+                 certified_id=str(certified_id) if certified_id else None,
++                width=width,
++            )
++            if second_reading is None or own_fp is None:
++                return mine
++            second = second_reading()
++            served = None
++            if certified_id and second.certified_id == str(certified_id) and confirm_client is not None:
++                # Both chose this certified answer, so nothing checked that it answers this
++                # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
++                # year's. A reading that cannot route, shown the approved query, must agree.
++                uncertified = {"certified": []}
++                second = _plan_one_reading(
++                    question,
++                    catalog.model_copy(update=uncertified),
++                    confirm_client,
++                    max_repairs=max_repairs,
++                    row_filters=row_filters,
++                    prompt_catalog=(prompt_catalog or catalog).model_copy(update=uncertified),
++                    relevant_tables=relevant_tables,
++                    value_probe=value_probe,
++                    answer_probe=answer_probe,
++                    example=next(c for c in catalog.certified if c.id == certified_id),
++                )
++                # A measure the kernel adds is not the answer.
++                mine = replace(mine, width=_model_width(sql, catalog.sql_dialect))
++                if mine.width and second.compiled is not None:
++                    # Its last reply is the query it ran, so it parses.
++                    shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), catalog.sql_dialect)
++                    if shown and shown < mine.width:
++                        # It shows fewer columns than the approved query (the first names,
++                        # not the first names and ages): the route holds when the approved
++                        # answer, cut to those leading columns, has the same distinct rows.
++                        cut = [_probe_fingerprint(answer_probe, r.compiled, shown, True) for r in (mine, second)]
++                        served = mine if cut[0] == cut[1] else None
++            served = served or _agreed(answer_probe, mine, second, catalog.sql_dialect)
++            agreed: tuple[int, ...] = ()
++            if served is None and third_reading is not None and (third := third_reading()) is not None:
++                for number, other in ((1, mine), (2, second)):
++                    if other.certified_id and other.certified_id == third.certified_id:
++                        continue  # choosing the same approved answer does not check that it fits
++                    served = _agreed(answer_probe, other, third, catalog.sql_dialect)
++                    if served is not None:
++                        agreed = (number, 3)
++                        break
++            if served is None:
++                message, differ_on = _disagreement(sql, second.source_sql, catalog)
++                return PlannerResult(
++                    status="clarify",
++                    question=question,
++                    attempts=attempt,
++                    errors=errors,
++                    clarify_message=message,
++                    readings_differ_on=differ_on,
++                    raw_responses=raw_responses,
++                    refused=True,
++                    clarify_code="unstable_answer",
++                    blocked=validated.compiled,
++                    second_blocked=second.compiled,
++                    source_sql=sql,
++                    second_source_sql=second.source_sql,
++                )
++            if served is mine:
++                return replace(mine, width=width, agreed=agreed)
++            return replace(
++                served, question=question, attempts=attempt, errors=errors, raw_responses=raw_responses,
++                reader=2 if served is second else 3, agreed=agreed,
+             )
+         except SqlValidationFailed as exc:
+             batch = [f"{e.code}: {e.message}" for e in exc.errors]
+diff --git a/tests/test_service.py b/tests/test_service.py
+index 09dd826..28366e8 100644
+--- a/tests/test_service.py
++++ b/tests/test_service.py
+@@ -288,6 +288,31 @@ def test_second_reader_can_be_another_model(monkeypatch: pytest.MonkeyPatch) ->
+     assert client.check_twin()._model == "other-model" and client._model == "any-model"
+ 
+ 
++def test_a_third_reader_is_off_unless_its_model_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
++    """PLAN 18.1: it reasons, so it needs its own effort, room for hidden tokens and a longer wait."""
++    pytest.importorskip("openai")
++    from secure_query.planner.llm import OpenAIClient
++
++    monkeypatch.delenv("SECURE_QUERY_TIE_MODEL", raising=False)
++    client = OpenAIClient(api_key="sk-test", provider="openai", model="any-model")
++    assert client.tie_twin() is None
++    monkeypatch.setenv("SECURE_QUERY_TIE_MODEL", "larger-model")
++    sent: dict = {}
++
++    def reply(self, kwargs):
++        sent[kwargs["model"]] = kwargs
++        message = type("M", (), {"content": "{}"})
++        choice = type("C", (), {"message": message, "finish_reason": "stop"})
++        return type("R", (), {"choices": [choice], "usage": None})
++
++    monkeypatch.setattr(OpenAIClient, "_create", reply)
++    for reader in (client.tie_twin(), client):
++        reader.complete([{"role": "user", "content": "q"}])
++    tie, first = sent["larger-model"], sent["any-model"]
++    assert tie["reasoning_effort"] == "medium" and first["reasoning_effort"] == "none"
++    assert max(v for k, v in tie.items() if "tokens" in k) > max(v for k, v in first.items() if "tokens" in k)
++
++
+ def test_default_model_is_checked_by_a_different_model(monkeypatch: pytest.MonkeyPatch) -> None:
+     """PLAN 12.1: on OpenAI's own API the default planner model gets a different second reader. It reads
+     at temperature 0 (PLAN 17.3); a model that checks itself must sample, or it repeats itself."""
+diff --git a/tests/test_sql_validate.py b/tests/test_sql_validate.py
+index 3667036..61613b5 100644
+--- a/tests/test_sql_validate.py
++++ b/tests/test_sql_validate.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import re
+ from pathlib import Path
+ 
+ import pytest
+@@ -593,10 +594,10 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
+         )
+ 
+     served = ask(narrow, wide)
+-    assert served.status == "ok" and served.from_second_reading
++    assert served.status == "ok" and served.reader == 2
+     assert served.compiled.sql.count("GenreId") == 2 and "GenreId" in served.source_sql  # the wider one
+     kept = ask(wide, narrow)
+-    assert kept.status == "ok" and not kept.from_second_reading and kept.compiled.sql.count("GenreId") == 2
++    assert kept.status == "ok" and kept.reader == 1 and kept.compiled.sql.count("GenreId") == 2
+     assert ask(narrow, more_rows).clarify_code == "unstable_answer"  # another row is another answer
+ 
+     def one_value(query):  # a count of 2, and the id 2 beside a name
+@@ -608,6 +609,62 @@ def test_gate_serves_the_reading_that_shows_more_columns() -> None:
+ 
+ 
+ 
++def test_a_third_reader_decides_only_a_disagreement() -> None:
++    """Two of three (PLAN 18.1): an answer two readings reach is served; without one, the refusal stands."""
++    import json
++
++    from secure_query.planner import MockLLMClient, PlannerError
++    from secure_query.planner.sql_plan import plan_sql_question
++
++    def count(total: int) -> str:
++        return json.dumps({"sql": f"SELECT COUNT(*) FROM Invoice WHERE Total > {total}"})
++
++    class Unreachable:
++        def complete(self, messages, response_format=None):
++            raise PlannerError("unreachable")
++
++    def ask(first: str, second: str, third):
++        return plan_sql_question(
++            "How many large invoices are there?", CATALOG, MockLLMClient([first]),
++            value_probe=lambda query: [(int(re.search(r"> (\d+)", query.sql).group(1)),)],
++            check_client=MockLLMClient([second]), tie_client=third,
++        )
++
++    for third, reader, agreed, served in ((count(5), 1, (1, 3), "> 5"), (count(9), 2, (2, 3), "> 9")):
++        answer = ask(count(5), count(9), MockLLMClient([third]))
++        assert (answer.status, answer.reader, answer.agreed) == ("ok", reader, agreed) and served in answer.compiled.sql
++    declined = json.dumps({"cannot_answer": True, "reason": "no such column"})
++    assert ask(count(5), declined, MockLLMClient([count(5)])).agreed == (1, 3)  # one of two may decline
++    for third in (MockLLMClient([count(7)]), MockLLMClient([declined]), Unreachable(), None):
++        assert ask(count(5), count(9), third).clarify_code == "unstable_answer"
++
++    class Unasked:
++        def complete(self, messages, response_format=None):
++            raise AssertionError("the first two agree, so the third must not be asked")
++
++    settled = ask(count(5), count(5), Unasked())
++    assert settled.status == "ok" and settled.agreed == ()
++
++
++def test_the_third_reader_does_not_confirm_an_approved_answer_by_choosing_it() -> None:
++    """Choosing the same approved answer does not check that it fits the question."""
++    import json
++
++    from secure_query.kernel.catalog import CertifiedQuery
++    from secure_query.planner import MockLLMClient
++    from secure_query.planner.sql_plan import plan_sql_question
++
++    approved = CertifiedQuery(id="customers", question="How many customers?", sql="SELECT COUNT(*) FROM Customer")
++    routed = json.dumps({"certified": "customers"})
++    own = json.dumps({"sql": "SELECT COUNT(*) FROM Invoice"})
++    planned = plan_sql_question(
++        "How many invoices are there?", CATALOG.model_copy(update={"certified": [approved]}), MockLLMClient([routed]),
++        value_probe=lambda query: [(59 if "Customer" in query.sql else 412,)],
++        check_client=MockLLMClient([own]), tie_client=MockLLMClient([routed]),
++    )
++    assert planned.clarify_code == "unstable_answer"
++
++
+ def test_gate_serves_the_reading_with_the_repeated_rows() -> None:
+     """The same rows, one reading with DISTINCT: they agree, and the rows as returned are served (P24)."""
+     import json
+@@ -634,9 +691,9 @@ def test_gate_serves_the_reading_with_the_repeated_rows() -> None:
+         )
+ 
+     served = ask(once, many)
+-    assert served.status == "ok" and served.from_second_reading and "DISTINCT" not in served.compiled.sql.upper()
++    assert served.status == "ok" and served.reader == 2 and "DISTINCT" not in served.compiled.sql.upper()
+     kept = ask(many, once)
+-    assert kept.status == "ok" and not kept.from_second_reading and "DISTINCT" not in kept.compiled.sql.upper()
++    assert kept.status == "ok" and kept.reader == 1 and "DISTINCT" not in kept.compiled.sql.upper()
+     assert ask(many, other_repeats).clarify_code == "unstable_answer"  # both repeat rows, differently
+     assert ask(once, fewer).clarify_code == "unstable_answer"  # other rows
+ 

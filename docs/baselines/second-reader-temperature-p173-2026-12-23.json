@@ -1,0 +1,10163 @@
+{
+"note": "PLAN 17.3: every question's verdict in each of its three tries, by the second reader's temperature. The dev arms run the code before 17.1 with only the temperature changed; the stand-in's 0 arm also has 17.1 and 17.2, which change no answer there.",
+"verdicts": {
+"spider-dev": {
+"0.7": {
+"dev_0001_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0003_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0005_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0006_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0007_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0009_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0011_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0013_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0016_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0017_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0018_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0019_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0021_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0022_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0023_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0024_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0025_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0027_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0028_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0029_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0030_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0032_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0033_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0034_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0035_concert_singer": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0036_concert_singer": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0037_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0038_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0040_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0042_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0045_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0046_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0047_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0048_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0050_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0054_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0056_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0057_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0058_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0061_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0062_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0063_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0064_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0066_pets_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0068_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0070_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0072_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0073_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0074_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0076_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0077_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0078_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0080_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0081_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0082_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0083_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0084_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0085_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0086_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0088_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0089_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0090_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0092_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0093_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0094_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0096_car_1": [
+"correct",
+"abstained",
+"abstained"
+],
+"dev_0098_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0100_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0102_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0104_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0105_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0106_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0107_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0108_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0109_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0110_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0111_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0112_car_1": [
+"correct",
+"correct",
+"abstained"
+],
+"dev_0113_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0114_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0116_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0117_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0118_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0119_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0120_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0121_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0122_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0123_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0124_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0125_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0126_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0128_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0130_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0132_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0133_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0134_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0135_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0136_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0137_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0138_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0139_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0140_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0141_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0142_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0144_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0145_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0146_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0147_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0148_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0149_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0150_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0152_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0154_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0156_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0158_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0159_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0160_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0161_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0162_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0164_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0165_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0166_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0167_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0168_car_1": [
+"wrong",
+"abstained",
+"wrong"
+],
+"dev_0170_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0171_car_1": [
+"correct",
+"wrong",
+"wrong"
+],
+"dev_0172_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0173_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0174_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0175_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0176_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0177_car_1": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0178_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0179_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0180_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0181_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0182_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0183_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0184_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0188_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0189_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0190_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0191_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0192_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0193_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0194_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0195_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0196_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0199_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0200_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0213_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0214_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0229_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0230_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0231_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0232_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0242_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0244_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0245_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0246_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0258_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0259_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0260_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0262_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0264_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0265_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0266_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0268_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0270_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0271_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0272_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0273_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0274_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0276_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0277_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0278_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0279_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0280_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0281_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0282_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0283_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0284_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0286_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0288_employee_hire_evaluation": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0290_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0291_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0292_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0295_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0296_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0298_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0299_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0300_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0301_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0302_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0303_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0304_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0305_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0306_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0307_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0308_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0309_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0310_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0311_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0312_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0314_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0315_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0316_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0317_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0318_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0319_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0320_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0321_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0322_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0323_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0324_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0325_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0326_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0327_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0328_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0330_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0331_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0332_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0333_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0334_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0335_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0336_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0337_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0338_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0339_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0340_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0341_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0342_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0343_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0344_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0346_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0348_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0349_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0350_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0351_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0352_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0353_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0354_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0355_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0356_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0357_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0358_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0359_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0360_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0362_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0364_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0365_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0366_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0367_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0368_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0369_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0370_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0371_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0372_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0373_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0374_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0375_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0376_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0377_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0378_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0379_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0380_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0382_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0383_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0384_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0385_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0386_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0387_course_teach": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0388_course_teach": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0389_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0390_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0392_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0394_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0395_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0396_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0399_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0400_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0402_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0403_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0404_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0406_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0408_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0409_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0410_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0411_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0412_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0413_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0414_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0415_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0416_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0417_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0418_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0419_museum_visit": [
+"abstained",
+"wrong",
+"wrong"
+],
+"dev_0420_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0421_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0422_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0423_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0424_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0425_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0426_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0427_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0428_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0429_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0430_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0431_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0432_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0433_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0434_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0436_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0438_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0439_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0440_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0441_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0442_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0444_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0445_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0446_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0448_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0449_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0450_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0451_wta_1": [
+"abstained",
+"correct",
+"correct"
+],
+"dev_0452_wta_1": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0454_wta_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0456_wta_1": [
+"wrong",
+"abstained",
+"abstained"
+],
+"dev_0458_wta_1": [
+"correct",
+"correct",
+"abstained"
+],
+"dev_0459_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0460_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0462_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0463_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0464_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0466_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0468_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0469_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0470_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0471_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0472_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0473_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0474_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0476_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0477_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0478_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0479_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0480_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0482_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0483_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0484_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0485_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0486_wta_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0487_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0488_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0489_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0490_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0491_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0492_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0493_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0494_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0495_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0496_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0497_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0498_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0499_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0500_battle_death": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0501_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0502_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0503_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0504_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0505_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0506_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0507_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0508_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0510_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0511_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0512_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0514_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0515_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0516_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0518_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0520_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0524_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0525_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0526_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0527_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0528_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0529_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0530_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0532_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0533_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0534_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0535_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0536_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0538_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0539_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0540_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0541_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0542_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0544_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0546_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0547_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0548_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0550_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0551_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0552_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0553_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0556_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0558_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0559_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0560_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0561_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0562_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0563_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0564_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0565_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0566_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0567_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0568_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0570_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0572_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0573_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0574_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0576_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0578_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0580_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0581_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0582_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0583_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0584_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0586_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0587_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0588_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0589_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0590_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0591_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0592_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0593_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0594_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0596_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0597_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0598_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0599_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0600_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0601_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0602_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0603_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0604_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0606_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0607_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0608_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0609_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0610_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0611_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0612_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0613_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0614_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0616_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0618_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0619_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0620_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0621_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0622_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0623_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0624_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0625_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0626_tvshow": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0627_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0628_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0629_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0630_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0631_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0632_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0633_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0634_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0636_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0638_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0639_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0640_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0641_tvshow": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0642_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0644_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0645_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0646_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0647_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0648_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0650_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0651_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0652_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0654_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0655_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0656_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0657_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0658_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0659_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0660_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0662_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0663_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0664_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0666_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0668_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0670_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0672_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0674_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0675_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0676_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0678_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0680_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0681_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0682_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0684_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0686_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0687_voter_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0688_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0689_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0690_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0691_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0692_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0693_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0694_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0695_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0696_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0697_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0698_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0699_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0700_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0701_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0703_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0704_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0705_world_1": [
+"wrong",
+"abstained",
+"wrong"
+],
+"dev_0706_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0707_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0708_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0709_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0710_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0711_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0712_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0713_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0714_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0715_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0716_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0717_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0718_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0719_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0720_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0721_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0722_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0723_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0724_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0725_world_1": [
+"abstained",
+"wrong",
+"abstained"
+],
+"dev_0726_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0727_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0728_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0729_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0730_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0731_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0733_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0734_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0735_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0736_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0737_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0738_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0739_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0741_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0742_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0743_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0744_world_1": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0745_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0746_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0747_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0748_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0749_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0750_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0751_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0752_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0753_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0755_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0756_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0757_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0758_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0759_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0760_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0761_world_1": [
+"wrong",
+"wrong",
+"abstained"
+],
+"dev_0762_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0763_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0764_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0765_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0766_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0767_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0768_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0769_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0770_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0771_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0772_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0773_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0774_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0775_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0776_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0777_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0778_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0779_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0780_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0781_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0782_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0783_world_1": [
+"abstained",
+"wrong",
+"abstained"
+],
+"dev_0785_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0787_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0789_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0790_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0791_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0793_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0794_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0795_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0797_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0798_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0799_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0801_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0802_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0803_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0805_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0806_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0807_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0812_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0813_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0815_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0816_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0817_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0818_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0819_world_1": [
+"abstained",
+"wrong",
+"abstained"
+],
+"dev_0820_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0821_world_1": [
+"wrong",
+"wrong",
+"abstained"
+],
+"dev_0822_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0823_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0825_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0827_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0828_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0829_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0830_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0831_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0832_orchestra": [
+"abstained",
+"correct",
+"correct"
+],
+"dev_0833_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0835_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0837_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0838_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0839_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0841_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0844_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0845_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0846_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0847_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0849_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0850_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0851_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0852_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0853_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0855_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0856_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0857_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0858_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0859_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0862_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0863_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0864_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0865_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0866_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0867_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0868_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0869_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0870_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0871_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0872_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0873_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0875_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0876_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0877_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0879_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0881_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0882_network_1": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0883_network_1": [
+"wrong",
+"abstained",
+"abstained"
+],
+"dev_0884_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0885_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0886_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0887_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0888_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0889_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0890_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0891_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0892_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0893_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0894_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0895_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0897_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0898_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0899_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0901_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0902_network_1": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0903_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0904_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0905_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0906_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0907_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0910_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0911_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0912_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0913_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0914_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0915_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0916_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0917_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0919_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0920_dog_kennels": [
+"correct",
+"abstained",
+"abstained"
+],
+"dev_0921_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0922_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0923_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0925_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0926_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0927_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0928_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0929_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0930_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0931_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0932_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0933_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0935_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0936_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0937_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0938_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0939_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0940_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0941_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0942_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0943_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0944_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0945_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0947_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0948_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0949_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0951_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0953_dog_kennels": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0955_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0956_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0957_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0958_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0959_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0960_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0961_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0962_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0963_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0965_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0966_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0967_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0968_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0969_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0970_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0971_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0973_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0974_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0975_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0976_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0977_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0979_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0981_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0982_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0983_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0984_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0985_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0986_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0987_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0988_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0989_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0991_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0993_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0995_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0996_dog_kennels": [
+"correct",
+"abstained",
+"abstained"
+],
+"dev_0997_dog_kennels": [
+"abstained",
+"correct",
+"correct"
+],
+"dev_0999_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1001_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1002_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1003_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1004_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1005_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1006_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1007_singer": [
+"abstained",
+"wrong",
+"wrong"
+],
+"dev_1009_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1010_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1011_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1013_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1015_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1016_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1017_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1018_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1019_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1020_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1021_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1023_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1025_singer": [
+"correct",
+"abstained",
+"correct"
+],
+"dev_1026_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1027_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1029_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1030_real_estate_properties": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1031_real_estate_properties": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1032_real_estate_properties": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_1033_real_estate_properties": [
+"wrong",
+"wrong",
+"wrong"
+]
+},
+"0": {
+"dev_0001_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0003_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0005_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0006_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0007_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0009_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0011_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0013_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0016_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0017_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0018_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0019_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0021_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0022_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0023_concert_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0024_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0025_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0027_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0028_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0029_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0030_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0032_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0033_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0034_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0035_concert_singer": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0036_concert_singer": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0037_concert_singer": [
+"correct",
+"correct",
+"wrong"
+],
+"dev_0038_concert_singer": [
+"wrong",
+"correct",
+"wrong"
+],
+"dev_0040_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0042_concert_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0045_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0046_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0047_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0048_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0050_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0054_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0056_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0057_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0058_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0061_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0062_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0063_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0064_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0066_pets_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0068_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0070_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0072_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0073_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0074_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0076_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0077_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0078_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0080_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0081_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0082_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0083_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0084_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0085_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0086_pets_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0088_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0089_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0090_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0092_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0093_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0094_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0096_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0098_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0100_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0102_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0104_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0105_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0106_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0107_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0108_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0109_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0110_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0111_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0112_car_1": [
+"correct",
+"correct",
+"abstained"
+],
+"dev_0113_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0114_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0116_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0117_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0118_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0119_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0120_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0121_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0122_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0123_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0124_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0125_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0126_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0128_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0130_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0132_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0133_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0134_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0135_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0136_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0137_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0138_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0139_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0140_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0141_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0142_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0144_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0145_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0146_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0147_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0148_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0149_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0150_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0152_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0154_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0156_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0158_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0159_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0160_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0161_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0162_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0164_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0165_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0166_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0167_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0168_car_1": [
+"wrong",
+"abstained",
+"wrong"
+],
+"dev_0170_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0171_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0172_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0173_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0174_car_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0175_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0176_car_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0177_car_1": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0178_car_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0179_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0180_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0181_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0182_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0183_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0184_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0188_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0189_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0190_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0191_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0192_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0193_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0194_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0195_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0196_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0199_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0200_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0213_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0214_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0229_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0230_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0231_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0232_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0242_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0244_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0245_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0246_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0258_flight_2": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0259_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0260_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0262_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0264_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0265_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0266_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0268_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0270_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0271_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0272_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0273_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0274_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0276_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0277_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0278_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0279_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0280_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0281_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0282_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0283_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0284_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0286_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0288_employee_hire_evaluation": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0290_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0291_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0292_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0295_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0296_employee_hire_evaluation": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0298_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0299_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0300_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0301_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0302_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0303_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0304_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0305_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0306_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0307_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0308_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0309_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0310_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0311_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0312_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0314_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0315_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0316_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0317_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0318_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0319_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0320_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0321_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0322_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0323_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0324_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0325_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0326_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0327_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0328_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0330_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0331_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0332_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0333_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0334_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0335_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0336_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0337_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0338_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0339_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0340_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0341_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0342_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0343_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0344_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0346_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0348_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0349_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0350_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0351_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0352_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0353_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0354_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0355_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0356_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0357_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0358_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0359_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0360_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0362_cre_Doc_Template_Mgt": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0364_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0365_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0366_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0367_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0368_cre_Doc_Template_Mgt": [
+"wrong",
+"abstained",
+"wrong"
+],
+"dev_0369_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0370_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0371_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0372_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0373_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0374_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0375_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0376_cre_Doc_Template_Mgt": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0377_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0378_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0379_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0380_cre_Doc_Template_Mgt": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0382_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0383_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0384_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0385_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0386_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0387_course_teach": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0388_course_teach": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0389_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0390_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0392_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0394_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0395_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0396_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0399_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0400_course_teach": [
+"correct",
+"abstained",
+"correct"
+],
+"dev_0402_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0403_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0404_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0406_course_teach": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0408_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0409_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0410_course_teach": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0411_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0412_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0413_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0414_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0415_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0416_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0417_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0418_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0419_museum_visit": [
+"abstained",
+"wrong",
+"wrong"
+],
+"dev_0420_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0421_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0422_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0423_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0424_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0425_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0426_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0427_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0428_museum_visit": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0429_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0430_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0431_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0432_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0433_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0434_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0436_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0438_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0439_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0440_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0441_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0442_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0444_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0445_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0446_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0448_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0449_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0450_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0451_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0452_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0454_wta_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0456_wta_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0458_wta_1": [
+"correct",
+"correct",
+"abstained"
+],
+"dev_0459_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0460_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0462_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0463_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0464_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0466_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0468_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0469_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0470_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0471_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0472_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0473_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0474_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0476_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0477_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0478_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0479_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0480_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0482_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0483_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0484_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0485_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0486_wta_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0487_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0488_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0489_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0490_wta_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0491_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0492_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0493_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0494_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0495_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0496_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0497_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0498_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0499_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0500_battle_death": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0501_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0502_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0503_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0504_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0505_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0506_battle_death": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0507_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0508_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0510_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0511_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0512_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0514_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0515_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0516_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0518_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0520_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0524_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0525_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0526_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0527_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0528_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0529_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0530_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0532_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0533_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0534_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0535_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0536_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0538_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0539_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0540_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0541_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0542_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0544_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0546_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0547_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0548_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0550_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0551_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0552_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0553_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0556_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0558_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0559_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0560_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0561_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0562_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0563_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0564_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0565_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0566_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0567_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0568_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0570_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0572_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0573_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0574_student_transcripts_tracking": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0576_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0578_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0580_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0581_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0582_student_transcripts_tracking": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0583_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0584_student_transcripts_tracking": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0586_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0587_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0588_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0589_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0590_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0591_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0592_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0593_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0594_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0596_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0597_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0598_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0599_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0600_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0601_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0602_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0603_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0604_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0606_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0607_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0608_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0609_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0610_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0611_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0612_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0613_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0614_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0616_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0618_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0619_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0620_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0621_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0622_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0623_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0624_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0625_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0626_tvshow": [
+"abstained",
+"abstained",
+"correct"
+],
+"dev_0627_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0628_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0629_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0630_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0631_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0632_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0633_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0634_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0636_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0638_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0639_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0640_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0641_tvshow": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0642_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0644_tvshow": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0645_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0646_tvshow": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0647_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0648_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0650_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0651_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0652_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0654_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0655_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0656_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0657_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0658_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0659_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0660_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0662_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0663_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0664_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0666_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0668_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0670_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0672_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0674_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0675_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0676_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0678_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0680_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0681_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0682_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0684_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0686_poker_player": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0687_voter_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0688_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0689_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0690_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0691_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0692_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0693_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0694_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0695_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0696_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0697_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0698_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0699_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0700_voter_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0701_voter_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0703_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0704_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0705_world_1": [
+"wrong",
+"abstained",
+"wrong"
+],
+"dev_0706_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0707_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0708_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0709_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0710_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0711_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0712_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0713_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0714_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0715_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0716_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0717_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0718_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0719_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0720_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0721_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0722_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0723_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0724_world_1": [
+"wrong",
+"abstained",
+"abstained"
+],
+"dev_0725_world_1": [
+"correct",
+"abstained",
+"correct"
+],
+"dev_0726_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0727_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0728_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0729_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0730_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0731_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0733_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0734_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0735_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0736_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0737_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0738_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0739_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0741_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0742_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0743_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0744_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0745_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0746_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0747_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0748_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0749_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0750_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0751_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0752_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0753_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0755_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0756_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0757_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0758_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0759_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0760_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0761_world_1": [
+"abstained",
+"wrong",
+"abstained"
+],
+"dev_0762_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0763_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0764_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0765_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0766_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0767_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0768_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0769_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0770_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0771_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0772_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0773_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0774_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0775_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0776_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0777_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0778_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0779_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0780_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0781_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0782_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0783_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0785_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0787_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0789_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0790_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0791_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0793_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0794_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0795_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0797_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0798_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0799_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0801_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0802_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0803_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0805_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0806_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0807_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0812_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0813_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0815_world_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0816_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0817_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0818_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0819_world_1": [
+"abstained",
+"abstained",
+"wrong"
+],
+"dev_0820_world_1": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0821_world_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0822_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0823_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0825_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0827_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0828_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0829_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0830_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0831_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0832_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0833_orchestra": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_0835_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0837_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0838_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0839_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0841_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0844_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0845_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0846_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0847_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0849_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0850_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0851_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0852_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0853_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0855_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0856_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0857_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0858_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0859_orchestra": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0862_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0863_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0864_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0865_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0866_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0867_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0868_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0869_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0870_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0871_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0872_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0873_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0875_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0876_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0877_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0879_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0881_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0882_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0883_network_1": [
+"wrong",
+"abstained",
+"abstained"
+],
+"dev_0884_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0885_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0886_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0887_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0888_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0889_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0890_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0891_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0892_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0893_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0894_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0895_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0897_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0898_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0899_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0901_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0902_network_1": [
+"abstained",
+"correct",
+"abstained"
+],
+"dev_0903_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0904_network_1": [
+"abstained",
+"wrong",
+"wrong"
+],
+"dev_0905_network_1": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0906_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0907_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0910_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0911_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0912_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0913_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0914_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0915_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0916_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0917_network_1": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0919_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0920_dog_kennels": [
+"correct",
+"abstained",
+"abstained"
+],
+"dev_0921_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0922_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0923_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0925_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0926_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0927_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0928_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0929_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0930_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0931_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0932_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0933_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0935_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0936_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0937_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0938_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0939_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0940_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0941_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0942_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0943_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0944_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0945_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0947_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0948_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0949_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0951_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0953_dog_kennels": [
+"correct",
+"abstained",
+"correct"
+],
+"dev_0955_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0956_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0957_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0958_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0959_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0960_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0961_dog_kennels": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_0962_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0963_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0965_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0966_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0967_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0968_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0969_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0970_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0971_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0973_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0974_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0975_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0976_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0977_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0979_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0981_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0982_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0983_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0984_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0985_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0986_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0987_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0988_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0989_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0991_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0993_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0995_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_0996_dog_kennels": [
+"correct",
+"abstained",
+"abstained"
+],
+"dev_0997_dog_kennels": [
+"abstained",
+"correct",
+"correct"
+],
+"dev_0999_dog_kennels": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1001_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1002_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1003_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1004_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1005_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1006_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1007_singer": [
+"wrong",
+"wrong",
+"wrong"
+],
+"dev_1009_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1010_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1011_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1013_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1015_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1016_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1017_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1018_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1019_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1020_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1021_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1023_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1025_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1026_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1027_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1029_singer": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1030_real_estate_properties": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1031_real_estate_properties": [
+"correct",
+"correct",
+"correct"
+],
+"dev_1032_real_estate_properties": [
+"abstained",
+"abstained",
+"abstained"
+],
+"dev_1033_real_estate_properties": [
+"wrong",
+"wrong",
+"wrong"
+]
+}
+},
+"kaggledbqa-dev": {
+"0.7": {
+"kaggledbqa_dev_GeoNuclearData_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k08": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GeoNuclearData_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k01": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k04": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k05": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k07": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k08": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k05": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_Pesticide_k06": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_Pesticide_k07": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_Pesticide_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k01": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_StudentMathScore_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_StudentMathScore_k03": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k04": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_StudentMathScore_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k07": [
+"wrong",
+"abstained",
+"wrong"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k04": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k02": [
+"abstained",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_USWildFires_k04": [
+"abstained",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k11": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WhatCDHipHop_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WhatCDHipHop_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k06": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_WhatCDHipHop_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WorldSoccerDataBase_k01": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WorldSoccerDataBase_k02": [
+"correct",
+"correct",
+"correct"
+]
+},
+"0": {
+"kaggledbqa_dev_GeoNuclearData_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k05": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k08": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GeoNuclearData_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GeoNuclearData_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k01": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k04": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k05": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k07": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_GreaterManchesterCrime_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k05": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_Pesticide_k06": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_Pesticide_k07": [
+"abstained",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_Pesticide_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k01": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_StudentMathScore_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_StudentMathScore_k03": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k04": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_StudentMathScore_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_StudentMathScore_k07": [
+"wrong",
+"abstained",
+"wrong"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k03": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_TheHistoryofBaseball_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k02": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_USWildFires_k04": [
+"abstained",
+"abstained",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k06": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_USWildFires_k11": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k01": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k02": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WhatCDHipHop_k03": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WhatCDHipHop_k04": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k05": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k06": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_dev_WhatCDHipHop_k07": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k08": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k09": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WhatCDHipHop_k10": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_dev_WorldSoccerDataBase_k01": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_dev_WorldSoccerDataBase_k02": [
+"correct",
+"correct",
+"correct"
+]
+}
+},
+"standin": {
+"0.7": {
+"kaggledbqa_test_GeoNuclearData_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_009": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_012": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GeoNuclearData_013": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_014": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_017": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GeoNuclearData_020": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_021": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_002": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_003": [
+"abstained",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_005": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_006": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_014": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_015": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_016": [
+"abstained",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_017": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_Pesticide_000": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_Pesticide_001": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_005": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_008": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_009": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_012": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_014": [
+"wrong",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_017": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_020": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_021": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_022": [
+"wrong",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_025": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_026": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_028": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_030": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_031": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_032": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_033": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_000": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_008": [
+"correct",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_009": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_012": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_StudentMathScore_013": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_014": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_017": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_StudentMathScore_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_002": [
+"wrong",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_003": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_008": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_009": [
+"abstained",
+"wrong",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_010": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_011": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_012": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_018": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_020": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_021": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_022": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_023": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_024": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_025": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_026": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_002": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_007": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_009": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_011": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_014": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_016": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_017": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_019": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_020": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_022": [
+"wrong",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_023": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_024": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_006": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_007": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_014": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_015": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_017": [
+"abstained",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_020": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_021": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WhatCDHipHop_022": [
+"abstained",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_023": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_024": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_025": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_001": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_003": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_005": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_007": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_009": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WorldSoccerDataBase_010": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WorldSoccerDataBase_011": [
+"correct",
+"correct",
+"correct"
+]
+},
+"0": {
+"kaggledbqa_test_GeoNuclearData_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_009": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_012": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GeoNuclearData_013": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_014": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_017": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_GeoNuclearData_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GeoNuclearData_020": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GeoNuclearData_021": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_002": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_003": [
+"abstained",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_005": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_006": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_014": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_015": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_GreaterManchesterCrime_016": [
+"abstained",
+"correct",
+"correct"
+],
+"kaggledbqa_test_GreaterManchesterCrime_017": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_Pesticide_000": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_Pesticide_001": [
+"wrong",
+"abstained",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_005": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_007": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_008": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_009": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_012": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_014": [
+"wrong",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_017": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_020": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_021": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_022": [
+"wrong",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_025": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_026": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_028": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_Pesticide_030": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_031": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_Pesticide_032": [
+"wrong",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_Pesticide_033": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_000": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_009": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_012": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_StudentMathScore_013": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_014": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_015": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_StudentMathScore_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_StudentMathScore_017": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_StudentMathScore_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_002": [
+"wrong",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_003": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_008": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_009": [
+"abstained",
+"wrong",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_010": [
+"abstained",
+"abstained",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_011": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_TheHistoryofBaseball_012": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_018": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_020": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_021": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_022": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_023": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_024": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_TheHistoryofBaseball_025": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_TheHistoryofBaseball_026": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_001": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_002": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_005": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_007": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_009": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_011": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_USWildFires_013": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_014": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_015": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_016": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_017": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_019": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_020": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_USWildFires_022": [
+"wrong",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_023": [
+"correct",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_USWildFires_024": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_003": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_004": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_006": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_007": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_010": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_011": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_014": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_015": [
+"correct",
+"abstained",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_016": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_017": [
+"abstained",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_018": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WhatCDHipHop_019": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_020": [
+"abstained",
+"correct",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_021": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WhatCDHipHop_022": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_023": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_024": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WhatCDHipHop_025": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_000": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_001": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_002": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_003": [
+"abstained",
+"abstained",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_005": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_006": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_007": [
+"wrong",
+"wrong",
+"abstained"
+],
+"kaggledbqa_test_WorldSoccerDataBase_008": [
+"correct",
+"correct",
+"correct"
+],
+"kaggledbqa_test_WorldSoccerDataBase_009": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WorldSoccerDataBase_010": [
+"wrong",
+"wrong",
+"wrong"
+],
+"kaggledbqa_test_WorldSoccerDataBase_011": [
+"correct",
+"correct",
+"correct"
+]
+}
+}
+}
+}

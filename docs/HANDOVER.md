@@ -13,9 +13,9 @@ adjudicated wrong-rate (PLAN.md, Goal).
 
 ## Where things stand (2026-12-23)
 
-- `main` has Phases 5 to 8 (Phase 8 by pull request #19, merged 2026-12-22). Phases 9 to 14
-  are on `trusted-core`; no pull request is open for them (text ready in
-  `data/pr/pr-phases-9-14.md`). Sam opens and merges.
+- `main` has Phases 5 to 14 (Phases 9 to 14 by pull request #20, merged 2026-12-23).
+  Phases 15 to 19 are on `trusted-core`; no pull request is open for them (text ready in
+  `data/pr/pr-phases-15-19.md`). Sam opens and merges.
 - PLAN phases 0, 1, 2 and 4 are done. Phase 3 has no partner domain (Sam, 2026-11-21) and
   ran on a stand-in, KaggleDBQA on Databricks, on 2026-11-22. Phases 5 (efficiency and
   sharper measurement), 6 (two defects Phase 5 found, started after Sam's "ok continue")
@@ -69,10 +69,78 @@ adjudicated wrong-rate (PLAN.md, Goal).
     in 23 of the stand-in's 28 disagreements.
   - 14.3: open-source Vanna, with what each Genie space got and our first reading's model,
     matches Genie within noise on the stand-in: 88 right, 21 real errors.
+  - 14.4: a refusal that shows the readings names them in its trace and Evidence Bundle.
+
+  Phase 15 carried out Sam's third round (2026-12-23): two readings that differ only in
+  rows one of them repeats now agree, and the one with the repeats is served (P24, 15.1).
+  P23 stays off until a person has tried picking. The stand-in (15.1, replayed): 70 right,
+  49 refused, 5 real errors, 92 acceptable.
+
+  Phase 16 carried out Sam's fourth round (2026-12-23, P25): an answer whose own LIMIT
+  cuts through a tie says how many rows past the cut rank the same as its last row (16.1).
+  The count comes from one more statement, written by the kernel from the validated query;
+  the rows and graded results do not change.
+
+  Phase 17 carried out Sam's fifth round (2026-12-23) and fixed a bug found on the way:
+  - 17.1: `NOT LIKE` ran without its NOT, so "does not contain" returned the rows that do.
+    Both readings pass through the same rewrite, so the gate agreed and the answer was
+    signed. No recorded head-to-head reply has it, so the comparisons stand.
+    `tests/test_meaning.py` now runs SQL shapes as written and through `ask()`.
+  - 17.2: a refusal names what its two readings disagree on (P27), in words read off the two
+    queries. Whether people then answer in one try is not known.
+  - 17.3: the second reader, when it is another model, reads at temperature 0 (P26). It
+    passed its rule on dev and shows no gain. The stand-in: 70 right, 47 refused, 7 real
+    errors (5 before, p = 0.5), 92 acceptable.
+
+  Phase 18 (2026-12-23, under Sam's goal) went after Genie's lead in right answers and
+  measured what no head-to-head had:
+  - 18.1: a third reader for the questions two readings disagree on. It raises right answers
+    (Spider dev 662 → 680, KaggleDBQA dev 43 → 49) and wrong ones (77 → 102, 7 → 10), and fails
+    two of its three bars. Not shipped; the patch is kept. Of 52 newly served answers, 45 are
+    right or acceptable and 7 are real errors. It was not run on the stand-in.
+  - 18.2: on 250 questions made to have no answer, the default answers 12, the third reader 15.
+  - 18.3: on 92 questions the stand-in's data cannot answer, Genie misleads on 7 and ours on
+    none (p = 0.016).
+  - 18.4: a computed column gets a heading (`count`, `avg_age`) instead of `_col_0`, which a
+    quarter of our answers had. No answer changed.
+
+  Phase 19 (2026-12-23, Sam's seventh round) goes after what companies have and the benchmarks
+  so far do not: business rules, wide schemas and large tables.
+  - 19.1: sign-in inside Databricks Apps reads the header Apps sets. Checked through the API,
+    never in a real App.
+  - 19.2: the owner declares three kinds of rules and the kernel enforces them
+    (`kernel/rules.py`, `docs/CATALOG_REVIEW.md` section 6): one formula per metric, levels never
+    added up across days, and where the data ends.
+  - 19.2b: the checker works out which joins repeat rows from keys, groups and equalities
+    (`kernel/grain.py`) instead of knowing a few shapes. 58 of 59 correct business queries are
+    served where 35 were, and all 10 wrong ones are still refused. `tests/random_queries.py` is
+    its safeguard: run it after any change to that file.
+  - 19.2c to 19.2e: three faults that only large tables show, found while preparing 19.3. The
+    gate called a float total different when its cents moved between runs, and a list over 1,000
+    rows different when it was sorted another way; the checker refused a table joined to itself on
+    one column.
+  - 19.2f: four ways around the catalog, found in a last review and closed. `main` has them until
+    this branch is merged. A query may now hold only the constructs and functions listed at the top
+    of `kernel/sql_validate.py`. A new query shape goes into `tests/test_meaning.py`: every shape
+    there must also be refused once a table or column it reads is taken out of the catalog.
+  - 19.3: the business test against Genie, 25 retail tables with an owner's rules document. Read
+    its entry in PLAN.md before touching anything: its questions stay unopened until the code,
+    our catalog and the Genie space are frozen.
 - Latest numbers. Models rated all of them. A person has rated 2 packets (both Genie's,
   Spider head-to-head, both benchmark faults; the model had called one a real error), too
   few to use. Every open packet is on one private rating page, the
   [Answer Review Desk](https://claude.ai/artifact/6UkhAdjYkdHQAfstMZTNNj) (PLAN 8.3; 11.3's and 12.7's added 2026-12-23 as a seventh set and 14.3's Vanna answers as an eighth; how to read the ratings back: `docs/adjudication/README.md`):
+  - **Questions the data cannot answer (18.3, 2026-12-23, the shipped default):** 92 on the
+    stand-in's databases, one try each. Misleading answers: ours 0 (95% CI 0–4.0%), Genie's 7
+    (7.6%, 3.7–14.9%), p = 0.016. Genie refuses or makes the gap clear on the other 85.
+  - **The stand-in after Phase 17 (17.3, 2026-12-23, the shipped default):** 70 right, 47
+    refused, 7 real errors (4.8%, 95% CI 2.3–9.6%), 92 acceptable. Against Genie: real errors
+    4 only ours and 18 only Genie's (p = 0.0043); right answers 7 and 27 (p = 0.00082);
+    acceptable answers 6 and 37 (p = 0.0000016). Against Vanna: real errors 3 and 17
+    (p = 0.0026). Genie still answers more questions right: 90 to our 70.
+  - **The stand-in after Phase 15 (15.1, 2026-12-23, replayed):** 70 right, 49 refused, 5
+    real errors (3.4%), 92 acceptable. Against Genie: real errors 3 only ours and 19 only
+    Genie's (p = 0.00086); acceptable answers 8 and 39.
   - **The stand-in, three systems (14.3, 2026-12-23).** Vanna 2.0.2 (open source, its classic
     API) got what each Genie space gets and our first reading's model, `gpt-6-luna`. It gives
     88 right, 7 refused, 21 real errors (14.4%) and 118 acceptable answers: Genie's level
@@ -148,9 +216,12 @@ Open, all waiting for Sam:
    18 of 8.2, 9.3 and 10.4, the 12 of 11.3 and 12.7 (s019–s030), and Vanna's 28 of 14.3 (s031–s058). Not on it: the 60 right answers (`*-right60-packets.json`,
    `*-right-packets.json`), which take another rubric. They matter most: the model raters
    flag between 1 and 11 of 60 of ours as hidden errors.
-3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation), P24 (which of two
-   answers with the same distinct rows to serve). P22 is done (14.3, Vanna) and P23 is
-   built, off by default (14.2). Decided on 2026-12-23: P8 is on (12.1; a run that
+3. Parking-lot decisions in PLAN.md: P5 (masking), P6 (conversation). P22 is done (14.3,
+   Vanna), P24 is done (15.1), P25 is done (16.1), P26 is shipped by its rule with no gain
+   shown (17.3), P27 is done (17.2), and P23 is built and stays off by
+   default (14.2; Sam, 2026-12-23). P28 (an answer says what it computed) waits for Sam, and
+   so does the third reader of 18.1: it failed its rule, so only he can ask for a stand-in run
+   or for it as an option. Decided on 2026-12-23: P8 is on (12.1; a run that
    needs one model reading twice sets `SECURE_QUERY_CHECK_MODEL=gpt-6-luna`). P21 was built
    and measured (12.6). It did not pass its rule: refusals stayed at 17, because the two
    models pick different close questions. It is not shipped; the patch is kept. P1, P4,
@@ -222,6 +293,7 @@ hides files inside `.venv`, which breaks the editable install.
 | LLM writes SQL; two-readings gate | `src/secure_query/planner/sql_plan.py` |
 | SQL rewrites before validation (value grounding, ranking measure) | `src/secure_query/planner/sql_values.py` |
 | Allowlist validator (the security core) | `src/secure_query/kernel/sql_validate.py` |
+| Which joins repeat rows; the owner's business rules | `src/secure_query/kernel/grain.py`, `kernel/rules.py` |
 | Execute (DuckDB / Postgres / Databricks) | `src/secure_query/engine/runtime.py` |
 | Trace, fingerprints, Evidence Bundle | `src/secure_query/kernel/trace.py`, `kernel/evidence.py` |
 | Signing keys and rotation; hash-chained audit files | `src/secure_query/kernel/signing.py`, `kernel/ledger.py` |
@@ -234,7 +306,8 @@ Layering: `api → engine/planner → kernel`. The kernel never imports the plan
 
 The default is OpenAI `gpt-6-luna` with reasoning off (`DEFAULT_MODEL` in `planner/llm.py`).
 Since 12.1 the gate's second reading on OpenAI's own API comes from `gpt-6.1-terra`
-(`DEFAULT_CHECK_MODEL`); `SECURE_QUERY_CHECK_MODEL` overrides it. The two the other way
+(`DEFAULT_CHECK_MODEL`), at temperature 0 since 17.3; `SECURE_QUERY_CHECK_MODEL` overrides
+the model, and one that reads twice itself samples at 0.7. The two the other way
 round (`gpt-6.1-terra` planning, PLAN 14.1) gained nothing on either dev suite against a
 fresh run of the default, so the planner stays `gpt-6-luna` unless Sam decides otherwise.
 When the two readings disagree, `SECURE_QUERY_OFFER_READINGS=1` (off by default, PLAN 14.2)
@@ -259,7 +332,7 @@ the production image (it has not been built in this repository's CI yet);
 
 ```bash
 export PYTHONPATH=src
-pytest -q                                                   # ~7 s, no network
+pytest -q                                                   # ~12 s, no network
 python -m secure_query.demo.ask --provider mock "revenue by country"
 python -m secure_query.evals.run --split holdout --provider mock   # SQL path by default
 python -m secure_query.evals.scorecard --suite src/secure_query/evals/suites/chinook/cases.json --sq-only --provider mock
@@ -279,6 +352,9 @@ python scripts/databricks_smoke.py                          # exits 2 (skip) wit
   confirming run, never for tuning.
 - Check a change end to end through the API with a live model, not only through the eval
   harness: on 2026-11-13 the harness ran the consistency gate and the API did not.
+- A rewrite of the model's SQL must keep what it means. Add its shapes to
+  `tests/test_meaning.py`: a rewrite that dropped a NOT inverted both readings alike, so
+  the gate and every benchmark here missed it (17.1).
 - A change to what an answer shows can break the grader. After one, re-check the tie rule
   and the column flags (`extra_columns_ok`, `subset_columns_ok`) on a full run.
 - Claude Code enforces some of these by hook (`.claude/hooks/guard.sh`): a force-push, a push

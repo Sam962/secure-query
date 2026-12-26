@@ -33,8 +33,9 @@ from sqlglot.optimizer.scope import traverse_scope
 
 from secure_query.kernel.catalog import Catalog
 from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.grain import join_column
 from secure_query.kernel.logical_plan import Filter
-from secure_query.kernel.sql_validate import _join_column, validate_sql
+from secure_query.kernel.sql_validate import validate_sql
 
 ValueProbe = Callable[[CompiledQuery], Sequence[tuple[Any, ...]]]
 """Runs a compiled lookup query read-only and returns its rows."""
@@ -97,7 +98,7 @@ def unmatched_filters(
     for scope in traverse_scope(qualified):
         tables = {alias: source.name for alias, source in scope.sources.items() if isinstance(source, exp.Table)}
         for node in scope.expression.find_all(exp.Like, exp.ILike, exp.EQ):
-            if not _conjunct_of_where(node):
+            if not _conjunct_of_where(node) or node.args.get("negate"):  # NOT LIKE: matching nothing empties nothing
                 continue
             col, lit = node.this, node.expression
             if isinstance(node, exp.EQ) and isinstance(lit, exp.Column):
@@ -164,7 +165,7 @@ def case_insensitive_like(sql: str, catalog: Catalog) -> str:
     if not likes:
         return sql
     for like in likes:
-        like.replace(exp.ILike(this=like.this.copy(), expression=like.expression.copy()))
+        like.replace(exp.ILike(**like.copy().args))  # every argument: sqlglot keeps the NOT of NOT LIKE in one
     return tree.sql(dialect=catalog.sql_dialect)
 
 
@@ -238,9 +239,9 @@ def _join_key_side(cast: exp.Expression) -> bool:
     still fail, not drop rows.
     """
     eq = cast.parent
-    if not isinstance(eq, exp.EQ) or _join_column(cast) is cast:
+    if not isinstance(eq, exp.EQ) or join_column(cast) is cast:
         return False
-    other = _join_column(eq.expression if eq.this is cast else eq.this)
+    other = join_column(eq.expression if eq.this is cast else eq.this)
     if not isinstance(other, exp.Column) or (other.table and other.table == cast.this.table):
         return False
     node = eq
