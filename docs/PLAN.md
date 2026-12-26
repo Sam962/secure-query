@@ -1059,7 +1059,7 @@ checker reads every query before it runs, so some of them can be enforced.
   1,014 replayed questions, no model call; two KaggleDBQA questions wait for a new model call,
   because their value check now runs. (dev_0955 went wrong in one replay and was right again in the
   next, on the same query: a tie, P25.)
-- [ ] **19.3 The business test.** Set before the questions are opened.
+- [x] **19.3 The business test. Done 2026-12-25: it does not pass.** Set before the questions are opened.
   - **The benchmark:** the retail questions Cube published with its paper on semantic layers
     (arXiv 2604.25149), over the public Contoso data (25 tables, 2.5 GB). Cube sells a semantic
     layer. Its repository has no license, so its questions, SQL and rules document stay in the
@@ -1159,7 +1159,29 @@ checker reads every query before it runs, so some of them can be enforced.
       `build` step was written, which takes a published result of 100 rows as cut there; and
       `any` skips NULLs, as in ClickHouse (it brought back q90). It is right on 20 queries of my own.
       `refs.py` `ede14d1de35a9f5e`, `questions.json` `3d30e8212997c825`, `references.json` `bc2a3128d4611e59`.
-    - **Left:** ask both products, grade, rate, score.
+  - **The result (2026-12-25): it does not pass.** 82 questions, three tries each, the worst counts.
+
+    | | Ours | Genie | Only ours / only Genie | p | Difference (95% interval) |
+    |---|---|---|---|---|---|
+    | Right by the key | 22 (26.8%) | 29 (35.4%) | 1 / 8 | 0.039 | -8.5 points (-15.5 to -1.6) |
+    | Acceptable | 40 (48.8%) | 64 (78.0%) | 2 / 26 | 0.000003 | -29.3 points (-39.5 to -17.9) |
+    | Misleading | 4 (4.9%) | 16 (19.5%) | 2 / 14 | 0.004 | -14.6 points (-24.4 to -5.6) |
+
+    - Part 1 of the rule fails on both counts: Genie is clearly ahead on right answers. Part 2 holds:
+      ours misleads clearly less.
+    - Neither part turns on how the two raters are combined. Misleading, ours against Genie: 4 / 16
+      if either says so (the rule), 1 / 10 if both must, 1 / 12 by Claude alone, 4 / 14 by gpt-5.1
+      alone; p < 0.05 in all four. They agree on real error or not for 94 of 107 answers.
+    - **Why:** refusals. Ours refuses 29 questions on every try and 40 on at least one; Genie gives no
+      answer on 2. Of our 246 tries, 105 are refused: 67 because the two readings differ, 33 by the
+      planner, 3 by the checker, 2 for a value that is not stored. By the key, none of ours was
+      right on one try and different on another; 11 were answered on some tries and refused on others.
+    - No person has rated an answer. Claude rated before seeing gpt-5.1's labels or the product
+      names, but the two write differently. The median answer took 2.6 s (ours) and 14.8 s (Genie).
+    - One more change to the test's scripts, after the replies: `grade.py rate` stopped on an empty
+      reply, and now asks again when a reply has no labels. No reply with labels was asked for twice.
+    - Case ids, labels and scores: `docs/baselines/business-test-retail-p193-2026-12-25.json`.
+    - These 82 questions are now seen. A later version is not measured on them as a fresh test.
 
 ## Parking lot (needs Sam's decision; do not start)
 

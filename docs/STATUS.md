@@ -79,6 +79,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-25 — The business test against Genie (19.3): it does not pass.** 82 retail questions,
+  three tries each, the worst counts, rule set before. Acceptable on every try: ours 40, Genie 64
+  (p = 0.000003). Right by the key: 22 against 29 (p = 0.039). Misleading: 4 against 16 (p = 0.004).
+  Ours is the safer and Genie the more useful; the gap is our refusals, 29 questions on every try.
+  Rated by two models, no person. File: `docs/baselines/business-test-retail-p193-2026-12-25.json`.
 - **2026-12-25 — A Databricks timeout is reported on time.** A statement past the limit was
   cancelled on the asker's thread, which waited for a lock the connector holds between retries, up
   to 15 minutes. Cancel and clean-up now run in the background. Found on a live question that hung

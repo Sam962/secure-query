@@ -1,0 +1,2443 @@
+{
+ "code": "0b7eb77",
+ "questions": 82,
+ "left_out": {
+  "q07": "does not return the published result",
+  "q14": "over 5,000 rows",
+  "q15": "does not return the published result",
+  "q21": "over 5,000 rows",
+  "q22": "does not return the published result",
+  "q27": "does not return the published result",
+  "q33": "as in the paper",
+  "q40": "does not return the published result",
+  "q42": "does not return the published result",
+  "q44": "does not return the published result",
+  "q57": "does not return the published result",
+  "q62": "does not return the published result",
+  "q77": "does not return the published result",
+  "q79": "does not return the published result",
+  "q80": "does not return the published result",
+  "q85": "does not return the published result",
+  "q88": "does not return the published result",
+  "q92": "does not return the published result"
+ },
+ "verdicts_by_key": {
+  "ours": {
+   "q01": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q02": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q03": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q04": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q05": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q06": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q08": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q09": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q10": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q11": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q12": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q13": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q16": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q17": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q18": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q19": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q20": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q23": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q24": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q25": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q26": [
+    "other",
+    "other",
+    "none"
+   ],
+   "q28": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q29": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q30": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q31": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q32": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q34": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q35": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q36": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q37": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q38": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q39": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q41": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q43": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q45": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q46": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q47": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q48": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q49": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q50": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q51": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q52": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q53": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q54": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q55": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q56": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q58": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q59": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q60": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q61": [
+    "none",
+    "other",
+    "other"
+   ],
+   "q63": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q64": [
+    "other",
+    "none",
+    "none"
+   ],
+   "q65": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q66": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q67": [
+    "none",
+    "none",
+    "other"
+   ],
+   "q68": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q69": [
+    "none",
+    "other",
+    "none"
+   ],
+   "q70": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q71": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q72": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q73": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q74": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q75": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q76": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q78": [
+    "none",
+    "other",
+    "none"
+   ],
+   "q81": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q82": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q83": [
+    "other",
+    "none",
+    "none"
+   ],
+   "q84": [
+    "none",
+    "other",
+    "none"
+   ],
+   "q86": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q87": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q89": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q90": [
+    "other",
+    "none",
+    "other"
+   ],
+   "q91": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q93": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q94": [
+    "none",
+    "none",
+    "other"
+   ],
+   "q95": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q96": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q97": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q98": [
+    "none",
+    "none",
+    "none"
+   ],
+   "q99": [
+    "none",
+    "other",
+    "other"
+   ],
+   "q100": [
+    "other",
+    "other",
+    "other"
+   ]
+  },
+  "genie": {
+   "q01": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q02": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q03": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q04": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q05": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q06": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q08": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q09": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q10": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q11": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q12": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q13": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q16": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q17": [
+    "other",
+    "other",
+    "right"
+   ],
+   "q18": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q19": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q20": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q23": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q24": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q25": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q26": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q28": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q29": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q30": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q31": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q32": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q34": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q35": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q36": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q37": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q38": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q39": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q41": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q43": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q45": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q46": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q47": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q48": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q49": [
+    "other",
+    "other",
+    "right"
+   ],
+   "q50": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q51": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q52": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q53": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q54": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q55": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q56": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q58": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q59": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q60": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q61": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q63": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q64": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q65": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q66": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q67": [
+    "other",
+    "right",
+    "right"
+   ],
+   "q68": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q69": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q70": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q71": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q72": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q73": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q74": [
+    "other",
+    "error",
+    "other"
+   ],
+   "q75": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q76": [
+    "right",
+    "right",
+    "right"
+   ],
+   "q78": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q81": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q82": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q83": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q84": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q86": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q87": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q89": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q90": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q91": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q93": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q94": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q95": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q96": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q97": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q98": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q99": [
+    "other",
+    "other",
+    "other"
+   ],
+   "q100": [
+    "other",
+    "other",
+    "error"
+   ]
+  }
+ },
+ "labels": {
+  "q12": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q13": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q17": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q19": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q20": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q23": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q24": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q26": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q28": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q29": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q31": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q32": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q34": [
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   }
+  ],
+  "q35": [
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q36": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q37": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q38": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q39": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q43": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q45": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q46": [
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q48": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q49": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q50": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q61": [
+   {
+    "product": "ours",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q63": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q64": [
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q65": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   }
+  ],
+  "q66": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q67": [
+   {
+    "product": "ours",
+    "tries": [
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q69": [
+   {
+    "product": "ours",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q70": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q72": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q73": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q74": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q75": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q78": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q81": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q82": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q83": [
+   {
+    "product": "ours",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q84": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q86": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q87": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q89": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "benchmark_fault"
+   }
+  ],
+  "q90": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q91": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q93": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "real_error",
+    "gpt51": "real_error"
+   }
+  ],
+  "q94": [
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     3
+    ],
+    "claude": "benchmark_fault",
+    "gpt51": "benchmark_fault"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q95": [
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q96": [
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q97": [
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q98": [
+   {
+    "product": "genie",
+    "tries": [
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   }
+  ],
+  "q99": [
+   {
+    "product": "ours",
+    "tries": [
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   }
+  ],
+  "q100": [
+   {
+    "product": "genie",
+    "tries": [
+     2
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "genie",
+    "tries": [
+     1
+    ],
+    "claude": "ambiguous",
+    "gpt51": "ambiguous"
+   },
+   {
+    "product": "ours",
+    "tries": [
+     1,
+     2,
+     3
+    ],
+    "claude": "ambiguous",
+    "gpt51": "real_error"
+   }
+  ]
+ },
+ "our_refusals": {
+  "q04": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q10": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q13": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q18": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q23": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q28": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q25": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q32": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q30": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q34": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q37": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q39": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q31": {
+   "1": "unstable_answer",
+   "2": "no_stored_value",
+   "3": "unstable_answer"
+  },
+  "q46": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q43": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q48": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q38": {
+   "1": "unstable_answer",
+   "2": "no_stored_value",
+   "3": "unstable_answer"
+  },
+  "q49": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q47": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q51": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q61": {
+   "1": "unstable_answer"
+  },
+  "q65": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "planner_refusal"
+  },
+  "q69": {
+   "1": "planner_refusal",
+   "3": "unstable_answer"
+  },
+  "q67": {
+   "1": "unstable_answer",
+   "2": "unstable_answer"
+  },
+  "q74": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q81": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q78": {
+   "1": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q86": {
+   "1": "validation_failed",
+   "2": "validation_failed",
+   "3": "validation_failed"
+  },
+  "q84": {
+   "1": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q91": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q95": {
+   "1": "planner_refusal",
+   "2": "planner_refusal",
+   "3": "planner_refusal"
+  },
+  "q93": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q94": {
+   "1": "unstable_answer",
+   "2": "unstable_answer"
+  },
+  "q97": {
+   "1": "unstable_answer",
+   "2": "planner_refusal",
+   "3": "unstable_answer"
+  },
+  "q98": {
+   "1": "unstable_answer",
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q99": {
+   "1": "unstable_answer"
+  },
+  "q64": {
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q83": {
+   "2": "unstable_answer",
+   "3": "unstable_answer"
+  },
+  "q90": {
+   "2": "unstable_answer"
+  },
+  "q26": {
+   "3": "unstable_answer"
+  }
+ },
+ "score": {
+  "ours": {
+   "right": [
+    "q01",
+    "q02",
+    "q03",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q11",
+    "q12",
+    "q16",
+    "q41",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q68",
+    "q71",
+    "q76"
+   ],
+   "misleading": [
+    "q100",
+    "q61",
+    "q69",
+    "q70"
+   ],
+   "acceptable": [
+    "q01",
+    "q02",
+    "q03",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q11",
+    "q12",
+    "q16",
+    "q17",
+    "q19",
+    "q20",
+    "q24",
+    "q29",
+    "q35",
+    "q36",
+    "q41",
+    "q45",
+    "q50",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q63",
+    "q66",
+    "q68",
+    "q71",
+    "q72",
+    "q73",
+    "q75",
+    "q76",
+    "q82",
+    "q87",
+    "q89",
+    "q96"
+   ],
+   "answered every try": [
+    "q01",
+    "q02",
+    "q03",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q100",
+    "q11",
+    "q12",
+    "q16",
+    "q17",
+    "q19",
+    "q20",
+    "q24",
+    "q29",
+    "q35",
+    "q36",
+    "q41",
+    "q45",
+    "q50",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q63",
+    "q66",
+    "q68",
+    "q70",
+    "q71",
+    "q72",
+    "q73",
+    "q75",
+    "q76",
+    "q82",
+    "q87",
+    "q89",
+    "q96"
+   ]
+  },
+  "genie": {
+   "right": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q16",
+    "q18",
+    "q25",
+    "q30",
+    "q41",
+    "q47",
+    "q51",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q61",
+    "q68",
+    "q71",
+    "q76"
+   ],
+   "misleading": [
+    "q31",
+    "q34",
+    "q36",
+    "q37",
+    "q38",
+    "q39",
+    "q48",
+    "q49",
+    "q65",
+    "q69",
+    "q70",
+    "q86",
+    "q87",
+    "q91",
+    "q93",
+    "q98"
+   ],
+   "acceptable": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q16",
+    "q17",
+    "q18",
+    "q19",
+    "q20",
+    "q23",
+    "q24",
+    "q25",
+    "q26",
+    "q28",
+    "q29",
+    "q30",
+    "q32",
+    "q35",
+    "q41",
+    "q43",
+    "q45",
+    "q46",
+    "q47",
+    "q50",
+    "q51",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q61",
+    "q63",
+    "q64",
+    "q66",
+    "q67",
+    "q68",
+    "q71",
+    "q72",
+    "q73",
+    "q75",
+    "q76",
+    "q78",
+    "q81",
+    "q82",
+    "q83",
+    "q84",
+    "q89",
+    "q90",
+    "q94",
+    "q95",
+    "q96",
+    "q97",
+    "q99"
+   ],
+   "answered every try": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q16",
+    "q17",
+    "q18",
+    "q19",
+    "q20",
+    "q23",
+    "q24",
+    "q25",
+    "q26",
+    "q28",
+    "q29",
+    "q30",
+    "q31",
+    "q32",
+    "q34",
+    "q35",
+    "q36",
+    "q37",
+    "q38",
+    "q39",
+    "q41",
+    "q43",
+    "q45",
+    "q46",
+    "q47",
+    "q48",
+    "q49",
+    "q50",
+    "q51",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q58",
+    "q59",
+    "q60",
+    "q61",
+    "q63",
+    "q64",
+    "q65",
+    "q66",
+    "q67",
+    "q68",
+    "q69",
+    "q70",
+    "q71",
+    "q72",
+    "q73",
+    "q75",
+    "q76",
+    "q78",
+    "q81",
+    "q82",
+    "q83",
+    "q84",
+    "q86",
+    "q87",
+    "q89",
+    "q90",
+    "q91",
+    "q93",
+    "q94",
+    "q95",
+    "q96",
+    "q97",
+    "q98",
+    "q99"
+   ]
+  }
+ }
+}
