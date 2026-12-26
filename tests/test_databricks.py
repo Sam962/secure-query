@@ -242,6 +242,60 @@ def test_databricks_timeout_cancels_the_running_statement() -> None:
     assert not [t for t in set(threading.enumerate()) - before if t.name.startswith("sq-databricks")]
 
 
+def test_databricks_timeout_holds_while_the_connector_waits_to_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The connector sleeps between retries holding the lock that cancel and close also need."""
+    import threading
+    import time
+
+    from secure_query.engine import databricks as engine
+
+    lock, provider_back, closed, calls = threading.RLock(), threading.Event(), threading.Event(), []
+
+    class RetryingCursor:
+        description = [("n",)]
+
+        def execute(self, sql):
+            with lock:
+                provider_back.wait(10)
+
+        def fetchmany(self, n):
+            return []
+
+        def cancel(self):
+            with lock:
+                calls.append("cancel")
+
+        def close(self):
+            with lock:
+                calls.append("close cursor")
+
+    class Connection:
+        def cursor(self):
+            return RetryingCursor()
+
+        def close(self):
+            with lock:
+                calls.append("close connection")
+            closed.set()
+
+    monkeypatch.setattr(engine, "resolve_warehouse_token", lambda principal: "t")
+    monkeypatch.setattr(engine, "databricks_settings_from_env", lambda access_token: {})
+    monkeypatch.setattr(engine, "_POOL", engine._ConnectionPool())
+    monkeypatch.setattr(engine, "_connect", lambda **settings: Connection())
+    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    started = time.monotonic()
+    try:
+        with pytest.raises(ExecutionError, match="timeout"):
+            execute_databricks(compiled, options=ExecuteOptions(timeout_seconds=0.2))
+        assert time.monotonic() - started < 3  # the limit, the grace, and room for a slow machine
+        assert calls == []
+    finally:
+        provider_back.set()
+    assert closed.wait(5)  # cleaned up once the connector lets go, in this order, and not reused
+    assert calls == ["cancel", "close cursor", "close connection"]
+    assert not engine._POOL._idle
+
+
 class _GrantCursor:
     def __init__(self, grants: list[tuple[str, str]]) -> None:
         self._grants = grants

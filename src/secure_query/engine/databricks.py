@@ -382,30 +382,37 @@ def execute_databricks(
         cursor = connection.cursor()
         pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="sq-databricks")
         fut = pool.submit(_execute_once, cursor, compiled.sql, opts.max_rows)
-        healthy = False
+        healthy, stopping = False, None
         try:
             try:
                 result = fut.result(timeout=opts.timeout_seconds)
             except FuturesTimeout:
-                cancel = getattr(cursor, "cancel", None)
-                if cancel is not None:
-                    try:
-                        cancel()
-                    except Exception:  # noqa: BLE001 — the timeout is still reported
-                        pass
+                # Not on this thread: the connector holds one lock per connection while it
+                # waits to retry (up to 15 minutes), and cancel needs that lock.
+                stopping = threading.Thread(target=_cancel, args=(cursor,), name="sq-databricks-cancel", daemon=True)
+                stopping.start()
                 _await_stop(fut, "databricks")
                 raise
             healthy = True
             return result
         finally:
             pool.shutdown(wait=fut.done())
-            _safe_close(cursor)
-            if owns_connection:
-                # A timed-out or failed statement leaves the session in an unknown state.
-                if healthy:
-                    _POOL.give_back(settings, connection)
-                else:
-                    _safe_close(connection)
+            if stopping is not None:
+                # Closing needs the same lock, and must come after the cancel.
+                threading.Thread(
+                    target=_close_after,
+                    args=(stopping, cursor, connection if owns_connection else None),
+                    name="sq-databricks-close",
+                    daemon=True,
+                ).start()
+            else:
+                _safe_close(cursor)
+                if owns_connection:
+                    # A failed statement leaves the session in an unknown state.
+                    if healthy:
+                        _POOL.give_back(settings, connection)
+                    else:
+                        _safe_close(connection)
 
     return run_with_policy(
         compiled,
@@ -416,6 +423,23 @@ def execute_databricks(
         backend="databricks",
         runner=_runner,
     )
+
+
+def _cancel(cursor: Any) -> None:
+    cancel = getattr(cursor, "cancel", None)
+    if cancel is not None:
+        try:
+            cancel()
+        except Exception:  # noqa: BLE001 — the timeout is reported either way
+            pass
+
+
+def _close_after(stopping: threading.Thread, cursor: Any, connection: Any | None) -> None:
+    """Close what a timed-out statement used, once its cancel has gone through."""
+    stopping.join()
+    _safe_close(cursor)
+    if connection is not None:
+        _safe_close(connection)
 
 
 class _ConnectionPool:

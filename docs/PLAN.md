@@ -1135,8 +1135,20 @@ checker reads every query before it runs, so some of them can be enforced.
     - The whole chain was rehearsed on six of my questions, from asking to the score, with scripted
       replies in place of our models and of the rater, and Genie's real ones. Every outcome was
       the one scripted.
-    - **Left, in order:** OpenAI credit; the nine questions on ours; record the two SHA-256 and
-      commit; then open the questions and run.
+    - **The freeze (2026-12-25).** Credit is back. Ours answers eight of the nine questions and
+      refuses one, profit margin by type of store, which Genie answers. Nothing was changed for it.
+    - One fault found on the way and fixed before the freeze. A first run of the nine hung on one
+      question: a statement past our 30-second limit was cancelled on the asker's own thread, and
+      the Databricks connector holds the lock that cancel needs while it waits to retry (up to 15
+      minutes). Cancel and clean-up now run in the background (`tests/test_databricks.py`).
+      Opening a connection still has no such limit.
+    - The product code is the commit that adds this line. SHA-256:
+      - our catalog, `catalog.json`: `f3bce7f61d5ba9e7fa00ac8cd859310f97db89105be60fcd4f8235e3768cfcce`
+      - the Genie space, `genie_space.json`: `eb2f3f0bff67b17fe2f560ad3ce0af3b7937e8bd1af2c1c01e46f060ca87f716`
+        (checked today: the space stores exactly this)
+      - the test's scripts: `run.py` `c7115f374e84f2e1`, `grade.py` `151a1e34f009ab82`,
+        `refs.py` `8277eb0630661441`
+    - **Left:** open the questions and run.
 
 ## Parking lot (needs Sam's decision; do not start)
 

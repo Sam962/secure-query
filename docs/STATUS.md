@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-23 · Tasks: [PLAN.md](PLAN.md)
+**Updated:** 2026-12-25 · Tasks: [PLAN.md](PLAN.md)
 
 ## What works (verified in code and tests)
 
@@ -79,6 +79,11 @@ two-readings check only. Same runs, not adjudicated: Chinook dev 119/134 right, 
 
 ## Changelog
 
+- **2026-12-25 — A Databricks timeout is reported on time.** A statement past the limit was
+  cancelled on the asker's thread, which waited for a lock the connector holds between retries, up
+  to 15 minutes. Cancel and clean-up now run in the background. Found on a live question that hung
+  for over six minutes; the cause is read from the stack and the connector's code, and a test
+  reproduces it. 1,043 tests pass. Opening a connection still has no limit.
 - **2026-12-23 — PLAN 19.2f: four ways around the catalog found and closed. `main` has them until
   this branch is merged.** A model-written query could read a table outside the catalog by giving a
   WITH query its name, a column outside it in HAVING, and on DuckDB a restricted column with
