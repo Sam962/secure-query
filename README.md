@@ -20,7 +20,7 @@ New here? Read [docs/DEMO.md](docs/DEMO.md) (why this exists) then come back her
 ## How to use the model
 
 The planner needs an LLM that emits `{"sql": "..."}` JSON; the kernel validates and rewrites it.
-The default is OpenAI **`gpt-6-luna`** with reasoning off (`SECURE_QUERY_PROVIDER=openai`); the two-readings gate's second reading comes from **`gpt-6.1-terra`** (PLAN 12.1). The numbers in [docs/STATUS.md](docs/STATUS.md) are for `gpt-6-luna`; before 12.1 its second reading was `gpt-6-luna` too, unless a number says P8 on. `gpt-6-luna` replaced `gpt-4.1-mini`, which OpenAI removes on 2027-01-14. Any model on an OpenAI-compatible endpoint works; measure it first ([docs/EVAL.md](docs/EVAL.md), "Qualifying a new model").
+The default is OpenAI **`gpt-6-luna`** with reasoning off (`SECURE_QUERY_PROVIDER=openai`); the two-readings gate's second reading comes from **`gpt-6.1-terra`**. Results are in [docs/STATUS.md](docs/STATUS.md). `gpt-6-luna` replaced `gpt-4.1-mini`, which OpenAI removes on 2027-01-14. Any model on an OpenAI-compatible endpoint works; measure it first ([docs/EVAL.md](docs/EVAL.md), "Qualifying a new model").
 **qwen2.5:7b** via [Ollama](https://ollama.com) is a local option for demos without an API key; it is not what the numbers measure.
 
 ### 1. Local demo data
@@ -100,7 +100,7 @@ Latest adjudicated result (Spider test 400, `gpt-6-luna`, SQL path with the self
 question
   → identity (env / Bearer / SSO header — never from JSON)
   → catalog slice for this principal
-  → LLM emits SQL JSON (or approved metric_id)
+  → LLM emits SQL JSON (or the id of a certified answer)
   → allowlist validate + regenerate (sqlglot AST)  — model SQL never runs as written
   → self-consistency gate (two readings must agree)
   → row filters
@@ -124,6 +124,7 @@ Copy [`.env.example`](.env.example) to `.env`. Never commit `.env`.
 | `SECURE_QUERY_CHECK_MODEL` | The gate's second reader (default `gpt-6.1-terra` with `gpt-6-luna` on OpenAI's API, else the planner's own model; `gpt-6-luna` reads twice with one model) |
 | `SECURE_QUERY_BASE_URL` | Any OpenAI-compatible endpoint |
 | `SECURE_QUERY_REASONING_EFFORT` | Reasoning setting sent to the model; OpenAI default `none` |
+| `SECURE_QUERY_CHECK_REASONING_EFFORT` | The same for the model that checks; default: as `SECURE_QUERY_REASONING_EFFORT` |
 | `SECURE_QUERY_AUTH_MODE` | `dev` \| `token` \| `header` \| `jwt` (OIDC; see [docs/SECURITY.md](docs/SECURITY.md)) |
 | `SECURE_QUERY_ENV` | `production` forbids `AUTH_MODE=dev`, requires `SECURE_QUERY_REVIEW_SECRET` and an approved catalog, and turns the rate limit on |
 | `SECURE_QUERY_CATALOG_FILE` | Approved catalog JSON (default: Chinook sample) |
@@ -138,7 +139,7 @@ Copy [`.env.example`](.env.example) to `.env`. Never commit `.env`.
 | `SECURE_QUERY_LINK_CONFIDENCE` | Table-confidence refusal threshold; `0` (default) = off |
 | `GENIE_SPACE_ID` | Head-to-head scorecard (`python -m secure_query.evals.scorecard`) |
 
-`GET /health` and `GET /ready` report the execute backend. `GET /metrics` serves Prometheus counters; `GET /evidence/public-key` serves the key that verifies Evidence Bundles. Signing, rotation, audit and rate-limit settings are in [docs/SECURITY.md](docs/SECURITY.md) and [`.env.example`](.env.example).
+`GET /health` and `GET /ready` report the execute backend. `GET /metrics` serves Prometheus counters (in production only with `SECURE_QUERY_METRICS_TOKEN` set); `GET /evidence/public-key` serves the key that verifies Evidence Bundles. Signing, rotation, audit and rate-limit settings are in [docs/SECURITY.md](docs/SECURITY.md) and [`.env.example`](.env.example).
 
 ---
 
@@ -169,7 +170,7 @@ src/secure_query/
   demo/                   Chinook + Northwind catalogs, pinned loaders, CLI
 tests/                    pytest
 config/                   Knowledge + principals templates
-docs/                     Architecture, demo, eval, security, ADRs, status, baselines
+docs/                     Architecture, demo, eval, security, ADRs, status, plan
 data/                     Local only (gitignored): downloaded DBs, audit log
 ```
 
@@ -181,14 +182,13 @@ Dependencies point one way: `api → engine/planner → kernel`. See [docs/ARCHI
 
 | Doc | What it is |
 |-----|------------|
-| [docs/HANDOVER.md](docs/HANDOVER.md) | Start here: setup, request path, rules |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Flow, layers, embedding the kernel |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Flow, layers, where to look in the code |
 | [docs/DEMO.md](docs/DEMO.md) | Why this exists, one question end-to-end |
 | [docs/EVAL.md](docs/EVAL.md) | Dev vs holdout; never tune on holdout |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, identity, Databricks/Postgres |
 | [docs/OWNERSHIP.md](docs/OWNERSHIP.md) | Named owner before a real domain |
-| [docs/STATUS.md](docs/STATUS.md) | What is measured; changelog |
-| [docs/PLAN.md](docs/PLAN.md) | Ordered task list for agents |
+| [docs/STATUS.md](docs/STATUS.md) | Start here: what works, what is measured, what is not |
+| [docs/PLAN.md](docs/PLAN.md) | Next tasks, locked decisions, working rules |
 | [docs/FEDERATION.md](docs/FEDERATION.md) | Postgres and SharePoint lists via Databricks |
 | [docs/adr/001-result-policy.md](docs/adr/001-result-policy.md) | No LLM on result cells |
 | [docs/adr/003-validated-sql-planner.md](docs/adr/003-validated-sql-planner.md) | Model SQL never runs as written |
