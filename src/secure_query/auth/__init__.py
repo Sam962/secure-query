@@ -15,8 +15,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.logical_plan import Filter, LogicalPlan
+from secure_query.kernel.filters import Filter
 from secure_query.kernel.metrics import metric_tables
+from secure_query.settings import is_production, setting
 
 
 class AuthError(Exception):
@@ -98,22 +99,6 @@ def catalog_for_principal(base: Catalog, principal: Principal) -> Catalog:
     )
 
 
-def inject_row_filters(plan: LogicalPlan, principal: Principal) -> LogicalPlan:
-    """Return plan with mandatory row filters prepended (immutable)."""
-    if not principal.row_filters:
-        return plan
-    merged = list(principal.row_filters) + list(plan.filters)
-    return plan.model_copy(update={"filters": merged})
-
-
-def assert_builtin_metric_allowed(principal: Principal) -> None:
-    """Builtin metrics compile SQL without a plan, so row filters cannot be injected."""
-    if principal.row_filters:
-        raise PermissionError(
-            "builtin metrics cannot run when the principal has mandatory row filters"
-        )
-
-
 def audit_principal_fields(principal: Principal | None) -> dict[str, str | None]:
     if principal is None:
         return {"principal_id": None, "tenant_id": None}
@@ -121,10 +106,10 @@ def audit_principal_fields(principal: Principal | None) -> dict[str, str | None]
 
 
 def auth_mode() -> AuthMode:
-    explicit = (os.environ.get("SECURE_QUERY_AUTH_MODE") or "").strip().lower()
+    explicit = setting("SECURE_QUERY_AUTH_MODE").lower()
     if explicit in ("dev", "token", "header", "jwt"):
         return explicit  # type: ignore[return-value]
-    if (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower() == "production":
+    if is_production():
         return "token"
     return "dev"
 
@@ -149,8 +134,7 @@ def check_auth_config() -> None:
         missing = [name for name in ("SECURE_QUERY_OIDC_ISSUER", "SECURE_QUERY_OIDC_AUDIENCE") if not _env(name)]
         if missing:
             raise AuthConfigError(f"SECURE_QUERY_AUTH_MODE=jwt requires {' and '.join(missing)}")
-    production = (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower() == "production"
-    if production and len((os.environ.get("SECURE_QUERY_REVIEW_SECRET") or "").strip()) < 32:
+    if is_production() and len(setting("SECURE_QUERY_REVIEW_SECRET")) < 32:
         raise AuthConfigError(
             "SECURE_QUERY_ENV=production requires SECURE_QUERY_REVIEW_SECRET of at least 32 "
             "characters; without it each process signs with a random key and Evidence Bundles "
@@ -202,7 +186,7 @@ def resolve_principal(
     if mode == "token":
         token = _bearer_token(authorization)
         token_map: dict[str, str] = registry.get("tokens") or {}
-        principal_id = token_map.get(token)
+        principal_id = token_map.get(token) or ""
         if not principal_id:
             raise AuthError("invalid or missing API token", status_code=401)
         return _principal_from_registry(
@@ -251,7 +235,7 @@ def resolve_principal(
 
 
 def _env(name: str) -> str:
-    return (os.environ.get(name) or "").strip()
+    return setting(name)
 
 
 # Asymmetric only: a shared-secret algorithm would let anyone holding the public key forge a token.
@@ -374,9 +358,9 @@ def _principal_from_registry(
     if raw_filters:
         from pydantic import TypeAdapter
 
-        from secure_query.kernel.logical_plan import Filter as FilterUnion
 
-        adapter = TypeAdapter(FilterUnion)
+        kinds: Any = Filter  # a union, which some versions' hints do not take
+        adapter: TypeAdapter[Any] = TypeAdapter(kinds)
         filters = tuple(adapter.validate_python(f) for f in raw_filters)
     # Request-scoped OBO token wins; registry may store a per-user PAT for token mode.
     reg_token = str(spec.get("databricks_token") or "").strip() or None
@@ -390,7 +374,7 @@ def _principal_from_registry(
 
 
 def _env_allowed_tables() -> frozenset[str] | None:
-    raw = (os.environ.get("SECURE_QUERY_ALLOWED_TABLES") or "").strip()
+    raw = setting("SECURE_QUERY_ALLOWED_TABLES")
     if not raw:
         return None
     return frozenset(part.strip() for part in raw.split(",") if part.strip())

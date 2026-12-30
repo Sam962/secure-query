@@ -13,7 +13,7 @@ from secure_query.engine.runtime import (
     load_active_catalog,
     runtime_config,
 )
-from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.query import CompiledQuery
 
 
 def test_backend_is_duckdb_unless_named(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,7 +76,6 @@ def test_execute_compiled_query_uses_databricks_when_configured(
         audit = _make_audit(
             status="ok",
             compiled=compiled,
-            plan=None,
             question="q",
             principal=principal,
             row_count=1,
@@ -95,7 +94,7 @@ def test_execute_compiled_query_uses_databricks_when_configured(
 
     monkeypatch.setattr("secure_query.engine.runtime.execute_databricks", fake_execute_databricks)
     config = runtime_config()
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     principal = Principal(principal_id="alice", tenant_id="chinook")
     result = execute_compiled_query(
         compiled,

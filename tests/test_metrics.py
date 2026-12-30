@@ -7,28 +7,18 @@ from pydantic import ValidationError
 
 from secure_query.demo.chinook import chinook_metrics, sample_catalog
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
-from secure_query.kernel.metrics import (
-    MetricSpec,
-    compile_builtin_metric,
-    expand_metric_plan,
-    get_metric,
-    metric_tables,
-)
-from secure_query.kernel.validate import (
-    PlanValidationFailed,
-    validate_and_compile,
-    validate_and_compile_metric,
-)
+from secure_query.kernel.metrics import metric_query, metric_tables
+from secure_query.kernel.sql_validate import validate_sql
 from tests.conftest import requires_chinook
 
 _DB = "data/chinook.duckdb"
 
 
-def _metric(metric_id: str) -> MetricSpec:
-    metric = get_metric(metric_id, sample_catalog())
-    assert metric is not None
-    return metric
+def _sql(metric_id: str) -> str:
+    """The query the metric stands for, through the checks every query passes."""
+    catalog = sample_catalog()
+    metric = next(m for m in catalog.metrics if m.id == metric_id)
+    return validate_sql(metric_query(metric, "duckdb").sql("duckdb"), catalog).compiled.sql
 
 
 def _tiny_catalog(**updates) -> dict:
@@ -89,7 +79,8 @@ def test_legacy_metric_ids_rejected_with_clear_message() -> None:
         ({"source": "Nope", "aggregations": ["count:*:x"]}, "not in catalog"),
         ({"source": "Orders", "aggregations": ["sum:Orders.Amount"]}, "bad aggregation"),
         ({"source": "Orders", "kind": "ratio", "numerator": "sum:Orders.Amount"}, "denominator"),
-        ({"source": "Orders", "kind": "builtin", "builder_id": "nope", "tables": ["Orders"]}, "builder_id"),
+        ({"source": "Orders", "aggregations": ["median:Orders.Amount:x"]}, "the function is one of"),
+        ({"source": "Orders", "aggregations": ["sum:*:x"]}, "only count takes"),
     ],
 )
 def test_bad_metric_definitions_fail_at_load(metric: dict, match: str) -> None:
@@ -105,117 +96,46 @@ def test_duplicate_metric_ids_rejected() -> None:
         Catalog.model_validate(_tiny_catalog(metrics=[metric, metric]))
 
 
-def test_total_revenue_metric_expands_and_compiles() -> None:
-    plan = expand_metric_plan(_metric("total_revenue"))
-    compiled = validate_and_compile(plan, sample_catalog())
-    assert "SUM" in compiled.sql.upper()
-    assert "Invoice" in compiled.sql
-
-
 @requires_chinook
-def test_ratio_metric_compiles_and_matches_reference() -> None:
-    metric = _metric("avg_revenue_per_customer")
-    compiled = validate_and_compile_metric(metric, expand_metric_plan(metric), sample_catalog())
-    assert compiled.plan_hash.startswith("metric:avg_revenue_per_customer:")
+@pytest.mark.parametrize(
+    ("metric_id", "reference"),
+    [
+        ("total_revenue", "SELECT SUM(Total) FROM Invoice"),
+        ("employee_count", "SELECT COUNT(*) FROM Employee"),
+        ("line_item_revenue", "SELECT SUM(UnitPrice * Quantity) FROM InvoiceLine"),
+        ("revenue_by_country", "SELECT Country, SUM(Total) FROM Invoice JOIN Customer USING (CustomerId) GROUP BY 1"),
+        ("avg_revenue_per_customer", "SELECT SUM(Total), COUNT(DISTINCT CustomerId) FROM Invoice"),
+    ],
+)
+def test_a_metric_stands_for_the_query_its_owner_means(metric_id: str, reference: str) -> None:
     con = duckdb.connect(_DB, read_only=True)
-    got = con.execute(compiled.sql).fetchone()[0]
-    want = con.execute(
-        'SELECT SUM("Total") / COUNT(DISTINCT "CustomerId") FROM "Invoice"'
-    ).fetchone()[0]
-    assert got == pytest.approx(want)
+    got, want = (sorted(con.execute(sql).fetchall()) for sql in (_sql(metric_id), reference))
+    assert [pytest.approx(row) for row in want] == got
 
 
-@requires_chinook
-def test_ratio_metric_applies_row_filters() -> None:
-    metric = _metric("avg_revenue_per_customer")
-    usa_only = Eq(
-        column=ColumnRef(table_id="Invoice", column_id="BillingCountry"),
-        value=LiteralValue(type="string", value="USA"),
-    )
-    plan = expand_metric_plan(metric)
-    plan = plan.model_copy(update={"filters": [usa_only]})
-    compiled = validate_and_compile_metric(metric, plan, sample_catalog())
-    assert "WHERE" in compiled.sql and "'USA'" in compiled.sql
-    con = duckdb.connect(_DB, read_only=True)
-    got = con.execute(compiled.sql).fetchone()[0]
-    want = con.execute(
-        'SELECT SUM("Total") / COUNT(DISTINCT "CustomerId") FROM "Invoice" '
-        "WHERE \"BillingCountry\" = 'USA'"
-    ).fetchone()[0]
-    assert got == pytest.approx(want)
+def test_every_table_a_metric_reads_decides_who_sees_it() -> None:
+    metrics = {m.id: metric_tables(m) for m in sample_catalog().metrics}
+    assert metrics["avg_revenue_per_customer"] == metrics["total_revenue"] == {"Invoice"}
+    assert metrics["revenue_by_genre"] == {"InvoiceLine", "Track", "Genre"}
+    assert metrics["line_item_revenue"] == {"InvoiceLine"}
 
 
-@requires_chinook
-def test_ratio_metric_row_filter_on_parent_table_joins_via_catalog() -> None:
-    """A row filter on a to-one parent is applied through the approved join."""
-    metric = _metric("avg_revenue_per_customer")
-    other_table = Eq(
-        column=ColumnRef(table_id="Customer", column_id="Country"),
-        value=LiteralValue(type="string", value="USA"),
-    )
-    plan = expand_metric_plan(metric).model_copy(update={"filters": [other_table]})
-    compiled = validate_and_compile_metric(metric, plan, sample_catalog())
-    con = duckdb.connect(_DB, read_only=True)
-    got = con.execute(compiled.sql).fetchone()[0]
-    want = con.execute(
-        'SELECT SUM(i."Total") / COUNT(DISTINCT i."CustomerId") FROM "Invoice" i '
-        'JOIN "Customer" c ON i."CustomerId" = c."CustomerId" WHERE c."Country" = \'USA\''
-    ).fetchone()[0]
-    assert got == pytest.approx(want)
+def test_a_metric_that_adds_rows_up_twice_does_not_load() -> None:
+    data = sample_catalog().model_dump(mode="json")
+    data["metrics"] = [
+        {
+            "id": "m", "description": "d", "source": "Invoice", "aggregations": ["sum:Invoice.Total:x"],
+            "joins": ["Invoice:InvoiceLine:Invoice.InvoiceId=InvoiceLine.InvoiceId"],
+        }
+    ]  # fmt: skip
+    with pytest.raises(ValidationError, match="sql.fan_out"):
+        Catalog.model_validate(data)
 
 
-def test_ratio_metric_row_filter_on_child_table_fails_closed() -> None:
-    """A row filter on a one-to-many child would inflate SUM(Total): refuse."""
-    metric = _metric("avg_revenue_per_customer")
-    child = Eq(
-        column=ColumnRef(table_id="InvoiceLine", column_id="Quantity"),
-        value=LiteralValue(type="integer", value=1),
-    )
-    plan = expand_metric_plan(metric).model_copy(update={"filters": [child]})
-    with pytest.raises(PlanValidationFailed, match="plan.fan_out"):
-        validate_and_compile_metric(metric, plan, sample_catalog())
-
-
-def test_grouped_ratio_orders_by_ratio_and_guards_zero() -> None:
-    catalog = Catalog.model_validate(
-        _tiny_catalog(
-            metrics=[
-                {
-                    "id": "amount_per_order_by_customer",
-                    "description": "d",
-                    "kind": "ratio",
-                    "source": "Orders",
-                    "group_by": ["Orders.CustomerId"],
-                    "numerator": "sum:Orders.Amount",
-                    "denominator": "count:*",
-                }
-            ]
-        )
-    )
-    metric = catalog.metrics[0]
-    sql = validate_and_compile_metric(metric, expand_metric_plan(metric), catalog).sql
-    assert "NULLIF" in sql
-    assert 'GROUP BY "Orders"."CustomerId"' in sql
-    assert 'ORDER BY "amount_per_order_by_customer" DESC' in sql
-
-
-def test_metric_tables_for_ratio_and_joins() -> None:
-    assert metric_tables(_metric("avg_revenue_per_customer")) == frozenset({"Invoice"})
-    assert "Genre" in metric_tables(_metric("revenue_by_genre"))
-    assert "Employee" in metric_tables(_metric("employee_count"))
-
-
-def test_line_item_revenue_builtin_compiles_product_via_ast() -> None:
-    metric = _metric("line_item_revenue")
-    assert metric.builder_id is not None
-    sql = compile_builtin_metric(metric.builder_id)
-    assert "UnitPrice" in sql
-    assert "Quantity" in sql
-    assert "*" in sql
-
-
-def test_employee_count_metric_expands_and_compiles() -> None:
-    plan = expand_metric_plan(_metric("employee_count"))
-    compiled = validate_and_compile(plan, sample_catalog())
-    assert "COUNT" in compiled.sql.upper()
-    assert "Employee" in compiled.sql
+def test_a_catalog_saved_with_the_retired_metric_fields_still_loads() -> None:
+    metric = {"id": "m", "description": "d", "source": "Orders", "aggregations": ["count:*:n"]}
+    saved = _tiny_catalog(metrics=[{**metric, "builder_id": None, "tables": []}])
+    assert Catalog.model_validate(saved).metric_ids == ["m"]
+    for used in ({"builder_id": "x"}, {"kind": "builtin"}, {"tables": ["Other"]}):
+        with pytest.raises(ValidationError, match="no longer supported|remove the field"):
+            Catalog.model_validate(_tiny_catalog(metrics=[{**metric, **used}]))

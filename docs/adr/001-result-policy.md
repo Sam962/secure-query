@@ -7,7 +7,7 @@
 
 Default answer path uses **template formatting** (`src/secure_query/api/respond.py`):
 
-- Deterministic explain-back from `explain_plan()`
+- Deterministic explain-back from the checked SQL
 - Tabular preview of result rows (capped)
 - **No LLM** sees result cells in the default path
 

@@ -66,7 +66,7 @@ def load_northwind(duckdb_path: Path = NORTHWIND_DUCKDB_PATH) -> Path:
         for table in tables:
             ident = '"' + table.replace('"', '""') + '"'
             duck.execute(f"CREATE TABLE {ident} AS SELECT * FROM src.{ident}")
-            count = duck.execute(f"SELECT COUNT(*) FROM {ident}").fetchone()[0]
+            [(count,)] = duck.execute(f"SELECT COUNT(*) FROM {ident}").fetchall()
             print(f"  {table}: {count} rows")
         duck.execute("DETACH src")
     finally:

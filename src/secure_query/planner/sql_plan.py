@@ -15,22 +15,25 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
 import sqlglot
 from sqlglot import exp
 
 from secure_query.kernel.catalog import Catalog, CertifiedQuery
-from secure_query.kernel.errors import sql_error
+from secure_query.kernel.errors import SourceUnavailable, SqlValidationFailed, sql_error
 from secure_query.kernel.explain import explain_difference
-from secure_query.kernel.logical_plan import Filter
-from secure_query.kernel.rules import with_metrics
-from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql, whole_list
-from secure_query.kernel.trace import answer_fingerprint
-from secure_query.planner.clarify import named_metrics
+from secure_query.kernel.filters import Filter
+from secure_query.kernel.limits import whole_list
+from secure_query.kernel.query import CompiledQuery
+from secure_query.kernel.rules import period_errors, with_metrics
+from secure_query.kernel.sql_validate import validate_sql
+from secure_query.kernel.trace import answer_fingerprint, comparable
+from secure_query.planner.agree import fuller_answer, names_cross
+from secure_query.planner.clarify import ClarifyCode, named_metrics
 from secure_query.planner.llm import LLMClient
 from secure_query.planner.result import PlannerResult
 from secure_query.planner.sql_values import (
@@ -131,7 +134,8 @@ def _disagreement(one: str, other: str | None, catalog: Catalog) -> tuple[str, t
         return f"{_ONE_ANSWER} {_ASK_AGAIN}", ()
     try:
         # Validated again without the caller's row filters: a policy is not a difference in reading.
-        found = explain_difference(*(validate_sql(sql, catalog).compiled for sql in (one, other)), catalog.sql_dialect)
+        mine, theirs = (validate_sql(sql, catalog).compiled for sql in (one, other))
+        found = explain_difference(mine, theirs, catalog.sql_dialect)
     except (SqlValidationFailed, sqlglot.errors.SqlglotError):
         found = []
     if not found:
@@ -208,6 +212,7 @@ class _OncePerQuery:
         self._runs: dict[tuple[str, str], Future] = {}
         self._lock = threading.Lock()
         self._floats: list[float] = []  # sorted
+        self.unavailable: SourceUnavailable | None = None
 
     def _settled(self, value: Any) -> Any:
         if isinstance(value, Decimal) and value.is_finite():
@@ -222,18 +227,18 @@ class _OncePerQuery:
         return value
 
     def __call__(self, compiled: Any) -> Sequence[tuple[Any, ...]]:
-        key = (compiled.sql, repr(compiled.parameters))
+        key = compiled.sql
         with self._lock:
-            run = self._runs.get(key)
-            first = run is None
-            if first:
-                run = self._runs[key] = Future()
+            first = key not in self._runs
+            run = self._runs.setdefault(key, Future())
         if first:
             try:
                 rows = self._probe(compiled)
                 with self._lock:
                     run.set_result([tuple(self._settled(v) for v in row) for row in rows])
             except BaseException as exc:  # noqa: BLE001 — raised to every caller by result()
+                if isinstance(exc, SourceUnavailable):
+                    self.unavailable = exc
                 run.set_exception(exc)
         return run.result()
 
@@ -263,7 +268,7 @@ def _cell(value: Any) -> str:
     """A value as the gate compares it: a number, stored as text or not, rounded."""
     if isinstance(value, str) and _NUMBER.match(value):
         value = float(value)
-    return f"{float(value):.4f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+    return comparable(value)
 
 
 def _columns_holding(
@@ -417,28 +422,33 @@ def plan_sql_question(
     as the answer itself may hold; `value_probe` (small, for value lookups) is the fallback,
     and two answers that only differ after its last row would then pass as equal.
 
-    Each probe runs a distinct query once per question, shared by both readings.
+    Each probe runs a distinct query once per question, shared by both readings. When the database
+    cannot be reached (`SourceUnavailable`), that is raised: it is not the question's fault.
     """
-    if value_probe is not None:
-        value_probe = _OncePerQuery(value_probe)
-    answer_probe = _OncePerQuery(answer_probe) if answer_probe is not None else value_probe
+    shared = _OncePerQuery(value_probe) if value_probe is not None else None
+    answers = _OncePerQuery(answer_probe) if answer_probe is not None else shared
     reading = partial(
-        _plan_one_reading,
+        _Reading,
         question,
         catalog,
         max_repairs=max_repairs,
         row_filters=row_filters,
         prompt_catalog=prompt_catalog,
         relevant_tables=relevant_tables,
-        value_probe=value_probe,
-        answer_probe=answer_probe,
+        value_probe=shared,
+        answer_probe=answers,
     )
-    if check_client is None or value_probe is None:
-        return reading(client, answer_probe=None)
+    if check_client is None or shared is None or answers is None:
+        return reading(client, answer_probe=None).run()
     pool = ThreadPoolExecutor(max_workers=1)
-    second = pool.submit(reading, check_client)
+    second = pool.submit(reading(check_client).run)
     try:
-        return reading(client, second_reading=second.result, confirm_client=check_client)
+        planned = reading(client, second_reading=second.result, confirm_client=check_client).run()
+        # Without its database a query looks invalid and two readings look different. Neither was found out.
+        down = answers.unavailable or shared.unavailable
+        if down is not None and planned.status != "ok" and planned.clarify_code != "planner_refusal":
+            raise down
+        return planned
     finally:
         # The first reading may end without asking for the second (a refusal, an error):
         # cancel it if it has not started, otherwise let it finish unobserved.
@@ -446,247 +456,268 @@ def plan_sql_question(
         pool.shutdown(wait=False)
 
 
-def _plan_one_reading(
-    question: str,
-    catalog: Catalog,
-    client: LLMClient,
-    *,
-    max_repairs: int,
-    row_filters: Sequence[Filter],
-    prompt_catalog: Catalog | None,
-    relevant_tables: Sequence[str],
-    value_probe: ValueProbe | None,
-    answer_probe: ValueProbe | None,
-    second_reading: Callable[[], PlannerResult] | None = None,
-    confirm_client: LLMClient | None = None,
-    example: CertifiedQuery | None = None,
-) -> PlannerResult:
-    """One reading of the question. `second_reading` returns the independent one to compare with.
+_INVALID = "Could not produce a valid query. Please rephrase or narrow the question."
+
+
+@dataclass
+class _Draft:
+    """One reply of the model, once it is a query that passed the kernel."""
+
+    sql: str
+    compiled: CompiledQuery
+    width: int | None
+    """How many columns the model wrote, before the kernel added what it ranks by. None when unknown."""
+    certified_id: str | None = None
+
+
+@dataclass
+class _Reading:
+    """One reading of the question: the model asked, its query checked, repaired and compared.
 
     When both readings choose the same certified answer, the choice itself is unchecked, so
     `confirm_client` writes a third reading that cannot route, shown the approved query as
     `example`; it must reach the same answer.
     """
-    messages = [
-        {"role": "system", "content": sql_system_prompt(catalog.sql_dialect)},
-        {"role": "user", "content": build_sql_prompt(question, prompt_catalog or catalog, relevant_tables, example)},
-    ]
-    errors: list[str] = []
-    raw_responses: list[str] = []
-    value_checked = False
-    for attempt in range(1, max_repairs + 2):
-        raw = client.complete(messages)
-        raw_responses.append(raw)
-        try:
-            data = _parse(raw)
-            if data.get("cannot_answer"):
-                return PlannerResult(
-                    status="clarify",
-                    question=question,
-                    attempts=attempt,
-                    errors=errors,
-                    clarify_message=str(data.get("reason") or "The planner declined to answer."),
-                    raw_responses=raw_responses,
-                    refused=True,
-                    refused_by_model=True,
-                    clarify_code="planner_refusal",
-                )
-            certified_id = data.get("certified")
-            if certified_id:
-                # An approved query runs as approved: no rewriting of its SQL.
-                approved = {c.id: c.sql for c in catalog.certified}
-                if certified_id not in approved:
-                    raise ValueError(f"no certified answer has id {certified_id!r}")
-                sql = approved[certified_id]
-                width = None
-            else:
-                sql, wrong, used = with_metrics(str(data["sql"]), catalog)
-                wrong += [
-                    sql_error("sql.metric", f"the question asks for {name!r}: write {' or '.join(f'METRIC({i})' for i in ids)}")
-                    for name, ids in named_metrics(question, catalog).items()
-                    if not used.intersection(ids)
-                ]
-                try:
-                    validate_sql(sql, catalog, row_filters=row_filters)  # policy errors before any lookup
-                except SqlValidationFailed as exc:
-                    wrong += [e for e in exc.errors if e not in wrong]
-                if wrong:  # all of it at once: there is one repair
-                    raise SqlValidationFailed(wrong)
-                width = _model_width(sql, catalog.sql_dialect)
-                for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last):
-                    sql = rewrite(sql, catalog)
-                if value_probe is not None:
-                    sql = ground_literals(sql, catalog, value_probe, row_filters=row_filters)
-                # After grounding, which rewrites every equal literal and would turn 'n/a' into a stored 'N/A'.
-                sql = missing_as_null(sql, catalog)
-            validated = validate_sql(sql, catalog, row_filters=row_filters)
-            checked = value_probe is not None and not certified_id
-            missing = unmatched_literals(sql, catalog, value_probe, row_filters=row_filters) if checked else []
-            unmet = unmatched_filters(sql, catalog, value_probe, row_filters=row_filters) if checked else []
-            if (missing or unmet) and (value_checked or attempt > max_repairs):
-                return PlannerResult(
-                    status="clarify",
-                    question=question,
-                    attempts=attempt,
-                    errors=errors,
-                    clarify_message=" ".join(
-                        [
-                            _no_stored_value(*m, similar_stored(*m, catalog, value_probe, row_filters=row_filters))
-                            for m in missing
-                        ]
-                        + [f"No row has {_filter_text(*f)}, so I won't answer with a guess." for f in unmet]
-                    ),
-                    raw_responses=raw_responses,
-                    refused=True,
-                    clarify_code="no_stored_value",
-                    blocked=validated.compiled,
-                )
-            if missing or unmet:
-                value_checked = True
-                raise _NoStoredValue(
-                    [
-                        f"value: no stored {m[0]}.{m[1]} equals {m[2]!r}."
-                        + "".join(
-                            f" It is stored in {m[0]}.{other}."
-                            for other in stored_elsewhere(*m, catalog, value_probe, row_filters=row_filters)
-                        )
-                        + " Check the column, the spelling and how values are coded."
-                        for m in missing
-                    ]
-                    + [
-                        f"value: no row has {_filter_text(*f)}. Check the column, the spelling and how values are coded."
-                        for f in unmet
-                    ]
-                )
-            own_fp: str | None = None
-            if answer_probe is not None:
-                # Each reading runs once: its fingerprint is both the comparison and the evidence.
-                # A query the database rejects is refused as invalid, not repaired: on BIRD dev
-                # both readings repaired the same error the same way and agreed on wrong
-                # answers (26 right, 63 wrong of 89 released), so the repair defeats the gate.
-                own_fp = _probe_fingerprint(answer_probe, validated.compiled, width)
-                if own_fp is None:
-                    return PlannerResult(
-                        status="clarify",
-                        question=question,
-                        attempts=attempt,
-                        errors=[*errors, "execution: the database rejected the query"],
-                        clarify_message="Could not produce a valid query. Please rephrase or narrow the question.",
-                        raw_responses=raw_responses,
-                        clarify_code="validation_failed",
-                    )
-            if second_reading is not None and own_fp is not None:
-                second = second_reading()
-                # The same query, whatever it names its tables and columns, is the same answer:
-                # a capped, unordered result may come back as a different sample of rows, which
-                # is not a disagreement (Spider dev: 1,504 dates, two names for one sum).
-                same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
-                if certified_id and second.certified_id == str(certified_id) and confirm_client is not None:
-                    # Both chose this certified answer, so nothing checked that it answers this
-                    # question: on KaggleDBQA dev, "Which state has the most wildfires?" took the
-                    # year's. A reading that cannot route, shown the approved query, must agree.
-                    uncertified = {"certified": []}
-                    second = _plan_one_reading(
-                        question,
-                        catalog.model_copy(update=uncertified),
-                        confirm_client,
-                        max_repairs=max_repairs,
-                        row_filters=row_filters,
-                        prompt_catalog=(prompt_catalog or catalog).model_copy(update=uncertified),
-                        relevant_tables=relevant_tables,
-                        value_probe=value_probe,
-                        answer_probe=answer_probe,
-                        example=next(c for c in catalog.certified if c.id == certified_id),
-                    )
-                    same_query = _same_query(second.compiled, validated.compiled, catalog.sql_dialect)
-                    width = _model_width(sql, catalog.sql_dialect)  # a measure the kernel adds is not the answer
-                    if not same_query and width and second.compiled is not None:
-                        # Its last reply is the query it ran, so it parses.
-                        shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), catalog.sql_dialect)
-                        if shown and shown < width:
-                            # It shows fewer columns than the approved query (the first names,
-                            # not the first names and ages): the route holds when the approved
-                            # answer, cut to those leading columns, has the same distinct rows.
-                            same_query = _probe_fingerprint(answer_probe, validated.compiled, shown, True) == (
-                                _probe_fingerprint(answer_probe, second.compiled, shown, True)
-                            )
-                        else:  # it may show more: the approved query is the one served
-                            same_query = _probe_fingerprint(answer_probe, second.compiled, width) == own_fp
-                second_fp = (second.gate_fingerprints or (_probe_fingerprint(answer_probe, second.compiled),))[0]
-                if not same_query and second_fp != own_fp:
-                    if any(
-                        fuller(answer_probe, second.compiled, validated.compiled)
-                        for fuller in (_shows_more, _repeats, _side_by_side)
-                    ):
-                        # The second reading shows what this one does and more (the template's
-                        # type code the question names, beside its id), or the same rows with
-                        # the repeats this one's DISTINCT dropped, or the years this one lists
-                        # side by side: it is served, so nothing either reading shows is dropped.
-                        return replace(
-                            second, question=question, attempts=attempt, errors=errors,
-                            raw_responses=raw_responses, from_second_reading=True,
-                        )
-                    if width is not None:
-                        # Too little to tell that way (one value), or another ranking measure:
-                        # the answer shown is confirmed by its first columns.
-                        second_fp = _probe_fingerprint(answer_probe, second.compiled, width)
-                if (
-                    not same_query
-                    and second_fp != own_fp
-                    and not any(
-                        fuller(answer_probe, validated.compiled, second.compiled)
-                        for fuller in (_shows_more, _repeats, _side_by_side)
-                    )
-                    and not _same_long_list(answer_probe, validated.compiled, second.compiled, catalog.sql_dialect)
-                ):
-                    message, differ_on = _disagreement(sql, second.source_sql, catalog)
-                    return PlannerResult(
-                        status="clarify",
-                        question=question,
-                        attempts=attempt,
-                        errors=errors,
-                        clarify_message=message,
-                        readings_differ_on=differ_on,
-                        raw_responses=raw_responses,
-                        refused=True,
-                        clarify_code="unstable_answer",
-                        blocked=validated.compiled,
-                        second_blocked=second.compiled,
-                        source_sql=sql,
-                        second_source_sql=second.source_sql,
-                    )
-            return PlannerResult(
-                status="ok",
-                question=question,
-                compiled=validated.compiled,
-                source_sql=sql,
-                attempts=attempt,
-                raw_responses=raw_responses,
-                gate_fingerprints=(own_fp,) if own_fp is not None else (),
-                certified_id=str(certified_id) if certified_id else None,
-            )
-        except SqlValidationFailed as exc:
-            batch = [f"{e.code}: {e.message}" for e in exc.errors]
-        except _NoStoredValue as exc:
-            batch = exc.messages
-        except (json.JSONDecodeError, KeyError, ValueError) as exc:
-            batch = [f"output: {exc}"]
-        errors.extend(batch)
-        messages.append({"role": "assistant", "content": raw})
-        messages.append(
-            {
-                "role": "user",
-                "content": "The query was rejected:\n"
-                + "\n".join(f"- {e}" for e in batch)
-                + '\nReturn only the corrected JSON object ({"sql": ...} or cannot_answer).',
-            }
+
+    question: str
+    catalog: Catalog
+    client: LLMClient
+    max_repairs: int
+    row_filters: Sequence[Filter]
+    prompt_catalog: Catalog | None
+    relevant_tables: Sequence[str]
+    value_probe: ValueProbe | None
+    answer_probe: ValueProbe | None
+    second_reading: Callable[[], PlannerResult] | None = None
+    """Returns the independent reading to compare with."""
+    confirm_client: LLMClient | None = None
+    example: CertifiedQuery | None = None
+    attempts: int = 0
+    errors: list[str] = field(default_factory=list)
+    raw_responses: list[str] = field(default_factory=list)
+
+    def result(self, status: Literal["ok", "clarify"], **more: Any) -> PlannerResult:
+        return PlannerResult(
+            status=status, question=self.question, attempts=self.attempts, raw_responses=self.raw_responses, **more
         )
-    return PlannerResult(
-        status="clarify",
-        question=question,
-        attempts=max_repairs + 1,
-        errors=errors,
-        clarify_message="Could not produce a valid query. Please rephrase or narrow the question.",
-        raw_responses=raw_responses,
-        clarify_code="validation_failed",
-    )
+
+    def refusal(self, code: ClarifyCode, message: str, **more: Any) -> PlannerResult:
+        return self.result("clarify", errors=self.errors, clarify_code=code, clarify_message=message, **more)
+
+    def answer(self, draft: _Draft, fingerprint: str | None) -> PlannerResult:
+        return self.result(
+            "ok",
+            compiled=draft.compiled,
+            source_sql=draft.sql,
+            gate_fingerprints=(fingerprint,) if fingerprint is not None else (),
+            certified_id=draft.certified_id,
+        )
+
+    def run(self) -> PlannerResult:
+        """Ask, check, and give the model its errors back `max_repairs` times."""
+        shown = self.prompt_catalog or self.catalog
+        messages = [
+            {"role": "system", "content": sql_system_prompt(self.catalog.sql_dialect)},
+            {"role": "user", "content": build_sql_prompt(self.question, shown, self.relevant_tables, self.example)},
+        ]
+        value_checked = False
+        while self.attempts <= self.max_repairs:
+            self.attempts += 1
+            raw = self.client.complete(messages)
+            self.raw_responses.append(raw)
+            try:
+                data = _parse(raw)
+                if data.get("cannot_answer"):
+                    reason = str(data.get("reason") or "The planner declined to answer.")
+                    return self.refusal("planner_refusal", reason, refused=True, refused_by_model=True)
+                draft = self.draft(data)
+                last = value_checked or self.attempts > self.max_repairs
+                if (refused := self.check_values(draft, last)) is not None:
+                    return refused
+                return self.compared(draft)
+            except SqlValidationFailed as exc:
+                batch = [f"{e.code}: {e.message}" for e in exc.errors]
+            except _NoStoredValue as exc:
+                value_checked, batch = True, exc.messages
+            except (json.JSONDecodeError, KeyError, ValueError) as exc:
+                batch = [f"output: {exc}"]
+            self.errors.extend(batch)
+            wrong = "\n".join(f"- {e}" for e in batch)
+            again = 'Return only the corrected JSON object ({"sql": ...} or cannot_answer).'
+            messages += [
+                {"role": "assistant", "content": raw},
+                {"role": "user", "content": f"The query was rejected:\n{wrong}\n{again}"},
+            ]
+        return self.refusal("validation_failed", _INVALID)
+
+    def draft(self, data: dict) -> _Draft:
+        """The query of one reply, with the kernel's rewrites, or SqlValidationFailed with all that is wrong."""
+        catalog, filters = self.catalog, self.row_filters
+        if certified_id := data.get("certified"):
+            # An approved query runs as approved: no rewriting of its SQL.
+            approved = {c.id: c.sql for c in catalog.certified}
+            if certified_id not in approved:
+                raise ValueError(f"no certified answer has id {certified_id!r}")
+            sql = approved[certified_id]
+            return _Draft(sql, validate_sql(sql, catalog, row_filters=filters).compiled, None, str(certified_id))
+        sql, wrong, used = with_metrics(str(data["sql"]), catalog)
+        wrong += [
+            sql_error("sql.metric", f"the question asks for {name!r}: write {' or '.join(f'METRIC({i})' for i in ids)}")
+            for name, ids in named_metrics(self.question, catalog).items()
+            if not used.intersection(ids)
+        ]
+        try:
+            validate_sql(sql, catalog, row_filters=filters)  # policy errors before any lookup
+        except SqlValidationFailed as exc:
+            wrong += [e for e in exc.errors if e not in wrong]
+        wrong += period_errors(sql, catalog)
+        if wrong:  # all of it at once: there is one repair
+            raise SqlValidationFailed(wrong)
+        width = _model_width(sql, catalog.sql_dialect)
+        for rewrite in (case_insensitive_like, show_ranking_measure, nulls_last):
+            sql = rewrite(sql, catalog)
+        if self.value_probe is not None:
+            sql = ground_literals(sql, catalog, self.value_probe, row_filters=filters)
+        # After grounding, which rewrites every equal literal and would turn 'n/a' into a stored 'N/A'.
+        sql = missing_as_null(sql, catalog)
+        return _Draft(sql, validate_sql(sql, catalog, row_filters=filters).compiled, width)
+
+    def check_values(self, draft: _Draft, last: bool) -> PlannerResult | None:
+        """Refuse a query that filters on a value no row has, or on the first try tell the model."""
+        probe, catalog, filters = self.value_probe, self.catalog, self.row_filters
+        if probe is None or draft.certified_id:
+            return None
+        missing = unmatched_literals(draft.sql, catalog, probe, row_filters=filters)
+        unmet = unmatched_filters(draft.sql, catalog, probe, row_filters=filters)
+        if not (missing or unmet):
+            return None
+        if last:
+            said = [_no_stored_value(*m, similar_stored(*m, catalog, probe, row_filters=filters)) for m in missing]
+            said += [f"No row has {_filter_text(*f)}, so I won't answer with a guess." for f in unmet]
+            return self.refusal("no_stored_value", " ".join(said), refused=True, blocked=draft.compiled)
+        check = "Check the column, the spelling and how values are coded."
+        told = []
+        for m in missing:
+            others = stored_elsewhere(*m, catalog, probe, row_filters=filters)
+            stored = "".join(f" It is stored in {m[0]}.{other}." for other in others)
+            told.append(f"value: no stored {m[0]}.{m[1]} equals {m[2]!r}.{stored} {check}")
+        raise _NoStoredValue(told + [f"value: no row has {_filter_text(*f)}. {check}" for f in unmet])
+
+    def compared(self, draft: _Draft) -> PlannerResult:
+        """The draft as the answer, when the independent reading reaches it too."""
+        if self.answer_probe is None:
+            return self.answer(draft, None)
+        # Each reading runs once: its fingerprint is both the comparison and the evidence.
+        # A query the database rejects is refused as invalid, not repaired: on BIRD dev
+        # both readings repaired the same error the same way and agreed on wrong
+        # answers (26 right, 63 wrong of 89 released), so the repair defeats the gate.
+        fingerprint = _probe_fingerprint(self.answer_probe, draft.compiled, draft.width)
+        if fingerprint is None:
+            return self.result(
+                "clarify",
+                errors=[*self.errors, "execution: the database rejected the query"],
+                clarify_message=_INVALID,
+                clarify_code="validation_failed",
+            )
+        if self.second_reading is None:
+            return self.answer(draft, fingerprint)
+        second = self.second_reading()
+        # The same query, whatever it names its tables and columns, is the same answer:
+        # a capped, unordered result may come back as a different sample of rows, which
+        # is not a disagreement (Spider dev: 1,504 dates, two names for one sum).
+        same = _same_query(second.compiled, draft.compiled, self.catalog.sql_dialect)
+        if draft.certified_id and second.certified_id == draft.certified_id and self.confirm_client is not None:
+            second, same = self.confirmed_route(draft, fingerprint, self.confirm_client, self.answer_probe)
+        served = _agreed(self.answer_probe, draft, second, fingerprint, same, self.catalog, self.row_filters)
+        if served == "second":
+            return replace(
+                second, question=self.question, attempts=self.attempts, errors=self.errors,
+                raw_responses=self.raw_responses, from_second_reading=True,
+            )  # fmt: skip
+        if served == "first":
+            return self.answer(draft, fingerprint)
+        message, differ_on = _disagreement(draft.sql, second.source_sql, self.catalog)
+        return self.refusal(
+            "unstable_answer",
+            message,
+            refused=True,
+            readings_differ_on=differ_on,
+            blocked=draft.compiled,
+            second_blocked=second.compiled,
+            source_sql=draft.sql,
+            second_source_sql=second.source_sql,
+        )
+
+    def confirmed_route(
+        self, draft: _Draft, fingerprint: str, client: LLMClient, probe: ValueProbe
+    ) -> tuple[PlannerResult, bool]:
+        """A reading that cannot route, shown the approved query, and whether it reaches its answer.
+
+        Both readings chose this certified answer, so nothing checked that it answers this question:
+        on KaggleDBQA dev, "Which state has the most wildfires?" took the year's.
+        """
+        catalog, dialect = self.catalog, self.catalog.sql_dialect
+        uncertified: dict[str, Any] = {"certified": []}
+        second = replace(
+            self,
+            catalog=catalog.model_copy(update=uncertified),
+            client=client,
+            prompt_catalog=(self.prompt_catalog or catalog).model_copy(update=uncertified),
+            second_reading=None,
+            confirm_client=None,
+            example=next(c for c in catalog.certified if c.id == draft.certified_id),
+            attempts=0,
+            errors=[],
+            raw_responses=[],
+        ).run()
+        same = _same_query(second.compiled, draft.compiled, dialect)
+        draft.width = width = _model_width(draft.sql, dialect)  # a measure the kernel adds is not the answer
+        if same or not width or second.compiled is None:
+            return second, same
+        # Its last reply is the query it ran, so it parses.
+        shown = _model_width(str(_parse(second.raw_responses[-1]).get("sql")), dialect)
+        if shown and shown < width:
+            # It shows fewer columns than the approved query (the first names, not the first names
+            # and ages): the route holds when the approved answer, cut to those leading columns, has
+            # the same distinct rows.
+            return second, _probe_fingerprint(probe, draft.compiled, shown, True) == (
+                _probe_fingerprint(probe, second.compiled, shown, True)
+            )
+        # It may show more: the approved query is the one served.
+        return second, _probe_fingerprint(probe, second.compiled, width) == fingerprint
+
+
+def _agreed(
+    probe: ValueProbe,
+    draft: _Draft,
+    second: PlannerResult,
+    fingerprint: str,
+    same: bool,
+    catalog: Catalog,
+    row_filters: Sequence[Filter],
+) -> Literal["first", "second"] | None:
+    """The reading to serve when both give one answer, else None. `same` says they are known to.
+
+    The second is served when it shows what the first does and more (the template's type code the
+    question names, beside its id), or the same rows with the repeats the first one's DISTINCT
+    dropped, or the years the first lists side by side: nothing either reading shows is dropped.
+    """
+    dialect, mine, theirs = catalog.sql_dialect, draft.compiled, second.compiled
+    # Not `same`, which a certified answer also has when only its rows are the same.
+    if names_cross(probe, mine, theirs, dialect, same_query=_same_query(theirs, mine, dialect)):
+        return None
+    if same or (second.gate_fingerprints or (_probe_fingerprint(probe, theirs),))[0] == fingerprint:
+        return "first"
+    ways = (_shows_more, _repeats, _side_by_side)
+    if any(way(probe, theirs, mine) for way in ways):
+        return "second"
+    # Too little to tell that way (one value), or another ranking measure: the answer shown is
+    # confirmed by its first columns.
+    if draft.width is not None and _probe_fingerprint(probe, theirs, draft.width) == fingerprint:
+        return "first"
+    if any(way(probe, mine, theirs) for way in ways) or _same_long_list(probe, mine, theirs, dialect):
+        return "first"
+    fuller = fuller_answer(probe, mine, theirs, catalog, row_filters=row_filters)
+    if fuller is None:
+        return None
+    return "second" if fuller is theirs else "first"

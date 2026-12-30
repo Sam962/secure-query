@@ -381,7 +381,7 @@ def test_a_table_qualified_with_the_catalogs_own_tenant_is_that_table() -> None:
 @pytest.mark.parametrize("sql", ROW_FILTER_PROBES)
 def test_row_filters_cannot_be_escaped(sql: str) -> None:
     from secure_query.demo.load_chinook import DUCKDB_PATH
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     if not DUCKDB_PATH.exists():
         pytest.skip("sample DB not built")
@@ -405,7 +405,7 @@ def test_row_filters_cannot_be_escaped(sql: str) -> None:
 @pytest.mark.parametrize("sql", INDIRECT_PROBES)
 def test_row_filters_reach_related_tables(sql: str) -> None:
     from secure_query.demo.load_chinook import DUCKDB_PATH
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     if not DUCKDB_PATH.exists():
         pytest.skip("sample DB not built")
@@ -433,7 +433,7 @@ def test_row_filters_reach_related_tables(sql: str) -> None:
 
 
 def test_row_filter_on_unrelated_table_is_rejected() -> None:
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     usa = Eq(
         op="eq",
@@ -545,7 +545,7 @@ def test_once_per_query_waits_for_a_run_in_flight_and_shares_failures() -> None:
         release.wait(5)
         return [(1,)]
 
-    once, query = _OncePerQuery(slow), SimpleNamespace(sql="SELECT 1", parameters=[])
+    once, query = _OncePerQuery(slow), SimpleNamespace(sql="SELECT 1")
     results: list = []
     first = threading.Thread(target=lambda: results.append(once(query)))
     first.start()
@@ -872,7 +872,7 @@ def test_gate_serves_the_reading_with_the_repeated_rows() -> None:
 def test_sql_path_applies_row_filters() -> None:
     import json
 
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
     from secure_query.planner import MockLLMClient
     from secure_query.planner.sql_plan import plan_sql_question
 
@@ -1238,7 +1238,7 @@ def test_correlated_reference_gets_the_same_catalog_and_pii_checks(sql: str, cod
 
 
 def test_correlated_subquery_keeps_the_outer_row_filter() -> None:
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     usa = Eq(column=ColumnRef(table_id="Customer", column_id="Country"), value=LiteralValue(type="string", value="USA"))
     sql = validate_sql(
@@ -1570,7 +1570,7 @@ def test_tie_check_counts_the_rows_a_limit_left_out_that_rank_the_same() -> None
     exactly up to TIE_LOOKAHEAD. Nothing runs where nothing can have been cut."""
     import duckdb
 
-    from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, tied_past_limit
+    from secure_query.kernel.limits import TIE_LOOKAHEAD, tied_past_limit
     from tests.conftest import CHINOOK_DB
 
     if not CHINOOK_DB.exists():
@@ -1604,7 +1604,7 @@ def test_tie_check_counts_the_rows_a_limit_left_out_that_rank_the_same() -> None
 
 def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
     """The kernel's tie-breakers render as `1 NULLS LAST` on Databricks; the check drops them."""
-    from secure_query.kernel.sql_validate import tied_past_limit
+    from secure_query.kernel.limits import tied_past_limit
 
     catalog = CATALOG.model_copy(update={"sql_dialect": "databricks"})
     sql = "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT 3"
@@ -1618,7 +1618,7 @@ def test_tie_check_sorts_by_the_querys_own_terms_in_every_dialect() -> None:
 
     assert tied_past_limit(compiled, "databricks", 3, run) == 1
     assert checks[0].endswith("ORDER BY COUNT(*) DESC LIMIT 103") and "AS tie_key_0" in checks[0]
-    unreadable = compiled.__class__(sql="SELECT (( FROM", plan_hash="x", sql_hash="x", parameters=[])
+    unreadable = compiled.__class__(sql="SELECT (( FROM", plan_hash="x", sql_hash="x")
     assert tied_past_limit(unreadable, "databricks", 1, run) == 0 and len(checks) == 1  # the answer stands
 
 
@@ -1654,3 +1654,7 @@ def test_fetch_first_is_the_limit_it_means() -> None:
 def test_a_computed_column_gets_a_heading_a_person_can_read(sql: str, headings: list[str]) -> None:
     """The parser's stand-in was `_col_0`, on a quarter of the answers (PLAN 18.4)."""
     assert parse_one(validate_sql(sql, CATALOG).compiled.sql, read="duckdb").named_selects == headings
+
+
+def test_a_query_that_reads_no_table_is_no_crash() -> None:
+    assert validate_sql("SELECT COUNT(*) AS n", CATALOG).tables == frozenset()

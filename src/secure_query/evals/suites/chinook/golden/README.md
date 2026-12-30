@@ -1,12 +1,12 @@
-# Chinook compiler goldens
+# Chinook kernel goldens
 
 Each subdirectory is one case:
 
-- `case.json` — question, structural checks, optional expected rows / error codes
-- `plan.json` — approved LogicalPlan fixture
-- `expected.sql` — exact compiler output (positive cases only)
+- `query.sql`: a query as a model may write it
+- `expected.sql`: exactly what the kernel writes from it, and runs
+- `case.json`: the question, and the first rows or the error codes to expect
 
-These protect the **compiler**, not the live planner. Execution accuracy (NL → rows vs reference SQL) is:
+These protect the **kernel**, not the live planner. Execution accuracy (question → rows vs reference SQL) is:
 
 ```bash
 python -m secure_query.evals.run --split holdout --provider ollama

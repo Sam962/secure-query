@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from secure_query.demo.chinook import sample_catalog
-from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 from secure_query.planner.sql_values import ground_literals
 from tests.conftest import requires_chinook
 

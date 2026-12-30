@@ -7,13 +7,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # latest: what a new install gets. production: exactly what the Docker image installs.
+        versions: [latest, production]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install
+        if: matrix.versions == 'latest'
         run: pip install -e ".[dev,planner,api,enterprise]"
+      - name: Install the locked versions of the production image
+        if: matrix.versions == 'production'
+        run: pip install -r requirements.lock pytest ruff mypy && pip install --no-deps -e .
       - name: Cache Chinook sample DB
         uses: actions/cache@v4
         with:
@@ -23,13 +32,15 @@ jobs:
         run: python -m secure_query.demo.load_chinook --strict
       - name: Lint
         run: ruff check .
+      - name: Types
+        run: mypy
       - name: Package import (installed, without FastAPI)
         run: python -c "import secure_query, sys; assert 'fastapi' not in sys.modules"
       - name: Unit tests
         run: pytest -q
       - name: Compile path must not interpolate SQL
         run: |
-          files="src/secure_query/kernel/compile.py src/secure_query/kernel/sql_validate.py src/secure_query/engine/execute.py src/secure_query/engine/postgres.py src/secure_query/engine/databricks.py"
+          files="src/secure_query/kernel/filters.py src/secure_query/kernel/limits.py src/secure_query/kernel/metrics.py src/secure_query/kernel/row_filters.py src/secure_query/kernel/sql_validate.py src/secure_query/engine/execute.py src/secure_query/engine/postgres.py src/secure_query/engine/databricks.py"
           if grep -E 'f["'\''].*\b(SELECT|INSERT|UPDATE|DELETE)\b' $files; then
             echo "must not f-string SQL"; exit 1
           fi

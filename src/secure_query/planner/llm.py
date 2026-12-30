@@ -12,6 +12,8 @@ import time
 from functools import lru_cache
 from typing import Any, Protocol
 
+from secure_query.settings import setting
+
 _RETRY_AFTER_RE = re.compile(r"try again in ([\d.]+)s", re.IGNORECASE)
 _RATE_LIMIT_MAX_RETRIES = 5
 _RATE_LIMIT_DEFAULT_WAIT_S = 15.0
@@ -20,6 +22,7 @@ _TIMEOUT_S = 30.0
 _LOCAL_TIMEOUT_S = 120.0  # a local 7B model can take longer than a hosted API
 _MAX_RETRIES = 2
 _MAX_TOKENS = 1200
+_MAX_TOKENS_REASONING = 8000  # what the model thinks counts too, and an answer cut short is no answer
 _SEED = 7
 _TOKEN_PARAMS = ("max_completion_tokens", "max_tokens")  # newer OpenAI models / everyone else
 _OPTIONAL_PARAMS = ("temperature", "seed", "reasoning_effort")
@@ -120,6 +123,7 @@ class OpenAIClient:
         self._rejected: set[str] = set()  # parameters this model refused; see _create
         self._breaker = _breaker_for(provider, base_url or "")
         self._twin: OpenAIClient | None = None
+        self._effort = setting("SECURE_QUERY_REASONING_EFFORT")
         self._own_endpoint = provider == "openai" and not base_url
         self._json_mode = (
             json_mode if json_mode is not None else provider in ("openai", "groq")
@@ -160,11 +164,11 @@ class OpenAIClient:
         # Reasoning models accept a temperature only with reasoning off, and the two readings
         # of the self-consistency gate need one. A model without the setting rejects it once
         # and _create drops it.
-        effort = (os.environ.get("SECURE_QUERY_REASONING_EFFORT") or "").strip() or (
-            "none" if self.provider == "openai" else ""
-        )
+        effort = self._effort or ("none" if self.provider == "openai" else "")
         if effort:
             create_kwargs["reasoning_effort"] = effort
+        if effort not in ("", "none"):
+            create_kwargs[self._token_param] = _MAX_TOKENS_REASONING
         if response_format is not None and self.structured_outputs:
             create_kwargs["response_format"] = response_format
         elif self._json_mode:
@@ -218,7 +222,10 @@ class OpenAIClient:
             twin._model = os.environ.get("SECURE_QUERY_CHECK_MODEL") or (DEFAULT_CHECK_MODEL if paired else self._model)
             if twin._model == self._model:
                 twin.temperature = CHECK_TEMPERATURE
-            twin._rejected = set(self._rejected)
+            twin._effort = setting("SECURE_QUERY_CHECK_REASONING_EFFORT") or self._effort
+            # What one model refuses the other may take, and with reasoning off a temperature is accepted.
+            same = twin._model == self._model and twin._effort == self._effort
+            twin._rejected = set(self._rejected) if same else set()
             self._twin = twin
         return self._twin
 
@@ -290,23 +297,14 @@ class MockLLMClient:
 
     def _mock_response_for_question(self, prompt: str) -> str:
         q = self._extract_question(prompt)
-        sql_mode = "Question:\n" in prompt and "User question:\n" not in prompt
         if "revenue" in q and "country" in q and "billing" not in q:
-            if sql_mode:
-                return json.dumps({"sql": self._revenue_by_customer_country_sql()})
-            return self._revenue_by_customer_country_plan()
+            return json.dumps({"sql": self._revenue_by_customer_country_sql()})
         if q.startswith("how many invoices are there in total"):
-            if sql_mode:
-                return json.dumps({"sql": 'SELECT COUNT(*) AS n FROM "Invoice"'})
-            return json.dumps({"metric_id": "invoice_count", "limit": 1})
+            return json.dumps({"sql": 'SELECT COUNT(*) AS n FROM "Invoice"'})
         if q.startswith("what is the total revenue across all invoices"):
-            if sql_mode:
-                return json.dumps({"sql": 'SELECT SUM("Total") AS revenue FROM "Invoice"'})
-            return json.dumps({"metric_id": "total_revenue", "limit": 1})
+            return json.dumps({"sql": 'SELECT SUM("Total") AS revenue FROM "Invoice"'})
         if "employee" in q and ("how many" in q or "headcount" in q or "work for" in q):
-            if sql_mode:
-                return json.dumps({"sql": 'SELECT COUNT(*) AS n FROM "Employee"'})
-            return json.dumps({"metric_id": "employee_count", "limit": 1})
+            return json.dumps({"sql": 'SELECT COUNT(*) AS n FROM "Employee"'})
         return json.dumps(
             {
                 "cannot_answer": True,
@@ -316,55 +314,10 @@ class MockLLMClient:
 
     @staticmethod
     def _extract_question(prompt: str) -> str:
-        """LQP prompts use 'User question:'; the SQL path uses 'Question:'."""
-        for marker in ("User question:\n", "Question:\n"):
-            if marker in prompt:
-                rest = prompt.split(marker, 1)[1]
-                return rest.split("\n\n", 1)[0].strip().lower()
+        marker = "Question:\n"
+        if marker in prompt:
+            return prompt.split(marker, 1)[1].split("\n\n", 1)[0].strip().lower()
         return prompt.strip().lower()
-
-    @staticmethod
-    def _revenue_by_customer_country_plan() -> str:
-        return json.dumps(
-            {
-                "plan_id": "00000000-0000-0000-0000-000000000001",
-                "schema_version": "lqp/1",
-                "source": "Invoice",
-                "joins": [
-                    {
-                        "right_table": "Customer",
-                        "kind": "inner",
-                        "conditions": [
-                            {
-                                "left": {
-                                    "table_id": "Invoice",
-                                    "column_id": "CustomerId",
-                                },
-                                "right": {
-                                    "table_id": "Customer",
-                                    "column_id": "CustomerId",
-                                },
-                            }
-                        ],
-                    }
-                ],
-                "filters": [],
-                "group_by": {
-                    "columns": [{"table_id": "Customer", "column_id": "Country"}],
-                    "time_buckets": [],
-                },
-                "aggregations": [
-                    {
-                        "fn": "sum",
-                        "column": {"table_id": "Invoice", "column_id": "Total"},
-                        "alias": "revenue",
-                    }
-                ],
-                "having": [],
-                "order_by": [{"alias": "revenue", "direction": "desc"}],
-                "limit": 10,
-            }
-        )
 
     @staticmethod
     def _revenue_by_customer_country_sql() -> str:
@@ -463,7 +416,7 @@ def resolve_llm_settings() -> dict[str, Any] | None:
       4. SECURE_QUERY_USE_OLLAMA=1 → ollama
       5. Ollama reachable on OLLAMA_HOST / localhost:11434 → ollama
     """
-    provider = (os.environ.get("SECURE_QUERY_PROVIDER") or "").strip().lower()
+    provider = setting("SECURE_QUERY_PROVIDER").lower()
     explicit_base = os.environ.get("SECURE_QUERY_BASE_URL")
     ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 

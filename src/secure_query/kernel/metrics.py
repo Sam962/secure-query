@@ -4,39 +4,29 @@ Metric definitions are catalog data (`Catalog.metrics`), owned by analysts and
 loaded from the approved catalog JSON. Nothing here is domain-specific.
 
 Kinds:
-    plan     expands to a LogicalPlan (validated + compiled like any plan)
-    ratio    numerator / denominator aggregates over one expanded plan; compiled
-             through the validated path, so principal row filters still apply
-    builtin  code-registered sqlglot AST builder (escape hatch for expressions the
-             IR cannot say, e.g. SUM(a * b)); cannot carry row filters
+    plan     totals of a table, per some columns, over approved joins
+    ratio    one such total divided by another
     formula  an SQL expression over one table. The model writes METRIC(id) and the kernel
              puts the formula there (kernel/rules.py), so it is never the model's version
+
+The model reads `plan` and `ratio` as definitions. The catalog loads only when the query each
+metric stands for (`metric_query`) passes the checks every query does.
 """
 
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Callable, Literal
+from typing import Any, Literal
 
+import sqlglot
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlglot import exp
 
-if TYPE_CHECKING:
-    from secure_query.kernel.catalog import Catalog
+MetricKind = Literal["plan", "ratio", "formula"]
 
-from secure_query.kernel.logical_plan import (
-    Aggregation,
-    ColumnRef,
-    GroupBy,
-    Join,
-    JoinCondition,
-    LogicalPlan,
-)
-
-MetricKind = Literal["plan", "ratio", "builtin", "formula"]
-
-RATIO_NUMERATOR_ALIAS = "numerator"
-RATIO_DENOMINATOR_ALIAS = "denominator"
+_TOTALS: dict[str, type[exp.AggFunc]] = {
+    "count": exp.Count, "count_distinct": exp.Count, "sum": exp.Sum, "avg": exp.Avg, "min": exp.Min, "max": exp.Max,
+}  # fmt: skip
 
 _METRIC_ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -67,15 +57,7 @@ class MetricSpec(BaseModel):
         description="kind=formula only: names people use for it. A question with one of them is "
         "answered through this metric (or another that lists the same name), or refused",
     )
-    builder_id: str | None = Field(
-        default=None,
-        description="kind=builtin only: id registered with register_builtin()",
-    )
     default_limit: int = 10
-    tables: list[str] = Field(
-        default_factory=list,
-        description="Tables this metric reads; required for builtin metrics, inferred otherwise",
-    )
     unit: str | None = Field(
         default=None,
         description="Display unit for the metric result (e.g. USD)",
@@ -83,21 +65,23 @@ class MetricSpec(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    @model_validator(mode="before")
+    @classmethod
+    def drop_retired_fields(cls, data: Any) -> Any:
+        """Catalogs saved while metrics could be written in code carry these two, empty, on every metric."""
+        if not isinstance(data, dict):
+            return data
+        if data.get("kind") == "builtin" or data.get("builder_id"):
+            raise ValueError("kind=builtin and builder_id are no longer supported: write the metric as kind=formula")
+        if data.get("tables"):
+            raise ValueError("a metric's `tables` are read off its definition: remove the field")
+        return {k: v for k, v in data.items() if k not in ("builder_id", "tables")}
+
     @model_validator(mode="after")
     def validate_shape(self) -> MetricSpec:
         """Reject malformed definitions at catalog load, not at query time."""
         if not _METRIC_ID_RE.match(self.id):
             raise ValueError(f"metric id {self.id!r} must be lower_snake_case")
-        if self.kind == "builtin":
-            if not self.builder_id:
-                raise ValueError(f"builtin metric {self.id!r} requires builder_id")
-            if self.builder_id not in _BUILTIN_BUILDERS:
-                raise ValueError(f"metric {self.id!r}: unknown builder_id {self.builder_id!r}")
-            if not self.tables:
-                raise ValueError(f"builtin metric {self.id!r} must list the tables it reads")
-            return self
-        if self.builder_id is not None:
-            raise ValueError(f"metric {self.id!r}: builder_id is only valid for kind=builtin")
         if not self.source:
             raise ValueError(f"{self.kind} metric {self.id!r} requires source")
         if self.kind == "formula":
@@ -126,138 +110,87 @@ class MetricSpec(BaseModel):
                 raise ValueError(f"ratio metric {self.id!r} requires numerator and denominator")
             if self.aggregations:
                 raise ValueError(f"ratio metric {self.id!r}: use numerator/denominator, not aggregations")
-            _parse_measure(self.numerator, RATIO_NUMERATOR_ALIAS)
-            _parse_measure(self.denominator, RATIO_DENOMINATOR_ALIAS)
+            _parse_measure(self.numerator)
+            _parse_measure(self.denominator)
         return self
 
 
-def _parse_col(ref: str) -> ColumnRef:
-    table_id, sep, column_id = ref.partition(".")
-    if not sep or not table_id or not column_id:
+def _parse_col(ref: str) -> tuple[str, str]:
+    table, sep, column = ref.partition(".")
+    if not sep or not table or not column:
         raise ValueError(f"bad column ref: {ref!r} (expected 'Table.Column')")
-    return ColumnRef(table_id=table_id, column_id=column_id)
+    return table, column
 
 
-def _parse_measure(spec: str, alias: str) -> Aggregation:
-    """Parse 'fn:Table.Column' or 'count:*'."""
+def _parse_measure(spec: str) -> tuple[str, tuple[str, str] | None]:
+    """Parse 'fn:Table.Column' or 'count:*' into the function and its column."""
     parts = spec.split(":")
     if len(parts) != 2:
         raise ValueError(f"bad measure spec: {spec!r} (expected 'fn:Table.Column')")
     fn, col = parts
-    column = None if col == "*" else _parse_col(col)
-    return Aggregation(fn=fn, column=column, alias=alias)  # type: ignore[arg-type]
+    if fn not in _TOTALS:
+        raise ValueError(f"bad measure spec: {spec!r} (the function is one of {', '.join(_TOTALS)})")
+    if col == "*" and fn != "count":
+        raise ValueError(f"bad measure spec: {spec!r} (only count takes *)")
+    return fn, None if col == "*" else _parse_col(col)
 
 
-def _parse_agg(spec: str) -> Aggregation:
+def _parse_agg(spec: str) -> tuple[str, tuple[str, str] | None]:
     """Parse 'fn:Table.Column:alias' or 'count:*:alias'."""
     parts = spec.split(":")
-    if len(parts) != 3:
+    if len(parts) != 3 or not parts[2]:
         raise ValueError(f"bad aggregation spec: {spec!r}")
-    fn, col, alias = parts
-    return _parse_measure(f"{fn}:{col}", alias)
+    return _parse_measure(":".join(parts[:2]))
 
 
-def _parse_join(spec: str) -> tuple[str, str, Join]:
+def _parse_join(spec: str) -> tuple[str, str, tuple[str, str], tuple[str, str]]:
     parts = spec.split(":", 2)
     if len(parts) != 3 or "=" not in parts[2]:
         raise ValueError(f"bad join spec: {spec!r} (expected 'Left:Right:Left.Col=Right.Col')")
-    left_table, right_table, cond = parts
-    lc, rc = cond.split("=", 1)
-    join = Join(
-        right_table=right_table,
-        kind="inner",
-        conditions=[JoinCondition(left=_parse_col(lc), right=_parse_col(rc))],
-    )
-    return left_table, right_table, join
+    left, right = parts[2].split("=", 1)
+    return parts[0], parts[1], _parse_col(left), _parse_col(right)
 
 
-def expand_metric_plan(metric: MetricSpec, *, limit: int | None = None) -> LogicalPlan:
-    """Expand a plan or ratio metric to a LogicalPlan.
-
-    For ratio metrics the plan selects the numerator and denominator under
-    RATIO_NUMERATOR_ALIAS / RATIO_DENOMINATOR_ALIAS; validate_and_compile_metric
-    divides them.
-    """
-    from uuid import uuid4
-
-    if metric.kind in ("builtin", "formula") or not metric.source:
-        raise ValueError(f"metric {metric.id!r} does not expand to a LogicalPlan")
-
+def _measures(metric: MetricSpec) -> list[tuple[str, tuple[str, str] | None]]:
     if metric.kind == "ratio":
-        assert metric.numerator and metric.denominator
-        aggregations = [
-            _parse_measure(metric.numerator, RATIO_NUMERATOR_ALIAS),
-            _parse_measure(metric.denominator, RATIO_DENOMINATOR_ALIAS),
-        ]
-    else:
-        aggregations = [_parse_agg(a) for a in metric.aggregations]
-
-    return LogicalPlan(
-        plan_id=uuid4(),
-        source=metric.source,
-        joins=[_parse_join(j)[2] for j in metric.joins],
-        group_by=GroupBy(columns=[_parse_col(c) for c in metric.group_by]) if metric.group_by else None,
-        aggregations=aggregations,
-        limit=limit or metric.default_limit,
-    )
+        return [_parse_measure(m) for m in (metric.numerator, metric.denominator) if m]
+    return [_parse_agg(spec) for spec in metric.aggregations]
 
 
-# Code-registered AST builders — no string SQL, no LLM input.
-_BUILTIN_BUILDERS: dict[str, Callable[[], exp.Select]] = {}
+def metric_query(metric: MetricSpec, dialect: str) -> exp.Select:
+    """The metric as the query it stands for, so that it passes the checks every query does."""
+    source = exp.table_(str(metric.source), quoted=True)
+    if metric.kind == "formula":
+        formula = sqlglot.parse_one(str(metric.formula), read=dialect)
+        return exp.select(exp.alias_(formula, "value")).from_(source)
 
+    def column(ref: tuple[str, str]) -> exp.Column:
+        return exp.column(ref[1], table=ref[0], quoted=True)
 
-def register_builtin(id: str, builder: Callable[[], exp.Select]) -> None:
-    _BUILTIN_BUILDERS[id] = builder
-
-
-def compile_builtin_metric(builder_id: str, *, dialect: str = "duckdb") -> str:
-    if builder_id not in _BUILTIN_BUILDERS:
-        raise ValueError(f"unknown builtin metric: {builder_id!r}")
-    return _BUILTIN_BUILDERS[builder_id]().sql(dialect=dialect, pretty=False)
+    keys = [column(_parse_col(ref)) for ref in metric.group_by]
+    totals = []
+    for i, (fn, ref) in enumerate(_measures(metric)):
+        of: exp.Expression = exp.Star() if ref is None else column(ref)
+        if fn == "count_distinct":
+            of = exp.Distinct(expressions=[of])
+        totals.append(exp.alias_(_TOTALS[fn](this=of), f"measure_{i}"))
+    query = exp.select(*keys, *totals).from_(source)
+    for _, right, one, other in map(_parse_join, metric.joins):
+        query = query.join(exp.table_(right, quoted=True), on=exp.EQ(this=column(one), expression=column(other)))
+    return query.group_by(*(key.copy() for key in keys)) if keys else query
 
 
 def metric_tables(metric: MetricSpec) -> frozenset[str]:
     """Every table a metric reads. Used to filter metrics onto a principal catalog."""
-    tables: set[str] = set(metric.tables)
-    if metric.source:
-        tables.add(metric.source)
-    for spec in metric.joins:
-        left_table, right_table, _join = _parse_join(spec)
-        tables.add(left_table)
-        tables.add(right_table)
-    for ref in metric.group_by:
-        tables.add(_parse_col(ref).table_id)
-    for spec in metric.aggregations:
-        agg = _parse_agg(spec)
-        if agg.column is not None:
-            tables.add(agg.column.table_id)
-    for measure in (metric.numerator, metric.denominator):
-        if not measure:
-            continue
-        agg = _parse_measure(measure, "_")
-        if agg.column is not None:
-            tables.add(agg.column.table_id)
-    return frozenset(tables)
-
-
-def get_metric(metric_id: str, catalog: Catalog) -> MetricSpec | None:
-    return next((m for m in catalog.metrics if m.id == metric_id), None)
-
-
-def assert_metric_authorized(metric: MetricSpec, catalog: Catalog) -> None:
-    """Refuse metrics whose tables are not all in the (already sliced) catalog."""
-    visible = set(catalog.table_map())
-    missing = sorted(metric_tables(metric) - visible)
-    if missing:
-        raise PermissionError(
-            f"metric {metric.id!r} requires tables not in this catalog: {missing}"
-        )
+    tables = {metric.source} if metric.source else set()
+    for left, right, _, _ in map(_parse_join, metric.joins):
+        tables |= {left, right}
+    refs = [_parse_col(ref) for ref in metric.group_by] + [ref for _, ref in _measures(metric)]
+    return frozenset(tables | {ref[0] for ref in refs if ref is not None})
 
 
 def metric_definition(metric: MetricSpec) -> str:
     """The owner's definition as the SQL planner reads it: what is computed, from where, per what."""
-    if metric.kind == "builtin":
-        return f"defined in code over {', '.join(metric.tables)}"
     if metric.kind == "formula":
         return f"{metric.formula} over {metric.source}"
 

@@ -66,7 +66,7 @@ def suggest_questions(
         found.extend(_table_synonym_rewrites(original, catalog))
         found.extend(_overlapping_metrics(original, catalog))
 
-    askable = [item for item in found if _askable(item.question, catalog)]
+    askable = [item for item in found if _askable(item.question)]
     return _dedupe(askable, skip=original)[:_MAX_SUGGESTIONS]
 
 
@@ -76,7 +76,7 @@ def _starters(catalog: Catalog) -> list[SuggestedQuestion]:
         if metric.kind == "ratio":
             continue
         question = _question_for_metric(metric)
-        if not _askable(question, catalog):
+        if not _askable(question):
             continue
         out.append(
             SuggestedQuestion(
@@ -159,7 +159,7 @@ def _question_for_metric(metric: MetricSpec) -> str:
     return f"What is {metric.id.replace('_', ' ')}?"
 
 
-def _askable(question: str, catalog: Catalog) -> bool:
+def _askable(question: str) -> bool:
     """True when clicking this suggestion would not immediately refuse again."""
     from secure_query.planner.clarify import looks_like_sql_statement
 

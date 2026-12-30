@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from secure_query.kernel.catalog import Catalog
 from secure_query.planner.knowledge import overlay_from_env
+from secure_query.settings import setting
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ class Domain:
 
 def domains_from_env() -> dict[str, Domain]:
     registry = {"chinook": Domain(id="chinook", description="Public Chinook music-store demo")}
-    single = (os.environ.get("SECURE_QUERY_CATALOG_FILE") or "").strip()
+    single = setting("SECURE_QUERY_CATALOG_FILE")
     if single:
         registry["default"] = Domain(id="default", catalog_file=single)
     for part in (os.environ.get("SECURE_QUERY_DOMAINS") or "").split(","):
@@ -43,7 +44,7 @@ def domains_from_env() -> dict[str, Domain]:
 
 def default_domain_id(registry: dict[str, Domain] | None = None) -> str:
     """SECURE_QUERY_DOMAIN, else the SECURE_QUERY_CATALOG_FILE domain, else Chinook."""
-    explicit = (os.environ.get("SECURE_QUERY_DOMAIN") or "").strip()
+    explicit = setting("SECURE_QUERY_DOMAIN")
     if explicit:
         return explicit
     return "default" if "default" in (registry or domains_from_env()) else "chinook"

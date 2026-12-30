@@ -116,3 +116,26 @@ def test_trace_lines_from_many_threads_stay_chained(tmp_path: Path) -> None:
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda i: write_trace(make_trace(status="refuse", question=str(i), refused=True), path), range(40)))
     assert ledger.verify(path) == (True, 40, "")
+
+
+def test_a_column_moves_as_a_whole_when_answers_are_compared() -> None:
+    from secure_query.kernel.trace import answer_fingerprint as same
+
+    rows = [("a", 1, 2), ("b", 3, 5)]
+    assert same(rows) == same([(5, "b", 3), (2, "a", 1)])
+    assert same(rows) != same([("a", 2, 1), ("b", 3, 5)])  # traded places in one row only
+    ties = [("a", 1, 2), ("b", 2, 1)]
+    assert same(ties) == same([(b, name, a) for name, a, b in ties])
+    assert same([(0.00001,)]) != same([(0.00004,)]) and same([(0.1 + 0.2 - 0.3,)]) == same([(0,)])
+    assert same([(0.0999999,)]) == same([(0.1000001,)]) and same([]) == same([])
+
+
+def test_a_long_record_does_not_break_the_chain(tmp_path) -> None:
+    from secure_query.kernel import ledger
+
+    path = tmp_path / "audit.jsonl"
+    for size in (1, 70_000, 5, 400_000, 65_400, 1):
+        ledger.append(path, json.dumps({"sql": "x" * size}))
+    assert ledger.verify(path) == (True, 6, "")
+    path.write_text(path.read_text().replace("xxxxx\"", "xxxxy\"", 1))
+    assert not ledger.verify(path)[0]

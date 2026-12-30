@@ -23,25 +23,25 @@ filtered subquery, so no part of the query can see unfiltered rows.
 
 from __future__ import annotations
 
-import hashlib
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
 
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import OptimizeError, SqlglotError
 from sqlglot.helper import find_new_name
 from sqlglot.optimizer.qualify import qualify
-from sqlglot.optimizer.scope import traverse_scope
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
-from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.compile import CompiledQuery, compile_filter, exists_through
-from secure_query.kernel.errors import ValidationError
+from secure_query.kernel.catalog import Catalog, TableSpec
+from secure_query.kernel.errors import SqlValidationFailed, ValidationError
 from secure_query.kernel.errors import sql_error as _error
+from secure_query.kernel.filters import Filter
 from secure_query.kernel.grain import Facts, join_errors, read_by, repeated_rows
-from secure_query.kernel.joins import approved_path
-from secure_query.kernel.logical_plan import Filter
+from secure_query.kernel.limits import break_ties, enforce_limit, limit_errors, limit_value
+from secure_query.kernel.metrics import MetricSpec, metric_query
+from secure_query.kernel.query import CompiledQuery
+from secure_query.kernel.row_filters import inject_row_filters
 from secure_query.kernel.rules import clock_errors, fill_metrics, level_errors
 
 # What a query may be made of, by sqlglot's names. Whatever is on neither list is refused, so a
@@ -116,17 +116,34 @@ class ValidatedSql:
     """Outer LIMIT value after enforcement (None = no LIMIT in original SQL)."""
 
 
-class SqlValidationFailed(Exception):
-    def __init__(self, errors: list[ValidationError]) -> None:
-        self.errors = errors
-        super().__init__("; ".join(f"{e.code}: {e.message}" for e in errors))
+def validate_sql(sql: str, catalog: Catalog, *, row_filters: Sequence[Filter] = ()) -> ValidatedSql:
+    """Return the policy-checked query (with row filters applied) or raise SqlValidationFailed.
 
-
-def validate_sql(
-    sql: str, catalog: Catalog, *, row_filters: Sequence[Filter] = ()
-) -> ValidatedSql:
-    """Return the policy-checked query (with row filters applied) or raise SqlValidationFailed."""
+    Three steps: the text is one listed SELECT over catalog tables, every column resolves to one
+    the caller may read, and each SELECT means what it says (joins, totals, the owner's rules).
+    Only then is SQL written again from the tree.
+    """
     dialect = catalog.sql_dialect  # the model is prompted for this dialect, too
+    tables = {t.name.lower(): t for t in catalog.tables}
+    tree = _parsed(sql, dialect)
+    errors = clock_errors(tree, catalog)
+    if broken := fill_metrics(tree, catalog) or _not_listed(tree, dialect):
+        raise SqlValidationFailed([*errors, *broken])
+    _check_written(tree, catalog, tables)
+    tree = _resolved(tree, catalog, tables, errors)
+    errors += _star_errors(tree) + _loose_columns(tree)
+    used: set[tuple[str, str]] = set()
+    for scope in traverse_scope(tree):
+        errors += _column_errors(scope, tables, used)
+        if isinstance(scope.expression, exp.Select):
+            errors += _meaning_errors(scope, catalog)
+    if errors:
+        raise SqlValidationFailed(errors)
+    return _written_again(tree, catalog, tables, row_filters, frozenset(used))
+
+
+def _parsed(sql: str, dialect: str) -> exp.Query:
+    """The text as one read-only query."""
     try:
         statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
     except SqlglotError as exc:  # ParseError, TokenError, …
@@ -139,17 +156,20 @@ def validate_sql(
     if any(w.args.get("recursive") for w in tree.find_all(exp.With)):
         wrong = "recursive CTEs are not allowed (unbounded): join the table to itself once for each level"
         raise SqlValidationFailed([_error("sql.recursive", wrong)])
-    errors = clock_errors(tree, catalog)
-    if broken := fill_metrics(tree, catalog) or _not_listed(tree, dialect):
-        raise SqlValidationFailed([*errors, *broken])
+    return tree
+
+
+def _check_written(tree: exp.Query, catalog: Catalog, tables: dict[str, TableSpec]) -> None:
+    """What can be told before columns are resolved: limits, quoting and the tables named."""
     for fetch in list(tree.find_all(exp.Fetch)):
         # FETCH FIRST 3 ROWS ONLY is LIMIT 3, which is what every check below reads. WITH TIES and
         # PERCENT ask for something LIMIT does not say, and _limit_errors refuses them.
         options = fetch.args.get("limit_options")
         if options is None or not (options.args.get("with_ties") or options.args.get("percent")):
             fetch.replace(exp.Limit(expression=fetch.args.get("count") or exp.Literal.number(1)))
-    if limit_errors := _limit_errors(tree):
-        raise SqlValidationFailed(limit_errors)
+    if wrong := limit_errors(tree):
+        raise SqlValidationFailed(wrong)
+    dialect = catalog.sql_dialect
     misquoted = _misquoted_identifiers(tree, catalog, dialect)
     if misquoted:
         raise SqlValidationFailed(
@@ -161,9 +181,6 @@ def validate_sql(
                 )
             ]
         )
-
-    tables = {t.name.lower(): t for t in catalog.tables}
-    schema = {t.name: {c.name: c.dtype for c in t.columns} for t in catalog.tables}
     ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
     for table in tree.find_all(exp.Table):
         if not isinstance(table.this, exp.Identifier):
@@ -176,6 +193,13 @@ def validate_sql(
         if table.name.lower() not in tables and table.name.lower() not in ctes:
             raise SqlValidationFailed([_error("sql.unknown_table", f"{table.name} is not in the catalog")])
 
+
+def _resolved(
+    tree: exp.Query, catalog: Catalog, tables: dict[str, TableSpec], errors: list[ValidationError]
+) -> exp.Query:
+    """Every column with its table and in the catalog's spelling, every star written out."""
+    schema = {t.name: {c.name: c.dtype for c in t.columns} for t in catalog.tables}
+    dialect = catalog.sql_dialect
     _name_outputs(tree, catalog)
     try:
         tree = qualify(
@@ -186,7 +210,12 @@ def validate_sql(
 
     _own_names(tree, tables)
     _restore_case(tree, tables)
-    used: set[tuple[str, str]] = set()
+    return tree
+
+
+def _star_errors(tree: exp.Query) -> list[ValidationError]:
+    """Whole rows and stars that stand for columns nobody checked."""
+    errors = []
     # Qualify rewrites Postgres `SELECT c FROM t c` into TableColumn; catch it here.
     table_column = getattr(exp, "TableColumn", None)
     if table_column is not None and any(isinstance(n, table_column) for n in tree.walk()):
@@ -201,6 +230,12 @@ def validate_sql(
     if any(not isinstance(star.parent, exp.Count) for star in tree.find_all(exp.Star)):
         wrong = "qualified star / whole-row references are not allowed; name the columns"
         errors.append(_error("sql.star", wrong))
+    return errors
+
+
+def _loose_columns(tree: exp.Query) -> list[ValidationError]:
+    """Columns that resolved to no table."""
+    errors = []
     # A column still without a table is an output the query sorts by, or it is refused: named like a
     # source in reach it is that source's whole row, else the catalog has no such column, which
     # qualify does not report in HAVING.
@@ -219,62 +254,60 @@ def validate_sql(
             break
         if not sorts:
             errors.append(_error("sql.unknown_column", column.name))
+    return errors
 
-    for scope in traverse_scope(tree):
-        base = {
-            alias: tables[src.name.lower()]
-            for alias, src in scope.sources.items()
-            if isinstance(src, exp.Table) and src.name.lower() in tables
-        }
-        derived_aliases = {
-            alias for alias, src in scope.sources.items() if alias not in base
-        }
-        source_aliases = {a.lower() for a in scope.sources}
-        for column in scope.columns:
-            if isinstance(column.this, exp.Star):
-                continue  # already reported above
-            spec_table = base.get(column.table)
-            if (
-                spec_table is None
-                and column.table
-                and column.table not in derived_aliases
-                and column.table.lower() not in source_aliases
-            ):
-                # Correlated reference: the column belongs to a source of an enclosing
-                # query. It gets the same catalog and PII checks as a local column.
-                outer = scope.parent
-                while outer is not None and column.table not in outer.sources:
-                    outer = outer.parent
-                if outer is None:
-                    errors.append(_error("sql.unknown_column", column.sql()))
-                    continue
-                source = outer.sources[column.table]
-                if isinstance(source, exp.Table) and source.name.lower() in tables:
-                    spec_table = tables[source.name.lower()]
-            if spec_table is None:
-                continue  # CTE / derived output: validated in its own scope
-            cols = {c.name.lower(): c for c in spec_table.columns}
-            spec = cols.get(column.name.lower())
-            if spec is None:
-                errors.append(_error("sql.unknown_column", f"{spec_table.name}.{column.name}"))
-            elif spec.pii_risk == "high":
-                errors.append(
-                    _error("sql.pii", f"{spec_table.name}.{spec.name} is restricted (pii=high)")
-                )
-            else:
-                used.add((spec_table.name, spec.name))
-        if isinstance(scope.expression, exp.Select):
-            facts = Facts(scope, catalog)
-            joins = join_errors(facts)
-            errors.extend(joins)
-            errors.extend(_check_unused_joins(facts))
-            if not any(e.code == "sql.join_cast" for e in joins):  # compared as text, nothing may repeat
-                errors.extend(repeated_rows(facts))
-            errors.extend(level_errors(facts))
-            errors.extend(_compares_with_itself(scope))
-    if errors:
-        raise SqlValidationFailed(errors)
 
+def _column_errors(
+    scope: Scope, tables: dict[str, TableSpec], used: set[tuple[str, str]]
+) -> list[ValidationError]:
+    """Columns of one SELECT the caller may not read; those they may are added to `used`."""
+    errors: list[ValidationError] = []
+    for column in scope.columns:
+        if isinstance(column.this, exp.Star):
+            continue  # _star_errors
+        where = scope
+        if column.table and column.table.lower() not in {name.lower() for name in scope.sources}:
+            # Correlated reference: the column belongs to a source of an enclosing query. It gets
+            # the same catalog and PII checks as a local column.
+            around = scope.parent
+            while around is not None and column.table not in around.sources:
+                around = around.parent
+            if around is None:
+                errors.append(_error("sql.unknown_column", column.sql()))
+                continue
+            where = around
+        source = where.sources.get(column.table)
+        table = tables.get(source.name.lower()) if isinstance(source, exp.Table) else None
+        if table is None:
+            continue  # CTE / derived output: validated in its own scope
+        spec = next((c for c in table.columns if c.name.lower() == column.name.lower()), None)
+        if spec is None:
+            errors.append(_error("sql.unknown_column", f"{table.name}.{column.name}"))
+        elif spec.pii_risk == "high":
+            errors.append(_error("sql.pii", f"{table.name}.{spec.name} is restricted (pii=high)"))
+        else:
+            used.add((table.name, spec.name))
+    return errors
+
+
+def _meaning_errors(scope: Scope, catalog: Catalog) -> list[ValidationError]:
+    """What one SELECT may not do with columns it may read: join freely, count twice, break a rule."""
+    facts = Facts(scope, catalog)
+    joins = join_errors(facts)
+    errors = [*joins, *_check_unused_joins(facts)]
+    if not any(e.code == "sql.join_cast" for e in joins):  # compared as text, nothing may repeat
+        errors += repeated_rows(facts)
+    return [*errors, *level_errors(facts), *_compares_with_itself(scope)]
+
+
+def _written_again(
+    tree: exp.Query,
+    catalog: Catalog,
+    tables: dict[str, TableSpec],
+    row_filters: Sequence[Filter],
+    used: frozenset[tuple[str, str]],
+) -> ValidatedSql:
+    """The query that runs: the checked tree with the caller's filters and the row cap in it."""
     strings, numbers = _filter_literals(tree)
     aggregates = frozenset(
         type(a).__name__.lower() for a in tree.find_all(exp.Count, exp.Sum, exp.Avg, exp.Min, exp.Max)
@@ -283,20 +316,16 @@ def validate_sql(
         tables[t.name.lower()].name for t in tree.find_all(exp.Table) if t.name.lower() in tables
     )
     tree = _without_qualify(tree, catalog.sql_dialect)
-    _inject_row_filters(tree, tables, row_filters, catalog)
-    original_limit = _limit_value(tree)
+    inject_row_filters(tree, tables, row_filters, catalog)
+    original_limit = limit_value(tree)
     if original_limit is not None:
-        _break_ties(tree)
-    row_cap = _enforce_limit(tree, catalog)
+        break_ties(tree)
+    row_cap = enforce_limit(tree, catalog)
     # Comments are inert in one statement, but model-written text then never reaches the
     # warehouse's query history or the evidence record.
-    out = tree.sql(dialect=catalog.sql_dialect, comments=False)
-    digest = hashlib.sha256(out.encode()).hexdigest()
     return ValidatedSql(
-        compiled=CompiledQuery(
-            sql=out, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[], row_cap=row_cap
-        ),
-        columns=frozenset(used),
+        compiled=CompiledQuery.of(tree.sql(dialect=catalog.sql_dialect, comments=False), row_cap),
+        columns=used,
         tables=read_tables,
         filter_strings=strings,
         filter_numbers=numbers,
@@ -342,24 +371,6 @@ def _not_listed(tree: exp.Expression, dialect: str) -> list[ValidationError]:
     return [_error("sql.function", f"function {name} is not allowed") for name in sorted(functions)] + [
         _error("sql.forbidden", f"{name} {wrong}") for name in sorted(shapes)
     ]
-
-
-def _limit_errors(tree: exp.Expression) -> list[ValidationError]:
-    errors: list[ValidationError] = []
-    for limit in tree.find_all(exp.Limit, exp.Fetch):
-        # LIMIT 100 PERCENT / LIMIT (SELECT …) bypass the integer row cap.
-        node = limit.expression if isinstance(limit, exp.Limit) else limit
-        options = limit.args.get("limit_options")
-        percent = bool(getattr(options, "args", {}).get("percent")) if options is not None else False
-        if percent or not (isinstance(node, exp.Literal) and node.is_int):
-            errors.append(
-                _error(
-                    "sql.limit",
-                    "LIMIT must be a fixed integer (PERCENT / WITH TIES / expressions are not allowed)",
-                )
-            )
-            break
-    return errors
 
 
 def _misquoted_identifiers(tree: exp.Expression, catalog: Catalog, dialect: str) -> list[str]:
@@ -461,60 +472,6 @@ def _filter_literals(tree: exp.Expression) -> tuple[tuple[str, ...], tuple[float
     return tuple(strings), tuple(numbers)
 
 
-def _inject_row_filters(
-    tree: exp.Expression, tables: dict, row_filters: Sequence[Filter], catalog: Catalog
-) -> None:
-    """Restrict every base table the query reads to rows the principal may see.
-
-    A filtered table X becomes (SELECT * FROM X WHERE <filters>). Any other
-    table T is restricted through its approved join path to X with an EXISTS
-    semi-join (no row duplication in either direction), the same rows the
-    LogicalPlan path reaches by auto-joining X. A table with no approved path
-    to X cannot be filtered and is rejected.
-    """
-    by_table: dict[str, list[Filter]] = {}
-    for filt in row_filters:
-        canonical = tables[filt.column.table_id.lower()].name
-        by_table.setdefault(canonical, []).append(filt)
-    if not by_table:
-        return
-    errors: list[ValidationError] = []
-    for table in list(tree.find_all(exp.Table)):
-        spec = tables.get(table.name.lower())
-        if spec is None:
-            continue  # CTE reference: its body is rewritten through its own tables
-        outer = "_rf_row"
-        inner = exp.select("*").from_(
-            exp.Table(this=exp.to_identifier(spec.name, quoted=True), alias=exp.TableAlias(this=exp.to_identifier(outer, quoted=True)))
-        )
-        for target, filters in by_table.items():
-            if target == spec.name:
-                for filt in filters:
-                    inner = inner.where(_requalify(compile_filter(filt), spec.name, outer))
-                continue
-            try:
-                path = approved_path(catalog, spec.name, target)
-            except ValueError as exc:
-                errors.append(_error("sql.row_filter_ambiguous", str(exc)))
-                continue
-            if path is None:
-                errors.append(
-                    _error(
-                        "sql.row_filter_unreachable",
-                        f"{spec.name} has no approved join path to {target}, so the "
-                        "principal's row filter cannot be applied",
-                    )
-                )
-                continue
-            inner = inner.where(exists_through(path, filters, outer))
-        alias = table.alias or spec.name
-        table.replace(
-            exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier(alias, quoted=True)))
-        )
-    if errors:
-        raise SqlValidationFailed(errors)
-
-
 def _name_outputs(tree: exp.Query, catalog: Catalog) -> None:
     """Give each computed column the query left unnamed a heading a person can read.
 
@@ -542,13 +499,6 @@ def _name_outputs(tree: exp.Query, catalog: Catalog) -> None:
             name, n = f"{base}_{n}", n + 1
         taken.add(name)
         item.replace(exp.alias_(item.copy(), name, quoted=True))
-
-
-def _requalify(node: exp.Expression, table: str, alias: str) -> exp.Expression:
-    for col in node.find_all(exp.Column):
-        if col.table == table:
-            col.set("table", exp.to_identifier(alias, quoted=True))
-    return node
 
 
 def _as_set(select: exp.Select) -> bool:
@@ -601,183 +551,12 @@ def _check_unused_joins(facts: Facts) -> list[ValidationError]:
     return errors
 
 
-def _limit_value(query: exp.Expression) -> int | None:
-    limit = query.args.get("limit")
-    if limit is None:
-        return None
-    node = limit.expression if isinstance(limit, exp.Limit) else limit
-    if isinstance(node, exp.Literal) and node.is_int:
-        return int(node.this)
-    return None
-
-
-# Outer-query clauses under which LIMIT n of the source equals LIMIT n of the result.
-_PROJECTION_ONLY = frozenset({"expressions", "from", "from_", "limit", "with", "with_"})
-
-
-def _projected_source(query: exp.Query) -> exp.Select | None:
-    """The SELECT a bare-projection query reads, if it reads one CTE or subquery.
-
-    Only then can the outer LIMIT be pushed in: any ORDER BY, OFFSET, WHERE, join,
-    GROUP BY, DISTINCT, window or expression needs rows beyond the first n.
-    """
-    if not isinstance(query, exp.Select):
-        return None
-    if any(v for k, v in query.args.items() if k not in _PROJECTION_ONLY):
-        return None
-    for col in query.expressions:
-        inner = col.this if isinstance(col, exp.Alias) else col
-        if not isinstance(inner, (exp.Column, exp.Star)):
-            return None
-    from_ = query.args.get("from_") or query.args.get("from")
-    src = from_.this if from_ is not None else None
-    if isinstance(src, exp.Subquery):
-        target = src.this
-    elif isinstance(src, exp.Table) and not src.db:
-        ctes = {c.alias_or_name.lower(): c.this for c in query.ctes}
-        target = ctes.get(src.name.lower())
-    else:
-        return None
-    return target if isinstance(target, exp.Select) else None
-
-
-def _break_ties(tree: exp.Query) -> None:
-    """Order by every output column last, so LIMIT keeps the same tied rows on every run."""
-    order = tree.args.get("order")
-    if not isinstance(tree, exp.Select) or order is None:
-        return
-    order.set(
-        "expressions",
-        [
-            *order.expressions,
-            *(exp.Ordered(this=exp.Literal.number(i)) for i in range(1, len(tree.expressions) + 1)),
-        ],
-    )
-    tree.set("order", order)
-
-
-TIE_LOOKAHEAD = 100
-"""Rows past a LIMIT the tie check reads: it counts tied rows exactly up to this many."""
-
-
-def sort_keys(tree: exp.Expression) -> list[exp.Expression] | None:
-    """A query's ORDER BY expressions, written so they can be selected beside its own columns.
-    [] when it has none: then every row ties. None when selecting them would change the result
-    (DISTINCT, a star, a set operation)."""
-    order = tree.args.get("order")
-    if not order:
-        return []
-    if not isinstance(tree, exp.Select) or tree.args.get("distinct") or any(s.is_star for s in tree.expressions):
-        return None
-    selects = tree.expressions
-    found = []
-    for term in order.expressions:
-        key = term.this
-        if isinstance(key, exp.Literal) and key.is_int:  # ORDER BY 2
-            position = int(key.this) - 1
-            if not 0 <= position < len(selects):
-                return None
-            key = selects[position]
-        elif isinstance(key, exp.Column) and not key.table:  # ORDER BY an output name
-            name = key.name.lower()
-            key = next((s for s in selects if isinstance(s, exp.Alias) and s.alias.lower() == name), key)
-        found.append((key.this if isinstance(key, exp.Alias) else key).copy())
-    return found
-
-
-def tied_past_limit(
-    compiled: CompiledQuery,
-    dialect: str,
-    shown: int,
-    run: Callable[[CompiledQuery], Sequence[Sequence[Any]]],
-) -> int:
-    """Rows past the query's own LIMIT that rank the same as the last row shown (PLAN P25).
-
-    The kernel's tie-breakers decide which tied rows a LIMIT keeps, so an answer is the same on
-    every run, but nothing says that other rows tie. When the query asked for ORDER BY ... LIMIT
-    n and the answer has n rows, `run` executes the same query with its sort values added as
-    columns and TIE_LOOKAHEAD more rows; the count is exact below that bound. Returns 0 without
-    running anything when nothing was cut, the query has no sort or LIMIT of its own, the LIMIT
-    is one the kernel imposed (the answer is marked truncated), or added columns would change its
-    rows (DISTINCT, a set operation). A tie inside a subquery is not seen.
-    """
-    check = _tie_check(compiled, dialect, shown) if compiled.row_cap is None and shown > 0 else None
-    if check is None:
-        return 0
-    sql, width = check
-    digest = hashlib.sha256(sql.encode()).hexdigest()
-    rows = run(CompiledQuery(sql=sql, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[]))
-    if len(rows) <= shown:
-        return 0
-    last = tuple(rows[shown - 1][-width:])
-    tied = 0
-    for row in rows[shown:]:
-        if tuple(row[-width:]) != last:
-            break
-        tied += 1
-    return tied
-
-
-def _tie_check(compiled: CompiledQuery, dialect: str, shown: int) -> tuple[str, int] | None:
-    """The tie check's SQL and how many sort values it adds, or None when there is nothing to check."""
+def metric_errors(metric: MetricSpec, catalog: Catalog) -> list[ValidationError]:
+    """The query a metric stands for has to pass the checks every query does."""
     try:
-        tree = sqlglot.parse_one(compiled.sql, read=dialect)
-        order = tree.args.get("order")
-        if not isinstance(tree, exp.Select) or order is None or tree.args.get("offset") or _limit_value(tree) != shown:
-            return None
-        terms, width = order.expressions, len(tree.expressions)
-        if len(terms) > width and all(  # _break_ties ordered by every output column last
-            isinstance(t.this, exp.Literal) and t.this.is_int and int(t.this.this) == i and not t.args.get("desc")
-            for i, t in enumerate(terms[-width:], start=1)
-        ):
-            order.set("expressions", terms[:-width])
-        keys = sort_keys(tree)
-        if not keys:
-            return None
-        tree.set("expressions", [*tree.expressions, *(exp.alias_(k, f"tie_key_{i}") for i, k in enumerate(keys))])
-        tree.set("limit", exp.Limit(expression=exp.Literal.number(shown + TIE_LOOKAHEAD)))
-        return tree.sql(dialect=dialect, comments=False), len(keys)
-    except SqlglotError:  # SQL sqlglot cannot read back is not checked; the answer stands
-        return None
-
-
-def whole_list(compiled: CompiledQuery, dialect: str) -> CompiledQuery | None:
-    """What a list the kernel cut at its row limit holds in all, as one row: its number of rows,
-    then for each column how many values, how many different ones, the lowest and the highest.
-    None when the kernel set no limit."""
-    if compiled.row_cap is None:
-        return None
-    tree = sqlglot.parse_one(compiled.sql, read=dialect)
-    names = tree.named_selects
-    tree.set("limit", None)
-    tree.set("order", None)
-    held: list[exp.Expression] = [exp.Count(this=exp.Star())]
-    for name in names:
-        of = exp.column(name, quoted=True)
-        held += [exp.Count(this=of), exp.Count(this=exp.Distinct(expressions=[of.copy()])),
-                 exp.Min(this=of.copy()), exp.Max(this=of.copy())]
-    sql = exp.select(*held).from_(tree.subquery("whole")).sql(dialect=dialect)
-    digest = hashlib.sha256(sql.encode()).hexdigest()
-    return CompiledQuery(sql=sql, plan_hash=f"sql:{digest[:16]}", sql_hash=digest, parameters=[])
-
-
-def _enforce_limit(tree: exp.Query, catalog: Catalog) -> int | None:
-    """Cap the outer LIMIT, and push it into the CTE/subquery a bare projection reads.
-
-    `WITH i AS (SELECT * FROM Invoice) SELECT * FROM i LIMIT 10` would otherwise
-    materialize every Invoice row on a warehouse that does not inline the CTE.
-    Returns the cap when the kernel imposed it (the query asked for no limit or a larger one).
-    """
-    value = _limit_value(tree)
-    if value is None and not catalog.require_limit:
-        return None
-    cap = min(value or catalog.max_limit, catalog.max_limit)
-    imposed = value is None or value > catalog.max_limit
-    if imposed:
-        tree.set("limit", exp.Limit(expression=exp.Literal.number(cap)))
-    source = _projected_source(tree)
-    if source is not None:
-        inner = _limit_value(source)
-        if inner is None or inner > cap:
-            source.set("limit", exp.Limit(expression=exp.Literal.number(cap)))
-    return cap if imposed else None
+        validate_sql(metric_query(metric, catalog.sql_dialect).sql(catalog.sql_dialect), catalog)
+    except SqlValidationFailed as exc:
+        return exc.errors
+    except SqlglotError as exc:
+        return [_error("sql.parse", str(exc).splitlines()[0])]
+    return []

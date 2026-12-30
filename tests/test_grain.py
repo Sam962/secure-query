@@ -167,8 +167,9 @@ def test_wrong_totals_are_refused(name: str) -> None:
         validate_sql(REFUSED[name], CATALOG)
 
 
-def test_no_served_random_query_adds_a_row_up_twice() -> None:
-    seen, wrong = random_queries.run(0, 500)
+@pytest.mark.parametrize("keyed", [False, True])
+def test_no_served_random_query_adds_a_row_up_twice(keyed: bool) -> None:
+    seen, wrong = random_queries.run(0, 500, keyed=keyed)
     assert not wrong
     assert seen["served"] > 150 and seen["with rows"] > 500  # it does try something
 

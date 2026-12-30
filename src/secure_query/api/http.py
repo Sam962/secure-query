@@ -39,12 +39,13 @@ from secure_query.engine.databricks import (
     missing_catalog_tables,
 )
 from secure_query.engine.env import load_dotenv
-from secure_query.engine.execute import ExecuteOptions, ExecutionError
+from secure_query.engine.execute import ExecuteOptions, ExecutionError, WarehouseUnavailable
 from secure_query.engine.runtime import get_runtime, load_active_catalog
 from secure_query.kernel.catalog import production_problems
 from secure_query.kernel.signing import evidence_public_key
 from secure_query.planner import PlannerError, get_client
 from secure_query.planner.suggest import SuggestedQuestion
+from secure_query.settings import is_production, setting
 
 
 def _ui_index() -> Path:
@@ -58,7 +59,7 @@ log = logging.getLogger(__name__)
 async def _lifespan(_app: FastAPI):
     load_dotenv()
     check_auth_config()  # refuse to start with an unsafe auth configuration
-    if (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower() == "production":
+    if is_production():
         problems = production_problems(get_runtime().catalog)
         if problems:
             raise RuntimeError("SECURE_QUERY_ENV=production refuses this catalog: " + "; ".join(problems))
@@ -101,9 +102,11 @@ async def _request_id_and_metrics(request: Request, call_next):
 
 @app.get("/metrics", include_in_schema=False)
 def metrics_endpoint(authorization: str | None = Header(default=None)) -> PlainTextResponse:
-    """Prometheus text. With SECURE_QUERY_METRICS_TOKEN set, needs `Authorization: Bearer <token>`."""
-    token = (os.environ.get("SECURE_QUERY_METRICS_TOKEN") or "").strip()
-    if token and not hmac.compare_digest(authorization or "", f"Bearer {token}"):
+    """Prometheus text. With SECURE_QUERY_METRICS_TOKEN set (production serves none without), needs `Authorization: Bearer <token>`."""
+    token = setting("SECURE_QUERY_METRICS_TOKEN")
+    if not token and is_production():
+        raise HTTPException(status_code=403, detail="set SECURE_QUERY_METRICS_TOKEN to serve metrics in production")
+    if token and not hmac.compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
         raise HTTPException(status_code=401, detail="metrics token required")
     return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
@@ -166,9 +169,7 @@ class ExecuteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     plan_hash: str
-    plan: dict[str, Any] | None = None
-    sql: str | None = None
-    metric_id: str | None = None
+    sql: str
     signature: str = ""
     question: str = ""
     domain: str | None = None
@@ -210,9 +211,10 @@ def _execution_failed(_request: Request, exc: ExecutionError) -> JSONResponse:
     """Database error text (table names, paths) stays in the server log and audit."""
     log.warning("execute failed (audit_id=%s): %s", exc.audit_id, exc)
     reference = f" Reference: {exc.audit_id}" if exc.audit_id else ""
-    return JSONResponse(
-        status_code=503, content={"detail": f"The query could not be executed.{reference}"}
-    )
+    said = "The query could not be executed."
+    if isinstance(exc, WarehouseUnavailable):
+        said = "The data warehouse is not available right now, so the question was not answered. Try again later."
+    return JSONResponse(status_code=503, content={"detail": said + reference})
 
 
 @app.exception_handler(PlannerError)
@@ -306,8 +308,13 @@ def _principal_and_catalog(
     if domain:
         try:
             catalog = load_active_catalog(domain)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (KeyError, RuntimeError) as exc:  # not registered, or not in this warehouse
+            log.warning("domain refused: %s", exc)
+            raise HTTPException(status_code=404, detail="unknown domain") from exc
+        # The start checks the default catalog only; every other one answers to the same rules.
+        if is_production() and (problems := production_problems(catalog)):
+            log.error("domain %r refused in production: %s", domain, "; ".join(problems))
+            raise HTTPException(status_code=503, detail="this domain's catalog is not approved for production")
     return principal, config, catalog
 
 
@@ -420,9 +427,7 @@ def ask_execute(
             config=config,
             catalog=catalog,
             plan_hash=req.plan_hash,
-            plan=req.plan,
             sql=req.sql,
-            metric_id=req.metric_id,
             signature=req.signature,
             options=ExecuteOptions(audit_path=config.audit_path),
             chosen_from=req.chosen_from,

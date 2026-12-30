@@ -8,8 +8,8 @@ what was refused and why.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
-import os
 import time
 import uuid
 from collections.abc import Sequence
@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 from secure_query.kernel import ledger
 from secure_query.kernel.catalog import Catalog
+from secure_query.settings import audit_path, setting
 
 TraceStatus = Literal["ok", "confirm", "refuse", "error"]
 
@@ -73,10 +74,10 @@ def question_digest(question: str) -> tuple[str, int]:
 
 def default_trace_path() -> Path | None:
     """SECURE_QUERY_TRACE_PATH, else same directory as the audit log, else None."""
-    explicit = (os.environ.get("SECURE_QUERY_TRACE_PATH") or "").strip()
+    explicit = setting("SECURE_QUERY_TRACE_PATH")
     if explicit:
         return Path(explicit)
-    audit = (os.environ.get("SECURE_QUERY_AUDIT_PATH") or "data/audit.jsonl").strip()
+    audit = audit_path()
     if not audit:
         return None
     return Path(audit).with_name("trace.jsonl")
@@ -145,13 +146,31 @@ class TraceTimer:
         return (time.perf_counter() - self._started) * 1000
 
 
+def comparable(value: Any) -> str:
+    """A value as answers are compared: a number to the fourth decimal, a small one (a rate) to three digits."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return str(value)
+    number = float(value)
+    if 1e-9 < abs(number) < 0.1:
+        number = float(f"{number:.3g}")
+        if abs(number) < 0.1:
+            return f"{number:.3g}"
+    return f"{number:.4f}".replace("-0.0000", "0.0000")
+
+
+_MOST_ORDERS = 120
+
+
 def _canonical_rows(rows: Sequence[Sequence[Any]]) -> str:
-    """Rows as text, ignoring row and column order; numbers rounded so equal answers agree."""
-
-    def cell(v: Any) -> str:
-        return f"{float(v):.4f}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
-
-    return "\n".join(sorted("|".join(sorted(cell(c) for c in row)) for row in rows))
+    """Rows as text, ignoring the order of the rows and of the columns. A column moves as a whole:
+    (5, 3) and (3, 5) in one row of two answers are the same only if every other row agrees."""
+    cells = [tuple(comparable(v) for v in row) for row in rows]
+    columns = sorted((sorted(column), i) for i, column in enumerate(zip(*cells)))
+    alike = [[i for _, i in same] for _, same in itertools.groupby(columns, key=lambda c: c[0])]
+    # Columns that hold the same values in other rows have no order of their own: take the first in text.
+    orders = itertools.islice(itertools.product(*(itertools.permutations(same) for same in alike)), _MOST_ORDERS)
+    found = (sorted("|".join(row[i] for same in order for i in same) for row in cells) for order in orders)
+    return "\n".join(min(found, default=[]))
 
 
 def answer_fingerprint(rows: Sequence[Sequence[Any]]) -> str:

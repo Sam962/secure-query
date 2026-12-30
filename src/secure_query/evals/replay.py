@@ -87,7 +87,7 @@ class ReplayClient:
                 "provider": self.provider,
                 "model": self._model,
                 "temperature": getattr(self._inner, "temperature", None),
-                "reasoning": os.environ.get("SECURE_QUERY_REASONING_EFFORT") or None,
+                "reasoning": getattr(self._inner, "_effort", None) or os.environ.get("SECURE_QUERY_REASONING_EFFORT") or None,
                 "messages": messages,
                 "response_format": response_format,
             }

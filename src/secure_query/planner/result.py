@@ -5,9 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.logical_plan import LogicalPlan
-from secure_query.kernel.metrics import MetricSpec
+from secure_query.kernel.query import CompiledQuery
 from secure_query.planner.clarify import ClarifyCode
 
 
@@ -17,7 +15,6 @@ class PlannerResult:
 
     status: Literal["ok", "clarify"]
     question: str
-    plan: LogicalPlan | None = None
     compiled: CompiledQuery | None = None
     attempts: int = 0
     errors: list[str] = field(default_factory=list)
@@ -26,7 +23,6 @@ class PlannerResult:
     refused: bool = False
     """True when the model deliberately declined, vs. failing to produce a valid query."""
     clarify_code: ClarifyCode | None = None
-    metric: MetricSpec | None = None
     refused_by_model: bool = False
     """The model declined. clarify_code is inferred from its wording (for the UI),
     so it must not be credited to a deterministic guard in eval scorecards."""

@@ -18,6 +18,7 @@ import threading
 from pathlib import Path
 
 from secure_query.kernel.signing import mac, mac_matches
+from secure_query.settings import flag, setting
 
 try:  # POSIX only; on other systems the process lock still applies
     import fcntl
@@ -29,7 +30,7 @@ _GENESIS = "genesis"
 
 
 def _has_secret() -> bool:
-    return bool((os.environ.get("SECURE_QUERY_REVIEW_SECRET") or "").strip())
+    return bool(setting("SECURE_QUERY_REVIEW_SECRET"))
 
 
 def _link(previous: str, body: str) -> str:
@@ -49,10 +50,15 @@ def _last_chain(fh) -> str:
     size = fh.tell()
     if size == 0:
         return _GENESIS
-    fh.seek(max(0, size - 65536))
-    lines = fh.read().decode("utf-8", "replace").splitlines()
+    step = 65536
+    while True:  # back until the whole last line is read: a long query makes a long line
+        fh.seek(max(0, size - step))
+        last = fh.read().rstrip(b"\n").rpartition(b"\n")
+        if last[1] or step >= size:
+            break
+        step *= 4
     try:
-        return str(json.loads(lines[-1])["chain"])
+        return str(json.loads(last[2])["chain"])
     except (IndexError, KeyError, ValueError, TypeError):
         return "unchained"  # a file written before chaining, or a damaged last line
 
@@ -71,7 +77,7 @@ def append(path: Path | str, record_json: str) -> None:
         fh.write(line.encode() + b"\n")
         fh.flush()
         os.fsync(fh.fileno())
-    if (os.environ.get("SECURE_QUERY_AUDIT_STDOUT") or "").strip().lower() in ("1", "true", "yes"):
+    if flag("SECURE_QUERY_AUDIT_STDOUT"):
         sys.stdout.write(line + "\n")
         sys.stdout.flush()
 

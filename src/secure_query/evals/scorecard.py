@@ -41,6 +41,7 @@ from secure_query.evals.accuracy import (
 from secure_query.evals.genie import GenieAnswer, GenieError, ask_genie, genie_configured
 from secure_query.kernel.trace import answer_fingerprint
 from secure_query.planner.sql_plan import plan_sql_question
+from secure_query.settings import setting
 
 
 @dataclass
@@ -159,20 +160,19 @@ def databricks_runner(tenant_id: str) -> RowRunner:
     Reference SQL runs unvalidated here. That is acceptable only because this is eval-only
     and the token (SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN) must be SELECT-only.
     """
-    import os
 
     from secure_query.auth import Principal
     from secure_query.engine.databricks import execute_databricks
     from secure_query.engine.execute import ExecuteOptions
-    from secure_query.kernel.compile import CompiledQuery
+    from secure_query.kernel.query import CompiledQuery
 
-    token = (os.environ.get("SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN") or "").strip()
+    token = setting("SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN")
     if not token:
         raise RuntimeError("--backend databricks needs SECURE_QUERY_SMOKE_WAREHOUSE_TOKEN (a SELECT-only token)")
     principal = Principal(principal_id="eval", tenant_id=tenant_id, warehouse_token=token)
 
     def run_sql(sql: str) -> list[tuple[Any, ...]]:
-        compiled = CompiledQuery(sql=sql, plan_hash="eval", sql_hash="eval", parameters=[])
+        compiled = CompiledQuery.of(sql)
         return execute_databricks(compiled, principal=principal, options=ExecuteOptions(max_rows=ROW_CAP)).rows
 
     run_sql.dialect = "databricks"  # type: ignore[attr-defined]

@@ -12,14 +12,13 @@ import pytest
 
 from secure_query.demo.chinook import sample_catalog
 from secure_query.demo.load_chinook import create_schema
-from secure_query.demo.lqp import LQP
 from secure_query.engine.execute import (
     ExecuteOptions,
     ExecutionError,
     execute_duckdb,
 )
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.validate import validate_and_compile
+from secure_query.kernel.query import CompiledQuery
+from secure_query.kernel.sql_validate import validate_sql
 
 
 @pytest.fixture()
@@ -45,8 +44,6 @@ def tiny_db(tmp_path: Path) -> Path:
 
 def test_answer_cut_by_the_kernel_limit_is_marked_truncated(tiny_db: Path) -> None:
     """The kernel's LIMIT stops the query before the fetch limit can see more rows."""
-    from secure_query.kernel.sql_validate import validate_sql
-
     catalog = sample_catalog().model_copy(update={"max_limit": 2})
     cut = execute_duckdb(validate_sql("SELECT InvoiceId FROM Invoice", catalog).compiled, tiny_db)
     assert len(cut.rows) == 2 and cut.truncated and cut.audit.truncated
@@ -57,26 +54,19 @@ def test_answer_cut_by_the_kernel_limit_is_marked_truncated(tiny_db: Path) -> No
 
 
 def test_execute_ok_and_audit_file(tiny_db: Path, tmp_path: Path) -> None:
-    catalog = sample_catalog()
-    plan = (
-        LQP.aggregate(table="Invoice")
-        .join("Customer", on=[("Invoice.CustomerId", "Customer.CustomerId")])
-        .group_by_columns(["Customer.Country"])
-        .agg("sum", "Invoice.Total", alias="revenue")
-        .order_by("revenue", direction="desc")
-        .limit(10)
-        .build()
+    sql = (
+        "SELECT c.Country, SUM(i.Total) AS revenue FROM Invoice i JOIN Customer c ON c.CustomerId = i.CustomerId "
+        "GROUP BY c.Country ORDER BY revenue DESC LIMIT 10"
     )
-    compiled = validate_and_compile(plan, catalog)
+    compiled = validate_sql(sql, sample_catalog()).compiled
     audit_path = tmp_path / "audit.jsonl"
     result = execute_duckdb(
         compiled,
         tiny_db,
-        plan=plan,
         question="revenue by country",
         options=ExecuteOptions(timeout_seconds=10, max_rows=100, audit_path=audit_path),
     )
-    assert result.columns == ["Country", "revenue"]
+    assert result.columns == ["country", "revenue"]
     assert result.rows[0][0] == "USA"
     assert result.truncated is False
     assert result.audit.status == "ok"
@@ -95,18 +85,10 @@ def test_execute_ok_and_audit_file(tiny_db: Path, tmp_path: Path) -> None:
 
 
 def test_row_cap_truncates(tiny_db: Path) -> None:
-    catalog = sample_catalog()
-    plan = (
-        LQP.filter_and_list(table="Customer")
-        .order_by("Customer.CustomerId", direction="asc")
-        .limit(100)
-        .build()
-    )
-    compiled = validate_and_compile(plan, catalog)
+    compiled = validate_sql("SELECT CustomerId FROM Customer ORDER BY CustomerId LIMIT 100", sample_catalog()).compiled
     result = execute_duckdb(
         compiled,
         tiny_db,
-        plan=plan,
         options=ExecuteOptions(max_rows=1),
     )
     assert len(result.rows) == 1
@@ -126,12 +108,7 @@ def test_timeout_raises_without_waiting_for_the_query(
         return ["x"], [], False
 
     monkeypatch.setattr(ex, "_execute_once", slow)
-    compiled = CompiledQuery(
-        sql="SELECT 1",
-        plan_hash="p",
-        sql_hash="s",
-        parameters=[],
-    )
+    compiled = CompiledQuery.of("SELECT 1")
     started = time.perf_counter()
     with pytest.raises(ExecutionError, match="timeout"):
         execute_duckdb(
@@ -144,12 +121,7 @@ def test_timeout_raises_without_waiting_for_the_query(
 
 
 def test_timeout_interrupts_a_real_query(tiny_db: Path) -> None:
-    compiled = CompiledQuery(
-        sql="SELECT COUNT(*) FROM range(200000000) a, range(200000) b",
-        plan_hash="p",
-        sql_hash="s",
-        parameters=[],
-    )
+    compiled = CompiledQuery.of("SELECT COUNT(*) FROM range(200000000) a, range(200000) b")
     started = time.perf_counter()
     with pytest.raises(ExecutionError, match="timeout"):
         execute_duckdb(
@@ -165,7 +137,7 @@ def test_timeout_is_audited(tiny_db: Path, tmp_path: Path, monkeypatch: pytest.M
 
     monkeypatch.setattr(ex, "_execute_once", lambda *a, **k: (time.sleep(2), None)[1])
     audit_path = tmp_path / "audit.jsonl"
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     with pytest.raises(ExecutionError):
         execute_duckdb(
             compiled,
@@ -181,13 +153,13 @@ def test_no_other_file_on_the_machine_can_be_read(tiny_db: Path, tmp_path: Path)
     """The validator refuses this query; DuckDB has to refuse it as well."""
     (tmp_path / "secrets.csv").write_text("password\nhunter2\n")
     for source in (f"'{tmp_path}/secrets.csv'", f"read_csv('{tmp_path}/secrets.csv')"):
-        query = CompiledQuery(sql=f"SELECT * FROM {source}", plan_hash="p", sql_hash="s", parameters=[], row_cap=None)
+        query = CompiledQuery.of(f"SELECT * FROM {source}")
         with pytest.raises(ExecutionError):
             execute_duckdb(query, tiny_db)
 
 
 def test_missing_db_raises(tmp_path: Path) -> None:
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     with pytest.raises(ExecutionError, match="not found"):
         execute_duckdb(compiled, tmp_path / "nope.duckdb")
 
@@ -196,12 +168,7 @@ def test_timeout_leaves_no_worker_running(tiny_db: Path) -> None:
     """M3: after a timeout the interrupted query's worker thread is joined, not leaked."""
     import threading
 
-    compiled = CompiledQuery(
-        sql="SELECT COUNT(*) FROM range(200000000) a, range(200000) b",
-        plan_hash="p",
-        sql_hash="s",
-        parameters=[],
-    )
+    compiled = CompiledQuery.of("SELECT COUNT(*) FROM range(200000000) a, range(200000) b")
     before = set(threading.enumerate())
     with pytest.raises(ExecutionError, match="timeout") as info:
         execute_duckdb(compiled, tiny_db, options=ExecuteOptions(timeout_seconds=0.3))

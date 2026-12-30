@@ -15,7 +15,7 @@ spec.loader.exec_module(cost_profile)
 def test_profile_counts_statements_and_compares_with_a_baseline(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SECURE_QUERY_AUDIT_PATH", str(tmp_path / "audit.jsonl"))
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))
-    execute, finish = service.execute_compiled_query, service._finish
+    execute, finish = service.execute_compiled_query, service._answer
     out = tmp_path / "before.json"
 
     assert cost_profile.main(["--split", "dev", "--limit", "6", "--out", str(out)]) == 0
@@ -23,7 +23,7 @@ def test_profile_counts_statements_and_compares_with_a_baseline(tmp_path, monkey
     assert len(rows) == 6 and all(r["model_calls"] >= 2 for r in rows)  # two readings each
     answered = [r for r in rows if r["status"] == "ok"]
     assert answered and all(r["statements"]["gate"] >= 1 for r in answered)
-    assert (service.execute_compiled_query, service._finish) == (execute, finish)  # restored
+    assert (service.execute_compiled_query, service._answer) == (execute, finish)  # restored
 
     assert cost_profile.main(["--split", "dev", "--limit", "6", "--baseline", str(out)]) == 0
     assert "same outcome 6/6" in capsys.readouterr().out

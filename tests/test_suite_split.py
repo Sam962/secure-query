@@ -1,7 +1,7 @@
 """Tests for dev/holdout eval split discipline."""
 
 from secure_query.evals.dev_expansion import HOLDOUT_CASE_IDS
-from secure_query.evals.suite_loader import load_suite, suite_stats
+from secure_query.evals.suite_loader import load_suite
 
 
 def test_holdout_is_frozen_subset() -> None:
@@ -11,8 +11,7 @@ def test_holdout_is_frozen_subset() -> None:
 
 
 def test_dev_suite_has_100_plus_cases() -> None:
-    stats = suite_stats("dev")
-    assert stats["total"] >= 100
+    assert len(load_suite("dev")) >= 100
 
 
 def test_splits_are_disjoint() -> None:
@@ -22,7 +21,7 @@ def test_splits_are_disjoint() -> None:
 
 
 def test_all_includes_both() -> None:
-    assert suite_stats("all")["total"] == suite_stats("dev")["total"] + suite_stats("holdout")["total"]
+    assert len(load_suite("all")) == len(load_suite("dev")) + len(load_suite("holdout"))
 
 
 def test_answer_cases_have_non_trivial_references() -> None:

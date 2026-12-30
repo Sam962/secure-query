@@ -2,6 +2,7 @@
 
   levels    a stock on a day (units on hand, an account balance) is never added up across days
   the end   the owner says which day the data ends; no query reads the clock
+  periods   a query says which periods it means of a table that holds many (a forecast's years)
   metrics   METRIC(id) becomes the owner's formula, so the model never writes its own version
 
 A catalog that declares none is checked as before.
@@ -14,6 +15,8 @@ from collections.abc import Iterator
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
+from sqlglot.optimizer.qualify import qualify
+from sqlglot.optimizer.scope import traverse_scope
 
 from secure_query.kernel.catalog import Catalog, TableSpec
 from secure_query.kernel.errors import ValidationError, sql_error
@@ -29,7 +32,6 @@ from secure_query.kernel.grain import (
     read_by,
     window_of,
 )
-from secure_query.kernel.metrics import MetricSpec
 
 # Levels
 
@@ -52,6 +54,8 @@ def level_errors(facts: Facts) -> list[ValidationError]:
         keys = facts.group_keys(scope, ()) or [] if by is None else [facts.node(p, scope, ()) for p in by]
         for row, base, table, column in _levels(facts, agg.this, scope, ()):
             snapshot = table.snapshot
+            if snapshot is None:  # `_levels` gives only tables that have one
+                continue
             kept_for = [(base, name.lower()) for name in snapshot.per]
             if facts.has(facts.fixed([*keys, *kept_for], row), (row, ROW)):
                 continue
@@ -77,7 +81,9 @@ def _levels(facts: Facts, e: exp.Expression, scope, path: Path) -> Iterator[tupl
         at, source = (*path, column.table), dict(read_by(scope)).get(column.table)
         if isinstance(source, exp.Table):
             table = facts.tables.get(source.name.lower())
-            for name in table.snapshot.levels if table is not None and table.snapshot else ():
+            if table is None or table.snapshot is None:
+                continue
+            for name in table.snapshot.levels:
                 if name.lower() == column.name.lower():
                     yield at, at, table, name
             continue
@@ -163,6 +169,47 @@ def clock_errors(tree: exp.Expression, catalog: Catalog) -> list[ValidationError
     return [sql_error("sql.clock", f"the data ends on {end}: count back from DATE '{end}', never from today's date")]
 
 
+# Periods
+
+
+def period_errors(sql: str, catalog: Catalog) -> list[ValidationError]:
+    """Reads of a table that holds many periods in a SELECT that never names its period column.
+
+    Such a query adds every year of a forecast together, or takes the highest of any year, and the
+    number looks like an answer. This is about what the question means, not about what the person may
+    read, so only a model's query is held to it: value lookups read all the periods.
+    """
+    periods = {t.name.lower(): (t, t.period) for t in catalog.tables if t.period}
+    if not periods:
+        return []
+    schema = {t.name: {c.name: c.dtype for c in t.columns} for t in catalog.tables}
+    try:
+        tree = sqlglot.parse_one(sql, read=catalog.sql_dialect)
+        for table in tree.find_all(exp.Table):
+            table.set("db", None)
+        tree = qualify(tree, schema=schema, dialect=catalog.sql_dialect, validate_qualify_columns=False)
+        scopes = traverse_scope(tree)
+    except SqlglotError:  # validate_sql says what is wrong
+        return []
+    errors = {}
+    for scope in scopes:
+        named = {(c.table.lower(), c.name.lower()) for c in scope.columns}
+        for alias, source in scope.sources.items():
+            found = periods.get(source.name.lower()) if isinstance(source, exp.Table) else None
+            if found is None:
+                continue
+            table, period = found
+            if (alias.lower(), period.lower()) in named:
+                continue
+            errors[alias, table.name] = sql_error(
+                "sql.period",
+                f"{table.name} has rows for many values of {period}, and the SELECT that reads it as {alias} "
+                f"does not say which it means. Filter {alias}.{period} to what the question asks for, or GROUP BY "
+                "it; a question about all of them together names the range",
+            )
+    return list(errors.values())
+
+
 # Metrics
 
 
@@ -187,10 +234,10 @@ def fill_metrics(tree: exp.Expression, catalog: Catalog) -> list[ValidationError
             errors.append(sql_error("sql.metric", f"there is no METRIC({name}); the metrics are {', '.join(formulas)}"))
             continue
         for call in calls:
-            select = call.find_ancestor(exp.Select)
+            select, wrong = call.find_ancestor(exp.Select), None
             from_ = select.args.get("from_") or select.args.get("from") if select is not None else None
             read = [j.this for j in ([from_] if from_ else []) + (select.args.get("joins") or [] if select else [])]
-            tables = [t for t in read if isinstance(t, exp.Table) and t.name.lower() == metric.source.lower()]
+            tables = [t for t in read if isinstance(t, exp.Table) and t.name.lower() == str(metric.source).lower()]
             formula = sqlglot.parse_one(metric.formula, read=catalog.sql_dialect)
             whole = call  # with the FILTER or OVER around it
             while isinstance(whole.parent, (exp.Filter, exp.Window)) and whole.parent.this is whole:
@@ -219,21 +266,6 @@ def _around(whole: exp.Expression, call: exp.Expression, total: exp.Expression) 
     copy = whole.copy()
     copy.set("this", _around(whole.this, call, total))
     return copy
-
-
-def check_formula(metric: MetricSpec, catalog: Catalog) -> list[ValidationError]:
-    """The formula has to pass the checks every query does, over its own table."""
-    from secure_query.kernel.sql_validate import SqlValidationFailed, validate_sql
-
-    try:
-        formula = sqlglot.parse_one(metric.formula, read=catalog.sql_dialect)
-        table = exp.table_(metric.source, quoted=True)
-        validate_sql(exp.select(exp.alias_(formula, "value")).from_(table).sql(catalog.sql_dialect), catalog)
-    except SqlValidationFailed as exc:
-        return exc.errors
-    except SqlglotError as exc:
-        return [sql_error("sql.parse", str(exc).splitlines()[0])]
-    return []
 
 
 def _misplaced(node: exp.Expression, formula: exp.Expression, wrapped: bool) -> str | None:

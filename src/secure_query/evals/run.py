@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "Override SECURE_QUERY_MODEL. Ollama default is qwen2.5:7b "
-            "(llama3.2 is too weak for LogicalPlan JSON)."
+            "(llama3.2 is too weak for SQL)."
         ),
     )
     parser.add_argument(

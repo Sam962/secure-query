@@ -7,11 +7,11 @@ Those would train the planner to speak SQL. Metrics stay in metrics.py.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
 from secure_query.kernel.catalog import Catalog, Synonym
+from secure_query.settings import setting
 
 _FORBIDDEN_KEYS = frozenset(
     {
@@ -84,7 +84,7 @@ def apply_knowledge(catalog: Catalog, data: dict[str, Any] | None = None) -> Cat
 
 
 def knowledge_path_from_env() -> Path | None:
-    raw = (os.environ.get("SECURE_QUERY_KNOWLEDGE_FILE") or "").strip()
+    raw = setting("SECURE_QUERY_KNOWLEDGE_FILE")
     return Path(raw) if raw else None
 
 

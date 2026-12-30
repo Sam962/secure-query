@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from secure_query.api.service import ask
 from secure_query.auth import Principal
 from secure_query.demo.chinook import sample_catalog
@@ -154,3 +156,14 @@ def test_evidence_signed_with_ed25519_verifies_with_the_public_key_alone(monkeyp
 
     other_pem = other.public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode()
     assert not EvidenceBundle(**as_bundle).verify(other_pem)
+
+
+def test_another_kind_of_key_verifies_no_evidence() -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1, generate_private_key
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    from secure_query.kernel.signing import evidence_matches
+
+    pem = generate_private_key(SECP256R1()).public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
+    assert not evidence_matches("m", "ed25519:k:AAAA", pem.decode())

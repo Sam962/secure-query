@@ -5,7 +5,7 @@ Everything is generated from the pinned Spider release, with no hand curation:
   - one catalog per database: actual column types, Spider's foreign keys as
     join keys, Spider's natural-language column names as descriptions,
   - gold SQL transpiled SQLite → DuckDB and tagged by what it needs
-    (nested, setop, arith); "simple" gold is what the LogicalPlan can express.
+    (nested, setop, arith); "simple" gold needs none of them.
 
 Scoring differences from the official Spider metric, both deliberate:
   - column containment (`extra_columns_ok`): a list plan returns the whole row
@@ -53,6 +53,9 @@ _DUCK_TYPES = {
 
 
 def download_spider() -> Path:
+    """The unpacked data; the pinned archive is fetched, checked and unpacked only when it is missing."""
+    if SPIDER_DATA.exists():
+        return SPIDER_DATA
     archive = SPIDER_DIR / "spider_data.zip"
     SPIDER_DIR.mkdir(parents=True, exist_ok=True)
     if not archive.exists():
@@ -61,9 +64,9 @@ def download_spider() -> Path:
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if digest != SPIDER_SHA256:
         raise ValueError(f"{archive} sha256 {digest[:12]} != pinned {SPIDER_SHA256[:12]}")
-    if not SPIDER_DATA.exists():
-        with zipfile.ZipFile(archive) as zf:
-            zf.extractall(SPIDER_DIR)
+    with zipfile.ZipFile(archive) as zf:
+        zf.extractall(SPIDER_DIR, [n for n in zf.namelist() if not n.startswith("__MACOSX")])
+    archive.unlink()
     return SPIDER_DATA
 
 
@@ -186,7 +189,7 @@ def build_catalog(split: str, schema: dict) -> Catalog:
 
 
 def gold_tags(sql: str) -> tuple[str, ...]:
-    """What the gold query needs; "simple" means the LogicalPlan can express it."""
+    """What the gold query needs; "simple" means none of the harder features."""
     tree = sqlglot.parse_one(sql, read="sqlite")
     tags: list[str] = []
     if any(isinstance(node, (exp.Union, exp.Intersect, exp.Except)) for node in tree.walk()):

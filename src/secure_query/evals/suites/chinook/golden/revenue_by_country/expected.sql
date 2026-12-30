@@ -1,1 +1,1 @@
-SELECT "Customer"."Country", SUM("Invoice"."Total") AS "revenue" FROM "Invoice" INNER JOIN "Customer" ON "Invoice"."CustomerId" = "Customer"."CustomerId" GROUP BY "Customer"."Country" ORDER BY "revenue" DESC LIMIT 10
+SELECT "customer"."Country" AS "country", SUM("invoice"."Total") AS "revenue" FROM "Invoice" AS "invoice" INNER JOIN "Customer" AS "customer" ON "invoice"."CustomerId" = "customer"."CustomerId" GROUP BY "customer"."Country" ORDER BY "revenue" DESC, 1, 2 LIMIT 10

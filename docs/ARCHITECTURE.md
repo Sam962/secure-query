@@ -14,9 +14,8 @@ question → SQL JSON (LLM, twice) → allowlist validate(catalog) → regenerat
 
 Default path (ADR 005): the LLM emits SQL; `kernel.sql_validate` parses it,
 allowlists every expression against the approved catalog, and regenerates the
-SQL that runs. It is the only question path: the LogicalPlan question planner
-was removed on 2026-11-22, and the LogicalPlan IR stays in the kernel for
-catalog metric definitions, which reach the model as formulas.
+SQL that runs. It is the only path: a metric in the catalog reaches the model as its owner's
+definition, and loads only if the query it stands for passes the same checks.
 
 The model is step 3. Its text never runs. A dashed arrow is a refusal, and no
 warehouse query is returned.
@@ -76,7 +75,7 @@ flowchart TB
 
 | Package | Role | May import |
 |---------|------|------------|
-| `kernel/` | Catalog, SQL allowlist validator, LogicalPlan IR, joins, metrics, AST compile, explain, trace, evidence | — |
+| `kernel/` | Catalog, SQL allowlist validator, grain and owner's rules, row filters, metrics, limits, explain, trace, evidence | — |
 | `planner/` | LLM clients, validated-SQL planner, value grounding, the two-readings gate | `kernel`, `auth` |
 | `engine/` | Execute backends, domain catalogs, runtime wiring, catalog draft | `kernel`, `planner`, `auth`, `demo` |
 | `auth/` | Server-side principal and per-principal catalog slice | `kernel` |
@@ -86,6 +85,26 @@ flowchart TB
 
 `kernel` is the trust boundary: it never sees an LLM. Model SQL reaches the
 warehouse only after allowlist validation and regeneration inside the kernel.
+`settings.py` reads the environment and imports nothing, so every package may use it.
+
+## Where to look
+
+| Step | File |
+|------|------|
+| HTTP and UI | `api/http.py`, `api/static/index.html` |
+| The ask pipeline | `api/service.py` |
+| Identity and each person's catalog slice | `auth/__init__.py` |
+| Rate limit, metrics, request id | `api/ops.py` |
+| Model client | `planner/llm.py` |
+| Two readings and the gate | `planner/sql_plan.py`, `planner/agree.py` |
+| Stored values, the ranking number | `planner/sql_values.py` |
+| Allowlist validator (the security core) | `kernel/sql_validate.py` |
+| Repeated rows; the owner's rules | `kernel/grain.py`, `kernel/rules.py` |
+| Row filters; limits and ties | `kernel/row_filters.py`, `kernel/limits.py` |
+| Execution | `engine/runtime.py`, `engine/execute.py`, `engine/databricks.py` |
+| Trace, Evidence Bundle, signing, audit chain | `kernel/trace.py`, `evidence.py`, `signing.py`, `ledger.py` |
+| Catalog and its draft | `kernel/catalog.py`, `engine/catalog_draft.py` |
+| Eval harness and Genie scorecard | `evals/accuracy.py`, `evals/scorecard.py` |
 
 ## Quick start
 

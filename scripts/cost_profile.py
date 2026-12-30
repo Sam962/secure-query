@@ -5,7 +5,7 @@ product's own and no model is called: each case's reference SQL, or with --recor
 a past run executed for it (a case it has no SQL for replays as the model declining). Both
 readings get the same reply, the common case for an answered question, so the gate passes
 and the rest of ask() runs as in production. Statements are counted by kind: value lookups,
-gate runs (each reading's query) and the final run in _finish.
+gate runs (each reading's query) and the final run in _answer.
 
     python scripts/cost_profile.py --split dev --out before.json            # Chinook, DuckDB
     python scripts/cost_profile.py --suite spider-dev --recorded LOG.json   # what a run wrote
@@ -106,7 +106,7 @@ def _recorded(path: str | None) -> dict[str, str]:
 def _instrument() -> tuple[list[tuple[str, float, bool]], Any]:
     """Record every statement ask() runs (kind, seconds, capped); returns the list and an undo."""
     calls: list[tuple[str, float, bool]] = []
-    execute, finish = service.execute_compiled_query, service._finish
+    execute, finish = service.execute_compiled_query, service._answer
 
     def counted(compiled, config, **kwargs):  # noqa: ANN001, ANN202
         if getattr(_STATE, "finishing", False):
@@ -131,9 +131,9 @@ def _instrument() -> tuple[list[tuple[str, float, bool]], Any]:
             _STATE.finishing = False
 
     def restore() -> None:
-        service.execute_compiled_query, service._finish = execute, finish
+        service.execute_compiled_query, service._answer = execute, finish
 
-    service.execute_compiled_query, service._finish = counted, finishing
+    service.execute_compiled_query, service._answer = counted, finishing
     return calls, restore
 
 

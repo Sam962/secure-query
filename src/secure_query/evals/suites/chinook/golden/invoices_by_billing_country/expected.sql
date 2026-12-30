@@ -1,1 +1,1 @@
-SELECT "Invoice"."BillingCountry", COUNT(*) AS "invoice_count" FROM "Invoice" GROUP BY "Invoice"."BillingCountry" ORDER BY "invoice_count" DESC, "Invoice"."BillingCountry" ASC LIMIT 10
+SELECT "invoice"."BillingCountry" AS "billingcountry", COUNT(*) AS "invoice_count" FROM "Invoice" AS "invoice" GROUP BY "invoice"."BillingCountry" ORDER BY "invoice_count" DESC, "billingcountry" ASC, 1, 2 LIMIT 10

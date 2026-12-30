@@ -31,17 +31,6 @@ _SQL_HEAD = re.compile(
 )
 _QUESTION_MAX = 2000
 
-_HANDOFF_MARKERS = (
-    "ratio",
-    "percentage",
-    "share of",
-    "growth rate",
-    "window",
-    "subquery",
-    "cannot express",
-    "no division",
-)
-
 
 def question_too_long(question: str) -> str | None:
     if len(question) > _QUESTION_MAX:

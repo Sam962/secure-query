@@ -28,3 +28,6 @@ data/
 config/principals.json
 **/principals.local.json
 .wt-run/
+
+# Made by uv; the build uses requirements.lock
+uv.lock

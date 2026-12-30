@@ -6,20 +6,21 @@ reports its own metrics; put a shared limit at the gateway if you need an exact 
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from collections import defaultdict
+
+from secure_query.settings import is_production, setting
 
 _BUCKETS = (0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 
 
 def rate_limit_per_minute() -> int:
     """SECURE_QUERY_RATE_LIMIT_PER_MINUTE; default 60 in production, off (0) elsewhere."""
-    raw = (os.environ.get("SECURE_QUERY_RATE_LIMIT_PER_MINUTE") or "").strip()
+    raw = setting("SECURE_QUERY_RATE_LIMIT_PER_MINUTE")
     if raw:
         return max(0, int(raw))
-    return 60 if (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower() == "production" else 0
+    return 60 if is_production() else 0
 
 
 class RateLimiter:

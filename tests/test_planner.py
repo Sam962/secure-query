@@ -297,3 +297,17 @@ def test_sql_prompt_carries_owner_metric_definitions() -> None:
     assert "avg_revenue_per_customer: Total revenue divided by distinct customers" in prompt
     assert "SUM(Invoice.Total) / COUNT(DISTINCT Invoice.CustomerId) over Invoice" in prompt
     assert "per Customer.Country; joining Invoice.CustomerId=Customer.CustomerId" in prompt
+
+
+def test_each_reader_thinks_as_much_as_it_is_told(monkeypatch: pytest.MonkeyPatch) -> None:
+    from secure_query.planner.llm import OpenAIClient
+
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    monkeypatch.setenv("SECURE_QUERY_REASONING_EFFORT", "medium")
+    monkeypatch.delenv("SECURE_QUERY_CHECK_REASONING_EFFORT", raising=False)
+    assert OpenAIClient().check_twin()._effort == "medium"
+    monkeypatch.setenv("SECURE_QUERY_CHECK_REASONING_EFFORT", "none")
+    first = OpenAIClient()
+    first._rejected.add("temperature")  # refused by a model that reasons; its twin does not
+    twin = first.check_twin()
+    assert (first._effort, twin._effort) == ("medium", "none") and "temperature" not in twin._rejected
