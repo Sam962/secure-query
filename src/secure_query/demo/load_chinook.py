@@ -11,7 +11,6 @@ a separate, curated decision, made in `demo/chinook.py`.
 Usage:
     pip install -e ".[dev]"
     python -m secure_query.demo.load_chinook
-    python -m secure_query.demo.run_query
 """
 
 from __future__ import annotations

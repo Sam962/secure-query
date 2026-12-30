@@ -38,12 +38,3 @@ def load_suite(split: SplitName = "all") -> list[LiveCase]:
     if split == "all":
         return parse_cases(dev_raw + holdout_raw)
     raise ValueError(f"unknown split: {split!r}")
-
-
-def suite_stats(split: SplitName = "all") -> dict[str, int]:
-    cases = load_suite(split)
-    return {
-        "total": len(cases),
-        "answer": sum(1 for c in cases if c.expect == "answer"),
-        "abstain": sum(1 for c in cases if c.expect == "abstain"),
-    }

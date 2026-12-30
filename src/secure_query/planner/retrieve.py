@@ -7,11 +7,11 @@ not a leak.
 
 from __future__ import annotations
 
-import os
 import re
 
 from secure_query.auth import Principal, catalog_for_principal
 from secure_query.kernel.catalog import Catalog
+from secure_query.settings import setting
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOP = frozenset(
@@ -51,7 +51,7 @@ _STOP = frozenset(
 
 def retrieve_k_from_env(table_count: int) -> int:
     """0 = off. Auto-enable once a catalog is wide enough that prompt size matters."""
-    raw = (os.environ.get("SECURE_QUERY_RETRIEVE_K") or "").strip()
+    raw = setting("SECURE_QUERY_RETRIEVE_K")
     if raw:
         return max(0, int(raw))
     if table_count > 16:
@@ -92,7 +92,7 @@ def retrieve_tables(question: str, catalog: Catalog, *, k: int = 8) -> list[str]
 
 def prompt_token_budget() -> int:
     """Catalog summary size (approx. tokens) above which the prompt is cut to the retrieval slice."""
-    raw = (os.environ.get("SECURE_QUERY_PROMPT_CATALOG_TOKENS") or "").strip()
+    raw = setting("SECURE_QUERY_PROMPT_CATALOG_TOKENS")
     return int(raw) if raw else 24_000
 
 

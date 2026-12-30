@@ -75,9 +75,8 @@ re-run Northwind once.
 scores Secure Query and Genie on the same cases with the **same matcher** (column order,
 float noise and LIMIT ties tolerated for both). A Genie reply with no query result, such as
 a clarifying question, counts as a refusal. Genie cells are converted to their declared
-column types before comparison. `--sq-only` skips Genie. Until PLAN task 2.1 lands, the
-references and Secure Query run on the local DuckDB file, so a live comparison needs the
-same data in the warehouse.
+column types before comparison. `--sq-only` skips Genie. By default Secure Query
+runs on the local DuckDB file; `--backend databricks` runs it on the warehouse.
 
 ## Qualifying a new model
 
@@ -105,7 +104,7 @@ wrong-rate is a property of the model, so each model is measured before it is us
 - Dev suite ≥ 100 questions.
 - Golden SQL tests pass (`pytest`).
 
-CI runs the mock holdout on both planner paths. It checks wiring, not quality. A
+CI runs the mock holdout. It checks wiring, not quality. A
 live-model holdout is a laptop or nightly job.
 
 ## Adding cases
@@ -117,4 +116,7 @@ live-model holdout is a laptop or nightly job.
 
 ## Baselines
 
-Save runs under `docs/baselines/` with the date and model id in the file name. The current result is in [STATUS.md](STATUS.md).
+Save working runs under `data/runs/` (not in git) with the date and model id in the file name.
+When a number goes into [STATUS.md](STATUS.md), commit the run behind it under `docs/baselines/` and tag
+that commit `evidence-<year>-<month>`; the files can then leave the working copy. Records up to
+2026-12-25: tag `evidence-2026-12`.

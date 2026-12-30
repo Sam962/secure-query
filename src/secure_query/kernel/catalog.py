@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from secure_query.kernel.metrics import MetricSpec, metric_tables
+from secure_query.kernel.metrics import MetricSpec, metric_definition, metric_tables
 
 ColumnDtype = Literal["int", "float", "str", "datetime", "bool", "json"]
 PiiRisk = Literal["none", "low", "high"]
@@ -78,8 +78,25 @@ class TableSpec(BaseModel):
         description="Preferred human-readable column for this table (e.g. Genre.Name)",
     )
     snapshot: Snapshot | None = None
+    key: list[str] = Field(
+        default_factory=list,
+        description="The columns that together name one row (an airport and a year), when no single "
+        "column does. The kernel trusts it when it works out which joins repeat rows",
+    )
+    period: str | None = Field(
+        default=None,
+        description="The column that says which period a row is about (the activity year of a "
+        "forecast). A question is about some periods, so a query that reads the table has to say which",
+    )
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    @model_validator(mode="after")
+    def _key_and_period_exist(self) -> TableSpec:
+        missing = [n for n in [*self.key, *([self.period] if self.period else [])] if n not in self.column_map()]
+        if missing:
+            raise ValueError(f"table {self.name}: key or period names columns it does not have: {missing}")
+        return self
 
     @model_validator(mode="after")
     def _snapshot_columns_exist(self) -> TableSpec:
@@ -229,9 +246,8 @@ class Catalog(BaseModel):
     @model_validator(mode="after")
     def validate_metrics(self) -> Catalog:
         """Every metric must be unique and expressible over this catalog."""
-        from secure_query.kernel.metrics import expand_metric_plan
-        from secure_query.kernel.rules import check_formula
-        from secure_query.kernel.validate import validate
+        # Here and not above: the validator reads the catalog, so this one import closes a circle.
+        from secure_query.kernel.sql_validate import metric_errors
 
         seen: set[str] = set()
         known = set(self.table_map())
@@ -242,11 +258,7 @@ class Catalog(BaseModel):
             missing = sorted(metric_tables(metric) - known)
             if missing:
                 raise ValueError(f"metric {metric.id!r} reads tables not in catalog: {missing}")
-            if metric.kind == "builtin":
-                continue
-            formula = metric.kind == "formula"
-            errors = check_formula(metric, self) if formula else validate(expand_metric_plan(metric), self)
-            if errors:
+            if errors := metric_errors(metric, self):
                 detail = "; ".join(f"{e.code}: {e.message}" for e in errors)
                 raise ValueError(f"metric {metric.id!r} does not validate: {detail}")
         return self
@@ -269,20 +281,10 @@ class Catalog(BaseModel):
             return None
         return table.column_map().get(column_id)
 
-    def has_table(self, table_id: str) -> bool:
-        return table_id in self.table_map()
-
     def join_allowed(self, lt: str, lc: str, rt: str, rc: str) -> bool:
         if self.allow_any_join:
             return True
         return any(jk.matches(lt, lc, rt, rc) for jk in self.join_keys)
-
-    def synonym_map(self) -> dict[str, list[Synonym]]:
-        out: dict[str, list[Synonym]] = {}
-        for syn in self.synonyms:
-            key = syn.term.lower().strip()
-            out.setdefault(key, []).append(syn)
-        return out
 
     def planner_summary(self) -> str:
         """Compact text to send the LLM planner (not raw rows)."""
@@ -307,18 +309,28 @@ class Catalog(BaseModel):
                 target = syn.table_id if syn.column_id is None else f"{syn.table_id}.{syn.column_id}"
                 note = f" — {syn.description}" if syn.description else ""
                 lines.append(f"  - {syn.term!r} → {target}{note}")
-        snapshots = [t for t in self.tables if t.snapshot]
+        snapshots = [(t, t.snapshot) for t in self.tables if t.snapshot]
         if snapshots:
             lines.append(
                 "levels (a stock on a day; never add one up across days. A total takes one day: get the period's "
                 "last day in a subquery that groups by the period, join it on the day and GROUP BY the subquery's "
                 "columns; or GROUP BY the day):"
             )
-            for table in snapshots:
-                held = table.snapshot
+            for table, held in snapshots:
                 lines.append(
                     f"  - {table.name}.{', '.join(held.levels)}: one row per {', '.join(held.per)} for each {held.date}"
                 )
+        keyed = [t for t in self.tables if t.key]
+        if keyed:
+            lines.append("rows (what has one row; join on all of it, or filter the rest to one value):")
+            lines += [f"  - {t.name}: one row for each {' and '.join(t.key)}" for t in keyed]
+        periods = [t for t in self.tables if t.period]
+        if periods:
+            lines.append(
+                "periods (these tables hold many periods, past and future. Every SELECT that reads one says which it "
+                "means, by a filter on the column or by grouping by it, for each such table it joins; never leave it out):"
+            )
+            lines += [f"  - {t.name}: {t.period}" for t in periods]
         if self.data_ends:
             lines.append(
                 f"the data ends on {self.data_ends}: 'last month', 'this year', 'the latest' count back from "
@@ -338,8 +350,6 @@ class Catalog(BaseModel):
                 )
         definitions = [m for m in self.metrics if m.kind != "formula"]
         if definitions:
-            from secure_query.kernel.metrics import metric_definition
-
             lines.append("approved_metrics (owner definitions; a question that asks for one is computed this way):")
             for metric in definitions:
                 lines.append(f"  - {metric.id}: {metric.description} = {metric_definition(metric)}")

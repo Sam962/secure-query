@@ -32,10 +32,8 @@ from typing import Any
 
 from secure_query.engine.execute import ExecuteOptions, ExecutionError, execute_duckdb
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.logical_plan import LogicalPlan
-from secure_query.kernel.sql_validate import sort_keys
+from secure_query.kernel.limits import sort_keys
 from secure_query.kernel.trace import answer_fingerprint
-from secure_query.kernel.validate import PlanValidationFailed, validate_and_compile
 from secure_query.planner import PlannerError
 from secure_query.planner.sql_plan import plan_sql_question
 
@@ -77,8 +75,8 @@ class LiveCase:
     """Correct if the result's columns appear among the reference's (same rows): a
     "which X has the most Y" answer may name X without the Y it ranked by."""
     sql_reference: str | None = None
-    """Reference for the SQL planner on a case the LogicalPlan IR must decline
-    (it cannot express the question, but SQL can answer it)."""
+    """Reference that makes a case marked abstain answerable: SQL can say what its suite, written
+    for an older planner, held to be out of reach."""
 
 
 @dataclass(frozen=True)
@@ -160,25 +158,6 @@ def load_live_suite(path: Path) -> list[LiveCase]:
     return parse_cases(json.loads(Path(path).read_text(encoding="utf-8"))["cases"])
 
 
-def plan_shape(plan: LogicalPlan) -> str:
-    """Canonical signature used to measure run-to-run agreement."""
-    joins = ",".join(sorted(j.right_table for j in plan.joins))
-    groups = ",".join(
-        sorted(f"{c.table_id}.{c.column_id}" for c in (plan.group_by.columns if plan.group_by else []))
-    )
-    buckets = ",".join(
-        sorted(f"{b.grain}:{b.column.table_id}.{b.column.column_id}" for b in (plan.group_by.time_buckets if plan.group_by else []))
-    )
-    aggs = ",".join(
-        sorted(
-            f"{a.fn}({a.column.table_id}.{a.column.column_id})" if a.column else f"{a.fn}(*)"
-            for a in plan.aggregations
-        )
-    )
-    filters = ",".join(sorted(f"{f.op}:{f.column.table_id}.{f.column.column_id}" for f in plan.filters))
-    return f"src={plan.source}|join={joins}|grp={groups}|buk={buckets}|agg={aggs}|flt={filters}"
-
-
 def run_live_case(
     case: LiveCase,
     catalog: Catalog,
@@ -251,7 +230,7 @@ def _sample(
 def _shape(planned: Any) -> str:
     if getattr(planned, "certified_id", None):
         return f"certified:{planned.certified_id}"
-    return plan_shape(planned.plan) if planned.plan is not None else planned.compiled.plan_hash
+    return planned.compiled.plan_hash
 
 
 def _run_once(
@@ -293,20 +272,7 @@ def _run_once(
 
     shape = _shape(planned)
 
-    try:
-        # LogicalPlans are re-validated here; metric and SQL-path queries arrive compiled.
-        compiled = (
-            validate_and_compile(planned.plan, catalog)
-            if planned.plan is not None and planned.metric is None
-            else planned.compiled
-        )
-    except PlanValidationFailed as exc:
-        if case.expect == "abstain":
-            return Attempt(
-                CORRECT, "blocked by validation, as expected", shape, refusal_code="validation_failed"
-            )
-        return Attempt(ABSTAINED, f"validation blocked: {exc}", shape, refusal_code="validation_failed")
-
+    compiled = planned.compiled
     try:
         columns, rows = _execute(compiled, db_path, run_sql, catalog.sql_dialect)
     except ExecutionError as exc:
@@ -488,12 +454,12 @@ def _run_reference(
     if case.reference_db:
         import sqlite3
 
-        con = sqlite3.connect(f"file:{case.reference_db}?mode=ro", uri=True)
-        con.text_factory = lambda b: b.decode("utf-8", "replace")
+        lite = sqlite3.connect(f"file:{case.reference_db}?mode=ro", uri=True)
+        lite.text_factory = lambda b: b.decode("utf-8", "replace")
         try:
-            return con.execute(sql).fetchall()
+            return lite.execute(sql).fetchall()
         finally:
-            con.close()
+            lite.close()
     import duckdb
 
     con = duckdb.connect(str(db_path), read_only=True)
@@ -741,7 +707,7 @@ def summarise(results: list[LiveCaseResult]) -> dict[str, Any]:
             continue
         refused = next((a for a in reversed(r.attempts) if a.refusal_code), None)
         blocked = refused.blocked if refused else None
-        bucket[{"right": "blocked_right", "wrong": "blocked_wrong"}.get(blocked, "false")] += 1
+        bucket[{"right": "blocked_right", "wrong": "blocked_wrong"}.get(blocked or "", "false")] += 1
         if refused is not None and refused.second_blocked:
             bucket[f"second_{refused.second_blocked}"] += 1
         if refused is not None and code == "unstable_answer":

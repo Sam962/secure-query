@@ -14,6 +14,8 @@ import os
 import secrets
 from functools import lru_cache
 
+from secure_query.settings import setting
+
 
 @lru_cache(maxsize=1)
 def _process_key() -> bytes:
@@ -21,7 +23,7 @@ def _process_key() -> bytes:
 
 
 def signing_key() -> bytes:
-    return (os.environ.get("SECURE_QUERY_REVIEW_SECRET") or "").strip().encode() or _process_key()
+    return setting("SECURE_QUERY_REVIEW_SECRET").encode() or _process_key()
 
 
 def verification_keys() -> list[bytes]:
@@ -35,7 +37,7 @@ def mac(message: str, key: bytes | None = None) -> str:
 
 def mac_matches(message: str, signature: str) -> bool:
     """True when any accepted key produced `signature`. Every key is tried (constant work)."""
-    results = [hmac.compare_digest(mac(message, key), signature or "") for key in verification_keys()]
+    results = [hmac.compare_digest(mac(message, key).encode(), (signature or "").encode("utf-8", "replace")) for key in verification_keys()]
     return any(results)
 
 
@@ -91,6 +93,7 @@ def evidence_matches(message: str, signature: str, public_key_pem: str | None = 
     if not signature.startswith(f"{_ED25519}:"):
         return public_key_pem is None and mac_matches(message, signature)
     from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
     if public_key_pem is None:
@@ -100,7 +103,10 @@ def evidence_matches(message: str, signature: str, public_key_pem: str | None = 
         public_key_pem = public["public_key_pem"]
     try:
         raw = base64.b64decode(signature.rsplit(":", 1)[1], validate=True)
-        load_pem_public_key(public_key_pem.encode()).verify(raw, message.encode())
+        key = load_pem_public_key(public_key_pem.encode())
+        if not isinstance(key, Ed25519PublicKey):  # another kind of key signed no evidence
+            return False
+        key.verify(raw, message.encode())
     except (InvalidSignature, ValueError):
         return False
     return True

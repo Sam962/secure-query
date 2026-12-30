@@ -32,9 +32,9 @@ from sqlglot import exp
 from sqlglot.optimizer.scope import traverse_scope
 
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.filters import Filter
 from secure_query.kernel.grain import join_column
-from secure_query.kernel.logical_plan import Filter
+from secure_query.kernel.query import CompiledQuery
 from secure_query.kernel.sql_validate import validate_sql
 
 ValueProbe = Callable[[CompiledQuery], Sequence[tuple[Any, ...]]]
@@ -339,7 +339,7 @@ def _string_literals(sql: str, catalog: Catalog, *, negated: bool = True) -> lis
                 continue
             table = tables.get(col.table)
             spec = catalog.get_column(table, col.name) if table else None
-            if spec is not None and spec.dtype == "str" and lit.this.strip():
+            if table and spec is not None and spec.dtype == "str" and lit.this.strip():
                 key = (table, spec.name, lit.this.strip().lower() if folded else lit.this, folded)
                 if key not in found:
                     found.append(key)

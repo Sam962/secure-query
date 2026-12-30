@@ -25,13 +25,15 @@ from secure_query.engine.execute import (
     ExecuteOptions,
     ExecutionError,
     ExecutionResult,
+    WarehouseUnavailable,
     _await_stop,
     _safe_close,
     run_with_policy,
 )
 from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, TableSpec
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.errors import SourceUnavailable
+from secure_query.kernel.query import CompiledQuery
+from secure_query.settings import setting
 
 _DTYPE_MAP: dict[str, str] = {
     "bigint": "int",
@@ -99,7 +101,7 @@ def pii_risk_from_tags(
 
 def databricks_auth_mode() -> DatabricksAuthMode:
     """`user` (default): execute as the caller. `shared`: demo service PAT only."""
-    raw = (os.environ.get("SECURE_QUERY_DATABRICKS_AUTH") or "user").strip().lower()
+    raw = setting("SECURE_QUERY_DATABRICKS_AUTH", "user").lower()
     if raw not in ("user", "shared"):
         raise ExecutionError(
             "SECURE_QUERY_DATABRICKS_AUTH must be 'user' or 'shared', "
@@ -303,7 +305,7 @@ def databricks_settings_from_env(
     host = os.environ.get("DATABRICKS_HOST") or os.environ.get("DATABRICKS_SERVER_HOSTNAME")
     http_path = os.environ.get("DATABRICKS_HTTP_PATH")
     token = access_token or os.environ.get("DATABRICKS_TOKEN") or os.environ.get("DATABRICKS_ACCESS_TOKEN")
-    catalog, _, schema = (os.environ.get("SECURE_QUERY_DATABRICKS_SCHEMA") or "").strip().partition(".")
+    catalog, _, schema = setting("SECURE_QUERY_DATABRICKS_SCHEMA").partition(".")
     missing = [
         name
         for name, val in (
@@ -319,7 +321,7 @@ def databricks_settings_from_env(
     return {
         "host": host.rstrip("/"),  # type: ignore[union-attr]
         "http_path": http_path,  # type: ignore[dict-item]
-        "access_token": token or "",  # type: ignore[dict-item]
+        "access_token": token or "",
         "catalog": catalog,
         "schema": schema,
     }
@@ -352,7 +354,6 @@ def resolve_warehouse_token(principal: Principal | None) -> str:
 def execute_databricks(
     compiled: CompiledQuery,
     *,
-    plan: LogicalPlan | None = None,
     question: str | None = None,
     principal: Principal | None = None,
     options: ExecuteOptions | None = None,
@@ -374,9 +375,12 @@ def execute_databricks(
     owns_connection = connection is None
     settings: dict[str, str] = {}
     if connection is None:
-        token = resolve_warehouse_token(principal)
-        settings = databricks_settings_from_env(access_token=token)
-        connection = _POOL.borrow(settings)
+        try:
+            token = resolve_warehouse_token(principal)
+            settings = databricks_settings_from_env(access_token=token)
+            connection = _POOL.borrow(settings)
+        except Exception as exc:  # noqa: BLE001 — no session was opened, so no query was judged
+            raise WarehouseUnavailable(str(exc)) from exc
 
     def _runner() -> tuple[list[str], list[tuple[Any, ...]], bool]:
         cursor = connection.cursor()
@@ -416,7 +420,6 @@ def execute_databricks(
 
     return run_with_policy(
         compiled,
-        plan=plan,
         question=question,
         principal=principal,
         options=opts,
@@ -529,7 +532,12 @@ def _connect(*, host: str, http_path: str, access_token: str, catalog: str, sche
 def _execute_once(
     cursor: Any, sql: str, max_rows: int
 ) -> tuple[list[str], list[tuple[Any, ...]], bool]:
-    cursor.execute(sql)
+    try:
+        cursor.execute(sql)
+    except Exception as exc:
+        if any(c.__name__ == "RequestError" for c in type(exc).__mro__):  # the connector's own: no reply to a request
+            raise SourceUnavailable(str(exc)) from exc
+        raise
     cols = [d[0] for d in (cursor.description or [])]
     fetched = cursor.fetchmany(max_rows + 1)
     truncated = len(fetched) > max_rows
@@ -557,7 +565,7 @@ def databricks_grant_check(connection: Any | None = None) -> dict[str, str]:
     owning the schema (an owner can write without any grant). Grants through groups are not
     visible to SHOW GRANTS, so a principal with no direct grants is "unchecked", not passed.
     """
-    schema = (os.environ.get("SECURE_QUERY_DATABRICKS_SCHEMA") or "").strip()
+    schema = setting("SECURE_QUERY_DATABRICKS_SCHEMA")
     if not schema:
         return {"status": "unchecked", "detail": "SECURE_QUERY_DATABRICKS_SCHEMA not set"}
     owns = connection is None

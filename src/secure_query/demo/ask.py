@@ -65,7 +65,7 @@ def _client_from_args(provider: str | None):
 
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
-    parser = argparse.ArgumentParser(description="Secure-query NL → LogicalPlan → execute")
+    parser = argparse.ArgumentParser(description="Secure-query question → checked SQL → execute")
     parser.add_argument(
         "--provider",
         choices=("ollama", "groq", "openai", "mock"),

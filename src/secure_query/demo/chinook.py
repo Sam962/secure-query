@@ -8,10 +8,9 @@ Join keys mirror the source foreign keys, minus `Employee.ReportsTo`, which is
 self-referential and cannot be expressed by the IR's single-source join list.
 """
 
-from sqlglot import exp
 
 from secure_query.kernel.catalog import Catalog, ColumnSpec, JoinKey, Synonym, TableSpec
-from secure_query.kernel.metrics import MetricSpec, register_builtin
+from secure_query.kernel.metrics import MetricSpec
 
 
 def sample_catalog() -> Catalog:
@@ -265,35 +264,6 @@ def sample_catalog() -> Catalog:
 
 
 
-def _col(table: str, column: str) -> exp.Column:
-    return exp.Column(
-        this=exp.to_identifier(column, quoted=True),
-        table=exp.to_identifier(table, quoted=True),
-    )
-
-
-def _line_item_revenue() -> exp.Select:
-    """SUM(UnitPrice * Quantity): the IR has no column arithmetic, so this is a builtin."""
-    product = exp.Mul(
-        this=_col("InvoiceLine", "UnitPrice"),
-        expression=_col("InvoiceLine", "Quantity"),
-    )
-    total = exp.Anonymous(this="SUM", expressions=[product])
-    return (
-        exp.Select()
-        .select(
-            exp.Alias(
-                this=total,
-                alias=exp.to_identifier("line_item_revenue", quoted=True),
-            )
-        )
-        .from_(exp.Table(this=exp.to_identifier("InvoiceLine", quoted=True)))
-    )
-
-
-register_builtin("line_item_revenue", _line_item_revenue)
-
-
 def chinook_metrics() -> list[MetricSpec]:
     """Approved Chinook metrics. A real domain ships these in its catalog JSON."""
     return [
@@ -364,9 +334,9 @@ def chinook_metrics() -> list[MetricSpec]:
         MetricSpec(
             id="line_item_revenue",
             description="Sum of unit price times quantity on invoice lines",
-            kind="builtin",
-            builder_id="line_item_revenue",
-            tables=["InvoiceLine"],
+            kind="formula",
+            source="InvoiceLine",
+            formula="SUM(UnitPrice * Quantity)",
             default_limit=1,
             unit="USD",
         ),

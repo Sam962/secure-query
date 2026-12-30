@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
@@ -23,14 +26,15 @@ from secure_query.auth import (
     audit_principal_fields,
     catalog_for_principal,
 )
-from secure_query.engine.execute import ExecuteOptions, ExecutionError, ExecutionResult
+from secure_query.engine.execute import ExecuteOptions, ExecutionError, ExecutionResult, WarehouseUnavailable
 from secure_query.engine.runtime import RuntimeConfig, execute_compiled_query
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.errors import SqlValidationFailed
 from secure_query.kernel.evidence import SQL_PATH_CHECKS, build_evidence
-from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.limits import TIE_LOOKAHEAD, tied_past_limit
+from secure_query.kernel.query import CompiledQuery
 from secure_query.kernel.signing import mac, mac_matches
-from secure_query.kernel.sql_validate import TIE_LOOKAHEAD, SqlValidationFailed, tied_past_limit, validate_sql
+from secure_query.kernel.sql_validate import validate_sql
 from secure_query.kernel.trace import (
     TraceTimer,
     catalog_hash,
@@ -38,7 +42,7 @@ from secure_query.kernel.trace import (
     result_fingerprint,
     write_trace,
 )
-from secure_query.planner import LLMClient, get_client
+from secure_query.planner import LLMClient, PlannerError, get_client
 from secure_query.planner.clarify import (
     ClarifyCode,
     ambiguous_metrics,
@@ -50,6 +54,7 @@ from secure_query.planner.result import PlannerResult
 from secure_query.planner.retrieve import prompt_catalog_and_hint, retrieve_k_from_env, retrieve_tables
 from secure_query.planner.sql_plan import plan_sql_question
 from secure_query.planner.suggest import SuggestedQuestion, suggest_questions
+from secure_query.settings import flag, is_production, setting
 
 
 @dataclass
@@ -71,11 +76,10 @@ class AskOutcome:
     suggestions: list[SuggestedQuestion] = field(default_factory=list)
     column_units: list[str | None] = field(default_factory=list)
     scale_note: str | None = None
-    plan: LogicalPlan | None = None
     compiled: CompiledQuery | None = None
     review: dict[str, Any] | None = None
-    """What /ask/execute needs to run exactly this query: plan_hash plus the
-    pre-row-filter plan, the model's source SQL, or the metric id."""
+    """What /ask/execute needs to run exactly this query: plan_hash and the model's
+    source SQL, before row filters."""
     trace_id: str | None = None
     evidence: dict[str, Any] | None = None
     readings: list[dict[str, Any]] = field(default_factory=list)
@@ -123,7 +127,7 @@ def sign_review(review: dict[str, Any], principal: Principal, *, now: float | No
 def verify_review(review: dict[str, Any], principal: Principal, signature: str) -> None:
     """Raise ReviewForbidden unless this server signed `review` for `principal` and it has not expired."""
     expires, _, digest = (signature or "").partition(".")
-    if not expires.isdigit() or not mac_matches(_review_message(review, principal, int(expires)), digest):
+    if not re.fullmatch(r"[0-9]{1,12}", expires) or not mac_matches(_review_message(review, principal, int(expires)), digest):
         raise ReviewForbidden("review was not issued by this server for this principal")
     if int(expires) < time.time():
         raise ReviewForbidden("review has expired; ask again and confirm the new review")
@@ -141,7 +145,7 @@ _READING_ROWS = 5
 
 def readings_offered() -> bool:
     """SECURE_QUERY_OFFER_READINGS: when two readings disagree, show both for the person to choose."""
-    return (os.environ.get("SECURE_QUERY_OFFER_READINGS") or "").strip().lower() in ("1", "true", "yes")
+    return flag("SECURE_QUERY_OFFER_READINGS")
 
 
 def _offer(
@@ -165,8 +169,7 @@ def _readings(
     offered: list[dict[str, Any]] = []
     for compiled, sql, model_id in offer:
         run = runs.get(compiled.sql_hash)
-        review = {"plan_hash": compiled.plan_hash, "plan": None, "sql": sql, "metric_id": None,
-                  "chosen_from": refusal_id, "model_id": model_id}
+        review = {"plan_hash": compiled.plan_hash, "sql": sql, "chosen_from": refusal_id, "model_id": model_id}
         review["signature"] = sign_review(review, principal)
         offered.append({
             "sql": compiled.sql,
@@ -191,65 +194,121 @@ def _client_model_id(client: LLMClient | None) -> str | None:
     return str(provider) if provider else None
 
 
-def _clarify(
-    question: str,
-    message: str,
-    *,
-    principal: Principal,
-    code: ClarifyCode,
-    refused: bool = True,
-    retrieved_tables: list[str] | None = None,
-    catalog: Catalog | None = None,
-    config: RuntimeConfig | None = None,
-    model_id: str | None = None,
-    timer: TraceTimer | None = None,
-    offered_readings: tuple[str, ...] = (),
-    readings_differ_on: tuple[str, ...] = (),
-) -> AskOutcome:
-    suggestions = (
-        suggest_questions(question, catalog, code=code) if catalog is not None else []
-    )
-    who = audit_principal_fields(principal)
-    cat_hash = catalog_hash(catalog) if catalog is not None else None
-    record = make_trace(
-        status="refuse",
-        question=question,
-        principal_id=who["principal_id"],
-        tenant_id=who["tenant_id"],
-        backend=config.backend if config is not None else None,
-        clarify_code=code,
-        model_id=model_id,
-        catalog_hash_value=cat_hash,
-        duration_ms=timer.ms() if timer is not None else 0.0,
-        refused=refused,
-        offered_readings=offered_readings,
-        readings_differ_on=readings_differ_on,
-    )
-    write_trace(record)
-    evidence = build_evidence(
-        kind="refuse",
-        trace_id=record.trace_id,
-        question=question,
-        principal_id=who["principal_id"],
-        tenant_id=who["tenant_id"],
-        catalog_hash=cat_hash,
-        model_id=model_id,
-        clarify_code=code,
-        offered_readings=offered_readings,
-        readings_differ_on=readings_differ_on,
-    )
-    return AskOutcome(
-        status="clarify",
-        question=question,
-        clarify_message=message,
-        clarify_code=code,
-        refused=refused,
-        audit={**who, "trace_id": record.trace_id},
-        retrieved_tables=retrieved_tables or [],
-        suggestions=suggestions,
-        trace_id=record.trace_id,
-        evidence=evidence,
-    )
+@dataclass
+class _Asked:
+    """One question on its way: who asks, where it runs, and what every record of it says."""
+
+    question: str
+    principal: Principal
+    config: RuntimeConfig
+    model_id: str | None = None
+    scoped: Catalog | None = None
+    """The caller's part of the catalog, once it is known."""
+    retrieved: list[str] = field(default_factory=list)
+    timer: TraceTimer = field(default_factory=TraceTimer)
+
+    def record(
+        self,
+        kind: Literal["ok", "confirm", "refuse"],
+        *,
+        compiled: CompiledQuery | None = None,
+        refused: bool = False,
+        gate_fingerprints: tuple[str, ...] = (),
+        **said: Any,
+    ) -> tuple[str, dict[str, Any], str | None]:
+        """Write the trace line and sign the evidence, which say the same: (trace id, evidence, catalog hash)."""
+        cat_hash = catalog_hash(self.scoped) if self.scoped is not None else None
+        both: dict[str, Any] = {
+            "question": self.question,
+            "principal_id": self.principal.principal_id,
+            "tenant_id": self.principal.tenant_id,
+            "model_id": self.model_id,
+            "plan_hash": compiled.plan_hash if compiled is not None else None,
+            "sql_hash": compiled.sql_hash if compiled is not None else None,
+            **said,
+        }
+        line = make_trace(
+            status=kind,
+            backend=self.config.backend,
+            catalog_hash_value=cat_hash,
+            duration_ms=self.timer.ms(),
+            refused=refused,
+            **both,
+        )
+        write_trace(line)
+        evidence = build_evidence(
+            kind=kind,
+            trace_id=line.trace_id,
+            catalog_hash=cat_hash,
+            policy_checks=SQL_PATH_CHECKS if compiled is not None else None,
+            gate_fingerprints=gate_fingerprints,
+            **both,
+        )
+        return line.trace_id, evidence, cat_hash
+
+    def clarify(
+        self,
+        message: str,
+        code: ClarifyCode,
+        *,
+        refused: bool = True,
+        offered_readings: tuple[str, ...] = (),
+        readings_differ_on: tuple[str, ...] = (),
+    ) -> AskOutcome:
+        """No answer: say why, record it, and suggest what can be asked."""
+        trace_id, evidence, _ = self.record(
+            "refuse",
+            refused=refused,
+            clarify_code=code,
+            offered_readings=offered_readings,
+            readings_differ_on=readings_differ_on,
+        )
+        return AskOutcome(
+            status="clarify",
+            question=self.question,
+            clarify_message=message,
+            clarify_code=code,
+            refused=refused,
+            audit={**audit_principal_fields(self.principal), "trace_id": trace_id},
+            retrieved_tables=self.retrieved,
+            suggestions=suggest_questions(self.question, self.scoped, code=code) if self.scoped is not None else [],
+            trace_id=trace_id,
+            evidence=evidence,
+        )
+
+    def audit(self, compiled: CompiledQuery, cat_hash: str | None) -> dict[str, Any]:
+        return {
+            **audit_principal_fields(self.principal),
+            "backend": self.config.backend,
+            "plan_hash": compiled.plan_hash,
+            "retrieved_tables": self.retrieved,
+            "catalog_hash": cat_hash,
+        }
+
+
+@contextmanager
+def _failure_traced(
+    question: str, principal: Principal, config: RuntimeConfig, model_id: str | None
+) -> Iterator[None]:
+    """An ask that ends because the warehouse or the model failed leaves its trace line too."""
+    timer = TraceTimer()
+    try:
+        yield
+    except (ExecutionError, PlannerError) as exc:
+        code = "planner_unavailable" if isinstance(exc, PlannerError) else "execution_failed"
+        write_trace(
+            make_trace(
+                status="error",
+                question=question,
+                principal_id=principal.principal_id,
+                tenant_id=principal.tenant_id,
+                backend=config.backend,
+                clarify_code="warehouse_unavailable" if isinstance(exc, WarehouseUnavailable) else code,
+                model_id=model_id,
+                duration_ms=timer.ms(),
+            )
+        )
+        raise
 
 
 def ask(
@@ -264,100 +323,46 @@ def ask(
     options: ExecuteOptions | None = None,
 ) -> AskOutcome:
     """Plan (and optionally execute) a question for an already-resolved principal."""
-    timer = TraceTimer()
-    question = (question or "").strip()
-    active_client = client
-    model_id = _client_model_id(active_client)
-    too_long = question_too_long(question)
-    if too_long:
-        return _clarify(
-            question, too_long, principal=principal, code="invalid_request",
-            config=config, model_id=model_id, timer=timer,
-        )
-    if looks_like_sql_statement(question):
-        return _clarify(
-            question,
-            "Submit a natural-language question. SQL is compiled by the server, not accepted from callers.",
-            principal=principal,
-            code="sql_in_question",
-            config=config,
-            model_id=model_id,
-            timer=timer,
+    with _failure_traced(question, principal, config, _client_model_id(client)):
+        return _ask(
+            question, principal=principal, config=config, catalog=catalog, client=client,
+            review_only=review_only, execute=execute, options=options,
         )
 
-    try:
-        scoped = catalog_for_principal(catalog, principal)
-    except PermissionError as exc:
-        return _clarify(
-            question, str(exc), principal=principal, code="auth",
-            config=config, model_id=model_id, timer=timer,
-        )
 
-    if not question:
-        return _clarify(
-            question,
-            "Question is empty",
-            principal=principal,
-            code="invalid_request",
-            catalog=scoped,
-            config=config,
-            model_id=model_id,
-            timer=timer,
-        )
-
-    ambiguous = ambiguous_metrics(question, scoped)
-    if ambiguous:
-        return _clarify(
-            question,
-            ambiguous,
-            principal=principal,
-            code="ambiguous_metric",
-            catalog=scoped,
-            config=config,
-            model_id=model_id,
-            timer=timer,
-        )
-
+def _ask(
+    question: str,
+    *,
+    principal: Principal,
+    config: RuntimeConfig,
+    catalog: Catalog,
+    client: LLMClient | None,
+    review_only: bool,
+    execute: bool,
+    options: ExecuteOptions | None,
+) -> AskOutcome:
+    asked = _Asked((question or "").strip(), principal, config, _client_model_id(client))
+    scoped = _scoped_or_refusal(asked, catalog)
+    if isinstance(scoped, AskOutcome):
+        return scoped
     k = retrieve_k_from_env(len(scoped.tables))
-    retrieved = retrieve_tables(question, scoped, k=k)
-    prompt_catalog, relevant = prompt_catalog_and_hint(scoped, retrieved)
+    asked.retrieved = retrieve_tables(asked.question, scoped, k=k)
+    prompt_catalog, relevant = prompt_catalog_and_hint(scoped, asked.retrieved)
+    if k > 0 and len(scoped.tables) > 8:
+        link = link_tables(asked.question, scoped, k=k)
+        if link.confidence < confidence_threshold():
+            asked.retrieved = list(link.tables)
+            return asked.clarify(low_confidence_message(link), "low_link_confidence")
 
-    if k > 0:
-        link = link_tables(question, scoped, k=k)
-        if link.confidence < confidence_threshold() and len(scoped.tables) > 8:
-            return _clarify(
-                question,
-                low_confidence_message(link),
-                principal=principal,
-                code="low_link_confidence",
-                refused=True,
-                retrieved_tables=list(link.tables),
-                catalog=scoped,
-                config=config,
-                model_id=model_id,
-                timer=timer,
-            )
-    if active_client is None:
-        active_client = get_client()
-        model_id = _client_model_id(active_client)
+    client = client or get_client()
+    asked.model_id = _client_model_id(client)
+    checker = _second_reader(client)
+    options = options or ExecuteOptions(audit_path=config.audit_path)
     gate_runs: dict[str, ExecutionResult] = {}
-    checker = _second_reader(active_client)
-    opts = options or ExecuteOptions(audit_path=config.audit_path)
-
-    def answer_probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
-        # The gate compares the answers themselves, so it reads every row an answer may hold: the
-        # first 1,000 of a long list sorted two ways are two lists. The run it checked is the
-        # answer: _finish shows its first rows and does not run the query again.
-        every = replace(opts, max_rows=max(opts.max_rows, scoped.max_limit))
-        run = execute_compiled_query(reading, config, question=question, principal=principal, options=every)
-        cut = len(run.rows) > opts.max_rows
-        gate_runs[reading.sql_hash] = replace(run, rows=run.rows[: opts.max_rows], truncated=True) if cut else run
-        return run.rows
-
     planned = plan_sql_question(
-        question,
+        asked.question,
         scoped,
-        active_client,
+        client,
         max_repairs=1,
         row_filters=principal.row_filters,
         prompt_catalog=prompt_catalog,
@@ -365,66 +370,92 @@ def ask(
         value_probe=lambda probe: execute_compiled_query(
             probe, config, principal=principal, options=_PROBE_OPTIONS
         ).rows,
-        answer_probe=answer_probe,
+        answer_probe=_answer_probe(asked, scoped, options, gate_runs),
         check_client=checker,
     )
     if planned.from_second_reading:  # the query served is the second reader's
-        model_id = _client_model_id(checker) or model_id
-
-    if planned.status != "ok" or planned.compiled is None:
-        code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")
-        offer = (
-            _offer(planned, (model_id, _client_model_id(checker)))
-            if code == "unstable_answer" and readings_offered()
-            else []
-        )
-        outcome = _clarify(
-            question,
-            planned.clarify_message or "Could not plan this question",
-            principal=principal,
-            code=code,
-            refused=planned.refused,
-            retrieved_tables=retrieved,
-            catalog=scoped,
-            config=config,
-            model_id=model_id,
-            timer=timer,
-            offered_readings=tuple(c.sql_hash for c, _, _ in offer),
-            readings_differ_on=planned.readings_differ_on,
-        )
-        if offer and outcome.trace_id:  # _clarify always writes a trace
-            outcome.readings = _readings(offer, gate_runs, principal, outcome.trace_id)
-        return outcome
-
+        asked.model_id = _client_model_id(checker) or asked.model_id
     compiled = planned.compiled  # validate_sql already applied the principal's row filters
+    if planned.status != "ok" or compiled is None:
+        return _not_planned(asked, planned, _client_model_id(checker), gate_runs)
+
+    explanation = _SQL_EXPLANATION
     if planned.certified_id:
         approved = next((c for c in scoped.certified if c.id == planned.certified_id), None)
         explanation = f"Certified answer {planned.certified_id}: {approved.question if approved else ''}".rstrip(": ")
-    else:
-        explanation = _SQL_EXPLANATION
-    policy_checks = SQL_PATH_CHECKS
-    # plan and metric_id stay in the signed review (always null) so a client returns it unchanged.
-    review = {"plan_hash": compiled.plan_hash, "plan": None, "sql": planned.source_sql, "metric_id": None}
+    review = {"plan_hash": compiled.plan_hash, "sql": planned.source_sql}
     review["signature"] = sign_review(review, principal)
-    return _finish(
-        question,
-        principal=principal,
-        config=config,
-        scoped=scoped,
-        plan=None,
-        compiled=compiled,
-        explanation=explanation,
-        answer_plan=None,
-        retrieved=retrieved,
-        confirm=review_only or not execute,
-        options=options,
-        review=review,
-        policy_checks=policy_checks,
-        model_id=model_id,
-        timer=timer,
-        gate_fingerprints=getattr(planned, "gate_fingerprints", ()) or (),
+    fingerprints = planned.gate_fingerprints or ()
+    if review_only or not execute:
+        return _to_confirm(asked, compiled, explanation, review, fingerprints)
+    return _answer(
+        asked,
+        scoped,
+        compiled,
+        explanation,
+        review,
+        options,
+        gate_fingerprints=fingerprints,
         executed=gate_runs.get(compiled.sql_hash),
     )
+
+
+def _scoped_or_refusal(asked: _Asked, catalog: Catalog) -> Catalog | AskOutcome:
+    """The caller's part of the catalog, or the refusal of a question that needs no model to refuse."""
+    if too_long := question_too_long(asked.question):
+        return asked.clarify(too_long, "invalid_request")
+    if looks_like_sql_statement(asked.question):
+        wrong = "Submit a natural-language question. SQL is compiled by the server, not accepted from callers."
+        return asked.clarify(wrong, "sql_in_question")
+    try:
+        scoped = asked.scoped = catalog_for_principal(catalog, asked.principal)
+    except PermissionError as exc:
+        return asked.clarify(str(exc), "auth")
+    if not asked.question:
+        return asked.clarify("Question is empty", "invalid_request")
+    if ambiguous := ambiguous_metrics(asked.question, scoped):
+        return asked.clarify(ambiguous, "ambiguous_metric")
+    return scoped
+
+
+def _answer_probe(
+    asked: _Asked, scoped: Catalog, options: ExecuteOptions, runs: dict[str, ExecutionResult]
+) -> Callable[[CompiledQuery], list[tuple[Any, ...]]]:
+    """Runs a reading for the gate, and keeps the run in `runs`.
+
+    The gate compares the answers themselves, so it reads every row an answer may hold: the first
+    1,000 of a long list sorted two ways are two lists. The run it checked is the answer: _answer
+    shows its first rows and does not run the query again.
+    """
+    every = replace(options, max_rows=max(options.max_rows, scoped.max_limit))
+
+    def probe(reading: CompiledQuery) -> list[tuple[Any, ...]]:
+        run = execute_compiled_query(
+            reading, asked.config, question=asked.question, principal=asked.principal, options=every
+        )
+        cut = len(run.rows) > options.max_rows
+        runs[reading.sql_hash] = replace(run, rows=run.rows[: options.max_rows], truncated=True) if cut else run
+        return run.rows
+
+    return probe
+
+
+def _not_planned(
+    asked: _Asked, planned: PlannerResult, checker_id: str | None, runs: dict[str, ExecutionResult]
+) -> AskOutcome:
+    """The refusal of a question the planner did not answer, with both readings when they are offered."""
+    code = planned.clarify_code or ("planner_refusal" if planned.refused else "validation_failed")
+    offer = _offer(planned, (asked.model_id, checker_id)) if code == "unstable_answer" and readings_offered() else []
+    outcome = asked.clarify(
+        planned.clarify_message or "Could not plan this question",
+        code,
+        refused=planned.refused,
+        offered_readings=tuple(c.sql_hash for c, _, _ in offer),
+        readings_differ_on=planned.readings_differ_on,
+    )
+    if offer and outcome.trace_id:
+        outcome.readings = _readings(offer, runs, asked.principal, outcome.trace_id)
+    return outcome
 
 
 def execute_reviewed(
@@ -434,9 +465,7 @@ def execute_reviewed(
     config: RuntimeConfig,
     catalog: Catalog,
     plan_hash: str,
-    plan: dict[str, Any] | None = None,
-    sql: str | None = None,
-    metric_id: str | None = None,
+    sql: str,
     signature: str = "",
     options: ExecuteOptions | None = None,
     chosen_from: str | None = None,
@@ -451,207 +480,110 @@ def execute_reviewed(
     `chosen_from` and `model_id` come with a reading offered when two readings disagreed:
     signed with it, so the answer is recorded as the person's choice of that model's query.
     """
-    review = {"plan_hash": plan_hash, "plan": plan, "sql": sql, "metric_id": metric_id}
+    review: dict[str, Any] = {"plan_hash": plan_hash, "sql": sql}
     if chosen_from is not None or model_id is not None:
         review.update(chosen_from=chosen_from, model_id=model_id)
     verify_review(review, principal, signature)
     review["signature"] = signature
-    timer = TraceTimer()
+    asked = _Asked(question, principal, config, model_id)
     try:
-        scoped = catalog_for_principal(catalog, principal)
+        scoped = asked.scoped = catalog_for_principal(catalog, principal)
     except PermissionError as exc:
-        return _clarify(
-            question, str(exc), principal=principal, code="auth",
-            config=config, timer=timer,
-        )
-    if sql is None or plan is not None or metric_id is not None:
-        raise ReviewMismatch("execute takes the reviewed SQL only")
+        return asked.clarify(str(exc), "auth")
     try:
         compiled = validate_sql(sql, scoped, row_filters=principal.row_filters).compiled
     except SqlValidationFailed as exc:
-        raise ReviewMismatch(f"reviewed plan no longer validates: {exc}") from exc
+        raise ReviewMismatch(f"reviewed query no longer validates: {exc}") from exc
     if compiled.plan_hash != plan_hash:
-        raise ReviewMismatch("reviewed plan no longer matches plan_hash")
-    return _finish(
-        question,
-        principal=principal,
-        config=config,
-        scoped=scoped,
-        plan=None,
+        raise ReviewMismatch("reviewed query no longer matches plan_hash")
+    explanation = _CHOSEN_EXPLANATION if chosen_from else _SQL_EXPLANATION
+    options = options or ExecuteOptions(audit_path=config.audit_path)
+    with _failure_traced(question, principal, config, model_id):
+        return _answer(asked, scoped, compiled, explanation, review, options, chosen_from=chosen_from)
+
+
+def _to_confirm(
+    asked: _Asked, compiled: CompiledQuery, explanation: str, review: dict[str, Any], gate_fingerprints: tuple[str, ...]
+) -> AskOutcome:
+    """The query for the person to look at first. Nothing was answered."""
+    trace_id, evidence, cat_hash = asked.record("confirm", compiled=compiled, gate_fingerprints=gate_fingerprints)
+    return AskOutcome(
+        status="confirm",
+        question=asked.question,
+        explanation=explanation,
+        sql=compiled.sql,
+        audit={**asked.audit(compiled, cat_hash), "trace_id": trace_id},
+        retrieved_tables=asked.retrieved,
         compiled=compiled,
-        explanation=_CHOSEN_EXPLANATION if chosen_from else _SQL_EXPLANATION,
-        answer_plan=None,
-        retrieved=[],
-        confirm=False,
-        options=options,
         review=review,
-        policy_checks=SQL_PATH_CHECKS,
-        model_id=model_id,
-        timer=timer,
-        chosen_from=chosen_from,
+        trace_id=trace_id,
+        evidence=evidence,
     )
 
 
-def _finish(
-    question: str,
-    *,
-    principal: Principal,
-    config: RuntimeConfig,
+def _answer(
+    asked: _Asked,
     scoped: Catalog,
-    plan: LogicalPlan | None,
     compiled: CompiledQuery,
     explanation: str,
-    answer_plan: LogicalPlan | None,
-    retrieved: list[str],
-    confirm: bool,
-    options: ExecuteOptions | None,
     review: dict[str, Any],
-    policy_checks: tuple[str, ...],
-    model_id: str | None = None,
-    timer: TraceTimer | None = None,
+    options: ExecuteOptions,
+    *,
     gate_fingerprints: tuple[str, ...] = (),
     executed: ExecutionResult | None = None,
     chosen_from: str | None = None,
 ) -> AskOutcome:
-    """Return the confirm view, or execute and format the answer.
+    """Run the query and say what it returned.
 
     `executed` is the run of `compiled` the gate already checked; the answer is that run.
     `chosen_from` is the refusal whose readings offered the query the person chose.
     """
-    cat_hash = catalog_hash(scoped)
-    audit_base = {
-        **audit_principal_fields(principal),
-        "backend": config.backend,
-        "plan_hash": compiled.plan_hash,
-        "retrieved_tables": retrieved,
-        "catalog_hash": cat_hash,
-    }
 
-    if confirm:
-        record = make_trace(
-            status="confirm",
-            question=question,
-            principal_id=principal.principal_id,
-            tenant_id=principal.tenant_id,
-            backend=config.backend,
-            model_id=model_id,
-            catalog_hash_value=cat_hash,
-            plan_hash=compiled.plan_hash,
-            sql_hash=compiled.sql_hash,
-            duration_ms=timer.ms() if timer is not None else 0.0,
-        )
-        write_trace(record)
-        evidence = build_evidence(
-            kind="confirm",
-            trace_id=record.trace_id,
-            question=question,
-            principal_id=principal.principal_id,
-            tenant_id=principal.tenant_id,
-            catalog_hash=cat_hash,
-            model_id=model_id,
-            plan_hash=compiled.plan_hash,
-            sql_hash=compiled.sql_hash,
-            policy_checks=policy_checks,
-            gate_fingerprints=gate_fingerprints,
-        )
-        return AskOutcome(
-            status="confirm",
-            question=question,
-            explanation=explanation,
-            sql=compiled.sql,
-            audit={**audit_base, "trace_id": record.trace_id},
-            retrieved_tables=retrieved,
-            plan=plan,
-            compiled=compiled,
-            review=review,
-            trace_id=record.trace_id,
-            evidence=evidence,
+    def run(query: CompiledQuery, opts: ExecuteOptions) -> ExecutionResult:
+        return execute_compiled_query(
+            query, asked.config, question=asked.question, principal=asked.principal, options=opts
         )
 
-    result = executed if executed is not None else execute_compiled_query(
-        compiled,
-        config,
-        plan=plan,
-        question=question,
-        principal=principal,
-        options=options or ExecuteOptions(audit_path=config.audit_path),
-    )
-
-    opts = options or ExecuteOptions(audit_path=config.audit_path)
+    result = executed if executed is not None else run(compiled, options)
+    ahead = replace(options, max_rows=len(result.rows) + TIE_LOOKAHEAD)
     try:  # one more statement, only for an answer that sorts and fills its own LIMIT
-        tied = tied_past_limit(
-            compiled,
-            scoped.sql_dialect,
-            len(result.rows),
-            lambda check: execute_compiled_query(
-                check, config, question=question, principal=principal,
-                options=replace(opts, max_rows=len(result.rows) + TIE_LOOKAHEAD),
-            ).rows,
-        )
+        tied = tied_past_limit(compiled, scoped.sql_dialect, len(result.rows), lambda check: run(check, ahead).rows)
     except ExecutionError:  # a check that cannot run says nothing; the answer stands
         tied = 0
-    answer = format_template_answer(
-        question, answer_plan, result, catalog=scoped, compiled=compiled, tied_past_limit=tied
-    )
     rows = [[format_result_value(c) for c in row] for row in result.rows]
-    column_units = result_column_units(
-        list(result.columns), plan=answer_plan, catalog=scoped, compiled=compiled
-    )
+    units = result_column_units(result.columns, catalog=scoped, compiled=compiled)
     fingerprint = result_fingerprint(result.rows, list(result.columns))
-    record = make_trace(
-        status="ok",
-        question=question,
-        principal_id=principal.principal_id,
-        tenant_id=principal.tenant_id,
-        backend=config.backend,
-        model_id=model_id,
-        catalog_hash_value=cat_hash,
-        plan_hash=compiled.plan_hash,
-        sql_hash=compiled.sql_hash,
-        result_fingerprint=fingerprint,
-        duration_ms=timer.ms() if timer is not None else 0.0,
-        chosen_from=chosen_from,
-        tied_past_limit=tied,
-    )
-    write_trace(record)
-    evidence = build_evidence(
-        kind="ok",
-        trace_id=record.trace_id,
-        question=question,
-        principal_id=principal.principal_id,
-        tenant_id=principal.tenant_id,
-        catalog_hash=cat_hash,
-        model_id=model_id,
-        plan_hash=compiled.plan_hash,
-        sql_hash=compiled.sql_hash,
-        result_fingerprint=fingerprint,
-        policy_checks=policy_checks,
+    trace_id, evidence, cat_hash = asked.record(
+        "ok",
+        compiled=compiled,
         gate_fingerprints=gate_fingerprints,
+        result_fingerprint=fingerprint,
         chosen_from=chosen_from,
         tied_past_limit=tied,
     )
     return AskOutcome(
         status="ok",
-        question=question,
+        question=asked.question,
         explanation=explanation,
         sql=compiled.sql,
-        answer=answer,
+        answer=format_template_answer(
+            asked.question, result, catalog=scoped, compiled=compiled, tied_past_limit=tied
+        ),
         audit={
-            **audit_base,
+            **asked.audit(compiled, cat_hash),
             "sql_hash": compiled.sql_hash,
             "row_count": len(result.rows),
-            "trace_id": record.trace_id,
+            "trace_id": trace_id,
             "result_fingerprint": fingerprint,
         },
         columns=list(result.columns),
         rows=rows,
-        retrieved_tables=retrieved,
-        column_units=column_units,
-        scale_note=money_scale_note(result.columns, rows, column_units),
-        plan=plan,
+        retrieved_tables=asked.retrieved,
+        column_units=units,
+        scale_note=money_scale_note(result.columns, rows, units),
         compiled=compiled,
         review=review,
-        trace_id=record.trace_id,
+        trace_id=trace_id,
         evidence=evidence,
     )
 
@@ -668,8 +600,7 @@ def _second_reader(client: LLMClient) -> LLMClient | None:
 
 def production_auth_blocked() -> str | None:
     """Dev identity is forbidden when SECURE_QUERY_ENV=production."""
-    env = (os.environ.get("SECURE_QUERY_ENV") or "").strip().lower()
-    mode = (os.environ.get("SECURE_QUERY_AUTH_MODE") or "").strip().lower()
-    if env == "production" and mode == "dev":
+    mode = setting("SECURE_QUERY_AUTH_MODE").lower()
+    if is_production() and mode == "dev":
         return "SECURE_QUERY_AUTH_MODE=dev is not allowed when SECURE_QUERY_ENV=production"
     return None

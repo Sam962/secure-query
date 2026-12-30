@@ -52,7 +52,7 @@ def test_production_blocks_dev_auth(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_sql_planner_mode_applies_row_filters(monkeypatch: pytest.MonkeyPatch) -> None:
     import json
 
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
     from secure_query.planner import MockLLMClient
 
     usa_only = Eq(
@@ -79,7 +79,7 @@ def test_reviewed_sql_gets_row_filters_from_the_server(monkeypatch: pytest.Monke
     import json
 
     from secure_query.api.service import execute_reviewed
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     usa_only = Eq(
         column=ColumnRef(table_id="Invoice", column_id="BillingCountry"),
@@ -191,7 +191,7 @@ def test_a_refusal_names_what_its_two_readings_disagree_on(monkeypatch, tmp_path
     filter on one of the tables is not a difference, and one reading without a query is said as such."""
     import json
 
-    from secure_query.kernel.logical_plan import ColumnRef, Eq, LiteralValue
+    from secure_query.kernel.filters import ColumnRef, Eq, LiteralValue
 
     monkeypatch.setenv("SECURE_QUERY_BACKEND", "duckdb")
     monkeypatch.setenv("SECURE_QUERY_TRACE_PATH", str(tmp_path / "trace.jsonl"))

@@ -11,7 +11,7 @@ Rows are compared by fingerprint (order-insensitive hash), so two different
 plans that return the same answer agree.
 
 Usage:
-    python scripts/consistency.py docs/baselines/spider-dev-sc3-2026-10-04.json
+    python scripts/consistency.py data/runs/<run>.json
 """
 
 from __future__ import annotations

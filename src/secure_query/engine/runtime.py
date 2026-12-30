@@ -17,11 +17,17 @@ from typing import Literal
 from secure_query.auth import Principal
 from secure_query.engine.databricks import databricks_settings_from_env, execute_databricks
 from secure_query.engine.domains import load_domain_catalog
-from secure_query.engine.execute import ExecuteOptions, ExecutionError, ExecutionResult, execute_duckdb
+from secure_query.engine.execute import (
+    ExecuteOptions,
+    ExecutionError,
+    ExecutionResult,
+    WarehouseUnavailable,
+    execute_duckdb,
+)
 from secure_query.engine.postgres import execute_postgres, postgres_dsn
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.query import CompiledQuery
+from secure_query.settings import audit_path, setting
 
 ExecuteBackend = Literal["duckdb", "databricks", "postgres"]
 
@@ -36,12 +42,12 @@ class RuntimeConfig:
 
 
 def default_audit_path() -> Path:
-    raw = (os.environ.get("SECURE_QUERY_AUDIT_PATH") or "data/audit.jsonl").strip()
+    raw = audit_path()
     return Path(raw)
 
 
 def resolve_backend() -> ExecuteBackend:
-    explicit = (os.environ.get("SECURE_QUERY_BACKEND") or "duckdb").strip().lower()
+    explicit = setting("SECURE_QUERY_BACKEND", "duckdb").lower()
     if explicit not in ("duckdb", "databricks", "postgres"):
         raise RuntimeError(f"SECURE_QUERY_BACKEND={explicit!r}: expected duckdb, databricks or postgres")
     return explicit  # type: ignore[return-value]
@@ -75,24 +81,26 @@ def get_runtime() -> RuntimeConfig:
 
 
 def ensure_execute_ready(config: RuntimeConfig) -> None:
-    """Raise ExecutionError when the chosen backend is not runnable."""
+    """Raise WarehouseUnavailable when the chosen backend is not runnable."""
     if config.backend == "duckdb" and not config.duckdb_path.exists():
-        raise ExecutionError(
+        raise WarehouseUnavailable(
             f"DuckDB sample database not found at {config.duckdb_path}; "
             "run: python -m secure_query.demo.load_chinook"
         )
     if config.backend == "databricks":
         # Host/path/schema must be set; end-user token is resolved per request.
-        databricks_settings_from_env(require_token=False)
+        try:
+            databricks_settings_from_env(require_token=False)
+        except ExecutionError as exc:
+            raise WarehouseUnavailable(str(exc)) from exc
     if config.backend == "postgres" and not (config.postgres_dsn or postgres_dsn()):
-        raise ExecutionError("Postgres backend selected but no DSN is configured")
+        raise WarehouseUnavailable("Postgres backend selected but no DSN is configured")
 
 
 def execute_compiled_query(
     compiled: CompiledQuery,
     config: RuntimeConfig,
     *,
-    plan: LogicalPlan | None = None,
     question: str | None = None,
     principal: Principal | None = None,
     options: ExecuteOptions | None = None,
@@ -110,7 +118,6 @@ def execute_compiled_query(
     if config.backend == "databricks":
         return execute_databricks(
             compiled,
-            plan=plan,
             question=question,
             principal=principal,
             options=opts,
@@ -119,7 +126,6 @@ def execute_compiled_query(
         return execute_postgres(
             compiled,
             config.postgres_dsn,
-            plan=plan,
             question=question,
             principal=principal,
             options=opts,
@@ -127,7 +133,6 @@ def execute_compiled_query(
     return execute_duckdb(
         compiled,
         config.duckdb_path,
-        plan=plan,
         question=question,
         principal=principal,
         options=opts,

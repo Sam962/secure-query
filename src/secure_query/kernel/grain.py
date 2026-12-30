@@ -20,6 +20,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from itertools import islice, product
 from types import SimpleNamespace
+from typing import Any
 
 from sqlglot import exp
 
@@ -257,6 +258,8 @@ class Facts:
                 if table is not None and table.snapshot:  # one row a day for each
                     names = [table.snapshot.date, *table.snapshot.per]
                     self._rule([(p, name.lower()) for name in names], (p, ROW))
+                if table is not None and table.key:
+                    self._rule([(p, name.lower()) for name in table.key], (p, ROW))
             elif source is not None:
                 self._derived(source, p)
         joined, rows = ((*path, ""), ROW), self._rows(scope, path)
@@ -534,7 +537,7 @@ class Facts:
             elif not _subtotals(query_of(source)) and all(part.rows_once() for part in self._parts(source)):
                 yield at
 
-    def _parts(self, source: object) -> list[Facts]:
+    def _parts(self, source: Any) -> list[Facts]:
         """The sides of a UNION ALL, each on its own."""
         query = query_of(source)
         if not isinstance(query, exp.SetOperation) or query.args.get("distinct"):
@@ -590,7 +593,8 @@ class Facts:
             sides = [
                 self._output_origin(side, outputs(side.expression)[at][0]) for side in source.set_operation_scopes
             ]
-            return frozenset().union(*sides) if sides and None not in sides else None
+            known = [side for side in sides if side is not None]
+            return frozenset().union(*known) if known and len(known) == len(sides) else None
         if not isinstance(body, exp.Select):
             return None
         value = dict(outputs(body)).get(name)
@@ -606,6 +610,8 @@ def repeated_rows(facts: Facts) -> list[ValidationError]:
     select = facts.scope.expression
     if facts.catalog.allow_any_join and not facts.catalog.join_keys:
         return []  # development only: without keys nothing can be known
+    if not list(read_by(facts.scope)):
+        return []  # no FROM: one row, and nothing to repeat
     errors = []
     for agg in aggregates(select):
         if isinstance(agg, _UNMOVED) or isinstance(agg.this, exp.Distinct):
@@ -706,7 +712,12 @@ def _join_errors(facts: Facts, join: exp.Join, before: list[str]) -> list[Valida
             keyed = True
             continue
         same = all(
-            a[0] == b[0] and (_lower(a[1:]) == _lower(b[1:]) or join_allowed(catalog, *a[1:], *b[1:]))
+            a[0] == b[0]
+            and (
+                _lower(a[1:]) == _lower(b[1:])
+                or join_allowed(catalog, *a[1:], *b[1:])
+                or (a[0] == _STORED and _periods(catalog, a[1:], b[1:]))
+            )
             for a, b in pairs
         )
         cast = plain and (left is not eq.this or right is not eq.expression)
@@ -785,6 +796,15 @@ def join_allowed(catalog: Catalog, lt: str, lc: str, rt: str, rc: str) -> bool:
         == key
         for jk in catalog.join_keys
     )
+
+
+def _periods(catalog: Catalog, one: tuple[str, ...], other: tuple[str, ...]) -> bool:
+    """Both columns say which period their row is about: this year's flights beside this year's passengers.
+
+    It never makes a join by itself: many rows share a period, so another condition has to be a key,
+    or one side has a single row for each period."""
+    periods = {(t.name.lower(), t.period.lower()) for t in catalog.tables if t.period}
+    return _lower(one) in periods and _lower(other) in periods
 
 
 def _siblings(catalog: Catalog, lt: str, lc: str, rt: str, rc: str) -> bool:

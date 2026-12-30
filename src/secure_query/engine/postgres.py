@@ -15,8 +15,8 @@ from secure_query.engine.execute import (
     _safe_close,
     run_with_policy,
 )
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.errors import SourceUnavailable
+from secure_query.kernel.query import CompiledQuery
 
 
 def postgres_dsn() -> str | None:
@@ -33,7 +33,6 @@ def execute_postgres(
     compiled: CompiledQuery,
     dsn: str | None = None,
     *,
-    plan: LogicalPlan | None = None,
     question: str | None = None,
     principal: Principal | None = None,
     options: ExecuteOptions | None = None,
@@ -50,7 +49,6 @@ def execute_postgres(
 
     return run_with_policy(
         compiled,
-        plan=plan,
         question=question,
         principal=principal,
         options=opts,
@@ -85,9 +83,12 @@ def _run_with_timeout(
         ) from exc
 
     timeout_ms = max(1, int(timeout_seconds * 1000))
-    conn = psycopg.connect(
-        _normalize_dsn(dsn), autocommit=True, connect_timeout=max(1, int(timeout_seconds))
-    )
+    try:
+        conn = psycopg.connect(
+            _normalize_dsn(dsn), autocommit=True, connect_timeout=max(1, int(timeout_seconds))
+        )
+    except Exception as exc:  # no session was opened, so no query was judged
+        raise SourceUnavailable(str(exc)) from exc
     try:
         conn.execute("SET default_transaction_read_only = on")
         conn.execute(f"SET statement_timeout = {timeout_ms}")

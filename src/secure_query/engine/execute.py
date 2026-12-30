@@ -20,9 +20,8 @@ from typing import Any
 
 from secure_query.auth import Principal, audit_principal_fields
 from secure_query.kernel import ledger
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.explain import explain_plan
-from secure_query.kernel.logical_plan import LogicalPlan
+from secure_query.kernel.errors import SourceUnavailable
+from secure_query.kernel.query import CompiledQuery
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +40,10 @@ class ExecutionError(Exception):
     def __init__(self, message: str, *, audit_id: str | None = None) -> None:
         super().__init__(message)
         self.audit_id = audit_id
+
+
+class WarehouseUnavailable(ExecutionError, SourceUnavailable):
+    """The warehouse could not be reached or started, so no query was judged."""
 
 
 @dataclass(frozen=True)
@@ -62,9 +65,6 @@ class AuditRecord:
     question_sha256: str | None
     """The question is not stored: users type anything into it."""
     question_length: int | None
-    plan_id: str | None
-    plan_json: str | None
-    explanation: str | None
     sql: str
     plan_hash: str
     sql_hash: str
@@ -94,7 +94,6 @@ class ExecutionResult:
 def run_with_policy(
     compiled: CompiledQuery,
     *,
-    plan: LogicalPlan | None = None,
     question: str | None = None,
     principal: Principal | None = None,
     options: ExecuteOptions | None = None,
@@ -117,7 +116,6 @@ def run_with_policy(
         audit = _make_audit(
             status="ok",
             compiled=compiled,
-            plan=plan,
             question=question,
             principal=principal,
             row_count=len(rows),
@@ -130,7 +128,6 @@ def run_with_policy(
         audit = _make_audit(
             status="timeout",
             compiled=compiled,
-            plan=plan,
             question=question,
             principal=principal,
             row_count=0,
@@ -148,7 +145,6 @@ def run_with_policy(
         audit = _make_audit(
             status="error",
             compiled=compiled,
-            plan=plan,
             question=question,
             principal=principal,
             row_count=0,
@@ -158,7 +154,8 @@ def run_with_policy(
             backend=backend,
         )
         _maybe_write_audit(opts.audit_path, audit)
-        raise ExecutionError(str(exc), audit_id=audit.audit_id) from exc
+        failed = WarehouseUnavailable if isinstance(exc, SourceUnavailable) else ExecutionError
+        raise failed(str(exc), audit_id=audit.audit_id) from exc
 
     _maybe_write_audit(opts.audit_path, audit)
     return ExecutionResult(
@@ -175,7 +172,6 @@ def execute_duckdb(
     compiled: CompiledQuery,
     db_path: str | Path,
     *,
-    plan: LogicalPlan | None = None,
     question: str | None = None,
     principal: Principal | None = None,
     options: ExecuteOptions | None = None,
@@ -187,7 +183,6 @@ def execute_duckdb(
     opts = options or ExecuteOptions()
     return run_with_policy(
         compiled,
-        plan=plan,
         question=question,
         principal=principal,
         options=opts,
@@ -218,7 +213,10 @@ def _run_with_timeout(
     """
     import duckdb
 
-    con = duckdb.connect(str(path), read_only=read_only)
+    try:
+        con = duckdb.connect(str(path), read_only=read_only)
+    except duckdb.Error as exc:  # the file is locked or is no database
+        raise SourceUnavailable(str(exc)) from exc
     con.execute("SET enable_external_access = false")  # this database, and no other file on the machine
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="sq-duckdb")
     fut = pool.submit(_execute_once, con, sql, max_rows)
@@ -269,7 +267,6 @@ def _make_audit(
     *,
     status: str,
     compiled: CompiledQuery,
-    plan: LogicalPlan | None,
     question: str | None,
     row_count: int,
     truncated: bool,
@@ -284,9 +281,6 @@ def _make_audit(
         status=status,
         question_sha256=hashlib.sha256(question.encode()).hexdigest() if question else None,
         question_length=len(question) if question else None,
-        plan_id=str(plan.plan_id) if plan is not None else None,
-        plan_json=plan.to_json() if plan is not None else None,
-        explanation=explain_plan(plan) if plan is not None else None,
         sql=compiled.sql,
         plan_hash=compiled.plan_hash,
         sql_hash=compiled.sql_hash,

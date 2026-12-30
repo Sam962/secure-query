@@ -1,6 +1,7 @@
 """Random queries over random small tables: does a served query ever add a row up twice?
 
-`python -m tests.random_queries 0 30000` tries 30,000 of them. Each query is written once with
+`python -m tests.random_queries 0 30000` tries 30,000 of them, and with `keyed` after it over tables
+whose rows two columns name together. Each query is written once with
 marks: `<< >>` around a subquery, whose rows the truth query numbers, `{{ }}` around what only
 the truth query has and `[[ ]]` around what only the tested one has. The truth query counts the
 rows a value comes from, and the same rows once each: if the two differ, the total counted some
@@ -46,6 +47,21 @@ CATALOG = Catalog(
         for a, b, c, d in KEYS
     ],
 )
+PAIRS = {"snap": ["cust_id", "day"], "item": ["ord_id", "prod_id"]}
+"""Keyed: the columns that together name one row. `ord` and `snap` then hold the same kind of day, their period."""
+KEYED = CATALOG.model_copy(
+    update={
+        "tables": [
+            t.model_copy(
+                update={
+                    "key": [_Name(c) for c in PAIRS.get(t.name.lower(), [])],
+                    "period": "Day" if t.name in ("Ord", "Snap") else None,
+                }
+            )
+            for t in CATALOG.tables
+        ]
+    }
+)
 _NOT_COMPARED = ("number", "place", "other")
 
 
@@ -62,17 +78,23 @@ def hidden(rows: list[tuple[str, str]], plus: int = 0) -> str:
     return "{{" + "".join(f"{row} + {plus} AS {name}, " for row, name in rows) + "}}"
 
 
-def database(rng: random.Random) -> duckdb.DuckDBPyConnection:
-    """A few rows per table, with repeated and missing values."""
+def database(rng: random.Random, keyed: bool = False) -> duckdb.DuckDBPyConnection:
+    """A few rows per table, with repeated and missing values; keyed, no pair of PAIRS twice."""
     con = duckdb.connect()
     con.execute("PRAGMA disable_optimizer")  # DuckDB 2.0.0's returns wrong rows for some of these queries
     unique = {(table, column) for _, _, table, column in KEYS}
     for t, columns in TABLES.items():
         con.execute(f"CREATE TABLE {t} ({', '.join(f'{c} INT' for c in [*columns, 'rid'])})")
+        had = set()
         for i in range(1, (rng.randint(2, 4) if t in ("cust", "prod") else rng.randint(3, 8)) + 1):
             row = [
                 i if (t, c) in unique else None if rng.random() < 0.12 else rng.randint(1, 3) for c in columns
             ]
+            if keyed and t in PAIRS:
+                pair = tuple(row[list(columns).index(c)] for c in PAIRS[t])
+                if pair in had:
+                    continue
+                had.add(pair)
             con.execute(f"INSERT INTO {t} VALUES ({', '.join('?' * (len(row) + 1))})", [*row, i])
     return con
 
@@ -80,7 +102,8 @@ def database(rng: random.Random) -> duckdb.DuckDBPyConnection:
 class Writer:
     """Writes one random query."""
 
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(self, rng: random.Random, keyed: bool = False) -> None:
+        self.same = {"snap day": "day"} if keyed else {}
         self.rng, self.n, self.unions, self.outer = rng, 0, 0, []
 
     def name(self, prefix: str) -> str:
@@ -101,7 +124,7 @@ class Writer:
         a = self.name("a")
         if depth == 0 or self.chance(0.45):
             t = self.rng.choice(list(TABLES))
-            return f"{t} AS {a}", [Col(f"{a}.{c}", m, f"{a}.rid", (t, c)) for c, m in TABLES[t].items()]
+            return f"{t} AS {a}", [Col(f"{a}.{c}", self.same.get(m, m), f"{a}.rid", (t, c)) for c, m in TABLES[t].items()]
         body, outputs = self.subquery(depth - 1)
         return f"<<{body}>> AS {a}", [c._replace(sql=f"{a}.{c.sql}", row=f"{a}.{c.row or 'rid'}") for c in outputs]
 
@@ -260,9 +283,9 @@ def _outermost(text: str) -> list[str]:
     return found
 
 
-def query(seed: int) -> tuple[str, str]:
+def query(seed: int, keyed: bool = False) -> tuple[str, str]:
     """A query that adds up one value, and the truth query for it."""
-    writer = Writer(random.Random(seed))
+    writer = Writer(random.Random(seed), keyed)
     text, columns = writer.rows(2, most=2)
     value = writer.rng.choice([c for c in columns if c.means == "number"] or columns)
     tested = re.sub(r"\{\{.*?\}\}", "", text)
@@ -275,14 +298,14 @@ def query(seed: int) -> tuple[str, str]:
     return tested, f"SELECT COUNT({value.row}), COUNT(DISTINCT {value.row}) FROM {truth}"
 
 
-def run(first: int, count: int, *, tries: int = 6) -> tuple[Counter, list[str]]:
+def run(first: int, count: int, *, tries: int = 6, keyed: bool = False) -> tuple[Counter, list[str]]:
     """Counts of what happened, and the served queries that add some row up twice."""
-    databases = [database(random.Random(1000 + i)) for i in range(40)]
+    databases = [database(random.Random(1000 + i), keyed) for i in range(40)]
     seen, wrong = Counter(), []
     for seed in range(first, first + count):
-        sql, truth = query(seed)
+        sql, truth = query(seed, keyed)
         try:
-            validate_sql(sql, CATALOG)
+            validate_sql(sql, KEYED if keyed else CATALOG)
         except SqlValidationFailed:
             seen["refused"] += 1
             continue
@@ -301,7 +324,7 @@ def run(first: int, count: int, *, tries: int = 6) -> tuple[Counter, list[str]]:
 
 
 if __name__ == "__main__":
-    seen, wrong = run(int(sys.argv[1]), int(sys.argv[2]))
+    seen, wrong = run(int(sys.argv[1]), int(sys.argv[2]), keyed="keyed" in sys.argv)
     print(dict(seen), "| served, and a row counted twice:", len(wrong))
     for sql in sorted(wrong, key=len)[:10]:
         print("\n" + sql)

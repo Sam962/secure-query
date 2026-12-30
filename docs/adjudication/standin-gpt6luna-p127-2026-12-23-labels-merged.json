@@ -1,7 +1,0 @@
-{
- "s030": {
-  "label": "ambiguous",
-  "claude": "ambiguous",
-  "gpt51": "benchmark_fault"
- }
-}

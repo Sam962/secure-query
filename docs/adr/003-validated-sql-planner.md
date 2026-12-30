@@ -2,8 +2,8 @@
 
 **Status:** Accepted (rollout behind `SECURE_QUERY_PLANNER=sql`)
 **Date:** 2026-10-06
-**Supersedes:** [ADR 002](002-ir-boundary.md) in part — the LogicalPlan stays as it is;
-it is no longer the only way a question becomes SQL.
+**Supersedes:** ADR 002 (in git history).
+**Update 2026-12-29:** the LogicalPlan (LQP) described below is gone; validated SQL is the only path.
 
 ## Context
 
@@ -11,7 +11,7 @@ ADR 002 kept the model inside a small JSON plan format (LQP) so that nothing it
 wrote could reach the warehouse as SQL. On 400 Spider dev questions over 20
 schemas never used for tuning, with the same model (qwen2.5:7b), the same
 scoring and the same sample-agreement gate
-([STATUS](../STATUS.md#lqp-vs-validated-sql-on-spider-dev--2026-10-06)):
+(full diary: `git show evidence-2026-12:docs/STATUS.md`):
 
 | Planner | Policy | Right | Wrong | Precision |
 |---------|--------|-------|-------|-----------|

@@ -1,4 +1,4 @@
-"""Golden plan→SQL cases for Chinook (run by pytest). Live accuracy: evals.run."""
+"""Golden query→SQL cases for Chinook (run by pytest). Live accuracy: evals.run."""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from secure_query.demo.chinook import sample_catalog
-from secure_query.kernel.logical_plan import LogicalPlan
-from secure_query.kernel.validate import validate, validate_and_compile
+from secure_query.demo.load_chinook import DUCKDB_PATH
+from secure_query.engine.execute import execute_duckdb
+from secure_query.kernel.errors import SqlValidationFailed
+from secure_query.kernel.sql_validate import validate_sql
 
 CHINOOK_EVAL_DIR = Path(__file__).resolve().parent / "suites" / "chinook" / "golden"
 
@@ -26,74 +28,27 @@ def iter_cases(root: Path = CHINOOK_EVAL_DIR) -> list[Path]:
     return sorted(p for p in root.iterdir() if p.is_dir() and (p / "case.json").exists())
 
 
-def load_case(case_dir: Path) -> tuple[dict[str, Any], LogicalPlan]:
-    meta = json.loads((case_dir / "case.json").read_text())
-    plan = LogicalPlan.model_validate_json((case_dir / "plan.json").read_text())
-    return meta, plan
-
-
-def normalize_sql(sql: str) -> str:
-    return " ".join(sql.strip().split())
-
-
 def run_golden_case(case_dir: Path) -> CaseResult:
-    """plan.json → validate → compile → match expected.sql (and optional rows)."""
-    meta, plan = load_case(case_dir)
-    catalog = sample_catalog()
-    case_id = meta["id"]
-    errors: list[str] = []
-
-    if not meta.get("expect_validate_ok", True):
-        errs = validate(plan, catalog)
-        codes = {e.code for e in errs}
-        expected_codes = set(meta.get("expected_error_codes", []))
-        if not expected_codes and meta.get("checks", {}).get("expect_error_code"):
-            expected_codes = {meta["checks"]["expect_error_code"]}
-        if not expected_codes.issubset(codes):
-            errors.append(f"expected error codes {sorted(expected_codes)}, got {sorted(codes)}")
-        return CaseResult(case_id=case_id, passed=not errors, errors=errors)
-
+    """query.sql → the kernel → expected.sql or the error it must give, and the first rows."""
+    meta = json.loads((case_dir / "case.json").read_text())
+    case_id, wrong = meta["id"], meta.get("expected_error_codes", [])
     try:
-        compiled = validate_and_compile(plan, catalog)
-    except Exception as exc:  # noqa: BLE001 — surface in eval report
-        return CaseResult(case_id=case_id, passed=False, errors=[str(exc)])
-
-    expected_path = case_dir / "expected.sql"
-    if expected_path.exists():
-        expected = normalize_sql(expected_path.read_text())
-        actual = normalize_sql(compiled.sql)
-        if actual != expected:
-            errors.append(f"SQL mismatch:\n  expected: {expected}\n  actual:   {actual}")
-
-    # Optional DuckDB row check when sample DB is present
-    prefix = meta.get("expected_rows_prefix")
-    if prefix is not None:
-        from secure_query.demo.load_chinook import DUCKDB_PATH
-
-        if DUCKDB_PATH.exists():
-            import duckdb
-
-            con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
-            try:
-                rows = con.execute(compiled.sql).fetchall()
-            finally:
-                con.close()
-            for i, expected_row in enumerate(prefix):
-                if i >= len(rows):
-                    errors.append(f"missing result row {i}")
-                    break
-                actual_row = list(rows[i])
-                if not _rows_close(actual_row, expected_row):
-                    errors.append(
-                        f"row {i} mismatch: expected {expected_row!r}, got {actual_row!r}"
-                    )
-
-    return CaseResult(
-        case_id=case_id,
-        passed=not errors,
-        errors=errors,
-        sql=compiled.sql,
-    )
+        compiled = validate_sql((case_dir / "query.sql").read_text(), sample_catalog()).compiled
+    except SqlValidationFailed as exc:
+        codes = {e.code for e in exc.errors}
+        errors = [] if wrong and codes.issuperset(wrong) else [f"expected {wrong or 'no error'}, got {sorted(codes)}"]
+        return CaseResult(case_id=case_id, passed=not errors, errors=errors)
+    errors = [f"expected {wrong}, but the query passed"] if wrong else []
+    expected = " ".join((case_dir / "expected.sql").read_text().split()) if not wrong else compiled.sql
+    if compiled.sql != expected:
+        errors.append(f"SQL mismatch:\n  expected: {expected}\n  actual:   {compiled.sql}")
+    if DUCKDB_PATH.exists() and not errors:
+        rows = execute_duckdb(compiled, DUCKDB_PATH).rows
+        for i, expected_row in enumerate(meta.get("expected_rows_prefix", [])):
+            actual = list(rows[i]) if i < len(rows) else None
+            if actual is None or not _rows_close(actual, expected_row):
+                errors.append(f"row {i} mismatch: expected {expected_row!r}, got {actual!r}")
+    return CaseResult(case_id=case_id, passed=not errors, errors=errors, sql=compiled.sql)
 
 
 def _rows_close(actual: list[Any], expected: list[Any], tol: float = 1e-6) -> bool:

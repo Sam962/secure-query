@@ -7,16 +7,18 @@ from decimal import Decimal
 from numbers import Integral, Real
 from typing import Any, Sequence
 
+import sqlglot
+from sqlglot import exp
+from sqlglot.errors import SqlglotError
+from sqlglot.optimizer.scope import Scope, build_scope
+
 from secure_query.engine.execute import ExecutionResult
 from secure_query.kernel.catalog import Catalog
-from secure_query.kernel.compile import CompiledQuery
-from secure_query.kernel.explain import explain_plan
-from secure_query.kernel.logical_plan import LogicalPlan
-from secure_query.kernel.sql_validate import TIE_LOOKAHEAD
+from secure_query.kernel.limits import TIE_LOOKAHEAD
+from secure_query.kernel.query import CompiledQuery
 
 # Binary float dust around invoice money (523.0600000000003).
 _CENT_REL_TOL = 1e-8
-_VALUE_AGGS = frozenset({"sum", "avg", "min", "max"})
 
 
 def format_result_value(value: Any) -> Any:
@@ -47,46 +49,40 @@ def format_result_cell(value: Any, *, unit: str | None = None) -> str:
 
 
 def result_column_units(
-    columns: Sequence[str],
-    *,
-    plan: LogicalPlan | None,
-    catalog: Catalog | None,
-    compiled: CompiledQuery | None = None,
+    columns: Sequence[str], *, catalog: Catalog | None, compiled: CompiledQuery | None
 ) -> list[str | None]:
     """Catalog unit per result column. None when the column is not a measured amount."""
     units: list[str | None] = [None] * len(columns)
-    if catalog is None:
+    if catalog is None or compiled is None:
         return units
-    by_name: dict[str, str] = {}
+    try:
+        scope = build_scope(sqlglot.parse_one(compiled.sql, read=catalog.sql_dialect))
+    except SqlglotError:
+        return units
+    if scope is None or not isinstance(scope.expression, exp.Select) or len(scope.expression.expressions) != len(columns):
+        return units
+    return [_unit(output, scope, catalog) for output in scope.expression.expressions]
 
-    if compiled is not None and compiled.plan_hash.startswith("metric:"):
-        from secure_query.kernel.metrics import get_metric
 
-        metric = get_metric(compiled.plan_hash.split(":")[1], catalog)
-        if metric is not None and metric.unit:
-            labels = {g.split(".")[-1].lower() for g in metric.group_by}
-            for i, name in enumerate(columns):
-                if name.lower() not in labels:
-                    units[i] = metric.unit
-            if any(units):
-                return units
-
-    if plan is not None:
-        for agg in plan.aggregations:
-            if agg.fn not in _VALUE_AGGS or agg.column is None:
-                continue
-            spec = catalog.get_column(agg.column.table_id, agg.column.column_id)
-            if spec is not None and spec.unit:
-                by_name[agg.alias] = spec.unit
-        for col in _plan_output_columns(plan):
-            spec = catalog.get_column(col.table_id, col.column_id)
-            if spec is not None and spec.unit:
-                by_name[col.column_id] = spec.unit
-                by_name[f"{col.table_id}.{col.column_id}"] = spec.unit
-
-    for i, name in enumerate(columns):
-        units[i] = by_name.get(name)
-    return units
+def _unit(node: exp.Expression, scope: Scope, catalog: Catalog) -> str | None:
+    """The unit of the catalog column whose amount this is: the column, or a total, average, lowest
+    or highest of it. Anything computed (a ratio, a product, a count) has none that is known."""
+    while isinstance(node, (exp.Alias, exp.Paren, exp.Round, exp.Sum, exp.Avg, exp.Min, exp.Max)):
+        node = node.this
+    if not isinstance(node, exp.Column):
+        return None
+    source = scope.sources.get(node.table)
+    if isinstance(source, exp.Table):
+        spec = catalog.get_column(source.name, node.name)
+        return spec.unit if spec is not None else None
+    if not isinstance(source, Scope) or not isinstance(source.expression, exp.Select):
+        return None
+    for output in source.expression.expressions:
+        if output.alias_or_name.lower() == node.name.lower():
+            return _unit(output, source, catalog)
+        if isinstance(output, exp.Star) and len(source.sources) == 1:  # a table behind a row filter
+            return _unit(exp.column(node.name, table=next(iter(source.sources))), source, catalog)
+    return None
 
 
 def money_scale_note(
@@ -130,7 +126,6 @@ def tie_note(tied: int) -> str | None:
 
 def format_template_answer(
     question: str,
-    plan: LogicalPlan | None,
     result: ExecutionResult,
     *,
     catalog: Catalog | None = None,
@@ -138,13 +133,11 @@ def format_template_answer(
     max_rows_show: int = 10,
     tied_past_limit: int = 0,
 ) -> str:
-    """Deterministic answer: explain-back + small result table. No LLM."""
+    """Deterministic answer: small result table. No LLM."""
     units = result_column_units(
-        result.columns, plan=plan, catalog=catalog, compiled=compiled
+        result.columns, catalog=catalog, compiled=compiled
     )
     lines = [f"Question: {question}"]
-    if plan is not None:
-        lines.append(f"Plan: {explain_plan(plan)}")
     lines.append(f"Rows returned: {len(result.rows)}" + (" (truncated)" if result.truncated else ""))
     tie = tie_note(tied_past_limit)
     if tie:
@@ -172,16 +165,6 @@ def format_template_answer(
     if len(result.rows) > max_rows_show:
         lines.append(f"... and {len(result.rows) - max_rows_show} more rows")
     return "\n".join(lines)
-
-
-def _plan_output_columns(plan: LogicalPlan):
-    cols = []
-    if plan.group_by is not None:
-        cols.extend(plan.group_by.columns)
-    for agg in plan.aggregations:
-        if agg.column is not None:
-            cols.append(agg.column)
-    return cols
 
 
 def _scale_band(peak: float) -> str:

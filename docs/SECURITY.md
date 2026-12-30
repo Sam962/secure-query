@@ -28,18 +28,16 @@
 
 | Control | Implementation | Verified by |
 |---------|----------------|-------------|
-| LQP planner never outputs SQL | `planner.plan.parse_plan_json` + `_SQL_LEAK_RE` | `test_planner.py`, CI grep |
 | Model SQL is allowlist-validated and regenerated | `kernel/sql_validate.py`: one read-only query, made only of listed constructs and functions, catalog columns only, no PII, no whole row, approved joins, row filters, integer LIMIT. Taking a table or column out of the catalog, or restricting it, refuses every query that read it. `kernel/grain.py`: no total counts a row twice, through any subquery, CTE, window or subtotal | `test_sql_validate.py`, `test_adversarial.py`, `test_grain.py` (named shapes and random queries) |
 | The owner's rules hold in every query | `kernel/rules.py`: levels, the end of the data, `METRIC(id)`; the planner refuses a question that names a metric and is not answered with it | `test_rules.py` |
 | Every ask is traced | `kernel/trace.py` TraceRecord on ok/confirm/refuse | `test_trace.py` |
 | Only server-issued reviews execute | `api/service.py` `sign_review` / `execute_reviewed` | `test_api.py` |
 | A pick between disagreeing readings is recorded and cannot pass as an ordinary review | `api/service.py` `_readings`, `execute_reviewed(chosen_from=…)`; `kernel/evidence.py` signs `chosen_from` when set, so earlier bundles still verify | `test_service.py`, `test_api.py`, `test_evidence.py` |
 | A refusal that showed the readings records which ones | `api/service.py` `_offer`; `kernel/trace.py` and `kernel/evidence.py` `offered_readings` (signed when set) | `test_service.py`, `test_evidence.py` |
-| An answer whose own LIMIT cut through a tie says so, and records the count | `kernel/sql_validate.py` `tied_past_limit`; `api/service.py` `_finish`; `kernel/trace.py` and `kernel/evidence.py` `tied_past_limit` (signed when set) | `test_sql_validate.py`, `test_service.py`, `test_evidence.py` |
+| An answer whose own LIMIT cut through a tie says so, and records the count | `kernel/limits.py` `tied_past_limit`; `api/service.py` `_answer`; `kernel/trace.py` and `kernel/evidence.py` `tied_past_limit` (signed when set) | `test_sql_validate.py`, `test_service.py`, `test_evidence.py` |
 | A refusal names the kinds of difference between its two readings | `kernel/explain.py` `explain_difference`; `planner/sql_plan.py` `_disagreement`; `kernel/trace.py` and `kernel/evidence.py` `readings_differ_on` (signed when set) | `test_explain.py`, `test_service.py`, `test_evidence.py` |
 | The query that runs means what the model wrote | Each planner and kernel rewrite keeps the rows: 75 SQL shapes run as written and through `ask()` | `test_meaning.py` |
-| validate before compile | `validate_and_compile()` | unit tests |
-| AST-only compile | `kernel/compile.py` sqlglot nodes | CI grep (no f-string SQL) |
+| SQL is built from sqlglot nodes, never from text | `kernel/sql_validate.py`, `limits.py`, `row_filters.py`, `filters.py`, `metrics.py` | CI grep (no f-string SQL), `test_filters.py` |
 | Execute RO + timeout + limit | `engine/execute.py`; Postgres session `default_transaction_read_only`; timeouts cancel the query | `test_execute.py`, `test_postgres.py`, `test_databricks.py` |
 | Audit trail with principal | `AuditRecord` JSONL; the question is stored as SHA-256 + length, never as text | `test_execute.py`, `test_databricks.py` |
 | Approved catalog only | `demo/chinook.py` / reviewed UC draft | catalog tests |
@@ -63,7 +61,7 @@
 
 Unknown tokens/users are 401/403. A missing `allowed_tables` list in the registry is **no tables**, not all tables (except `dev` mode, where omitted env means the full demo catalog).
 
-Ratio metrics (`numerator` / `denominator`) expand to a `LogicalPlan`, so mandatory `row_filters` are injected and validated like any plan; a row filter on a table the metric does not read fails closed. `builtin` metrics compile from a code-registered AST without a plan, so they are refused when the principal has `row_filters`. Unity Catalog RLS is the backstop on Databricks.
+A metric is a definition the model writes SQL from, so its query gets the caller's `row_filters` like any other: a table the filter is not on is restricted through its approved join path, and a table with no such path, or with two, is refused. Unity Catalog RLS is the backstop on Databricks.
 
 The principals file is re-read when it changes, so access can be changed without a restart.
 
@@ -109,9 +107,9 @@ model serving, a self-hosted model) and qualify that model first ([EVAL.md](EVAL
 ## Rules
 
 1. `join_keys` is a strict allowlist: an empty list allows no joins. `allow_any_join=true` is dev-only. Principal slices keep only join keys between their allowed tables.
-2. Retrieval is never a security control — `validate()` always uses the full authorized catalog; a retrieval miss is a refusal, not a leak.
-3. Metrics are analyst-owned definitions in the catalog (`Catalog.metrics`), validated against the catalog at load. They are offered only if every table they read is in the principal's catalog. The model can pick a `metric_id`; it never supplies a definition.
-4. Never accept `principal_id`, `tenant_id`, or `allowed_tables` from a request body (`extra=forbid`). `/ask/execute` takes back the reviewed `plan` or `sql` from `/ask/review`; it is re-validated exactly like model output (catalog, PII, joins, row filters from the server-side principal) and regenerated, never executed as sent.
+2. Retrieval is never a security control — `validate_sql()` always uses the full authorized catalog; a retrieval miss is a refusal, not a leak.
+3. Metrics are analyst-owned definitions in the catalog (`Catalog.metrics`), validated against the catalog at load. They are offered only if every table they read is in the principal's catalog. The model can write `METRIC(id)` for a formula; the kernel puts the owner's formula there.
+4. Never accept `principal_id`, `tenant_id`, or `allowed_tables` from a request body (`extra=forbid`). `/ask/execute` takes back the reviewed `sql` from `/ask/review`; it is re-validated exactly like model output (catalog, PII, joins, row filters from the server-side principal) and regenerated, never executed as sent.
 5. `SECURE_QUERY_ENV=production` refuses `AUTH_MODE=dev`, refuses a catalog without an `approval` record, and refuses to start without a `SECURE_QUERY_REVIEW_SECRET` of at least 32 characters (Evidence Bundles must verify across restarts and workers).
 
 ## Postgres

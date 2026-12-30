@@ -6,11 +6,11 @@ Refuse with low_confidence rather than silently planning on the wrong slice.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 
 from secure_query.kernel.catalog import Catalog
 from secure_query.planner.retrieve import retrieve_tables, tokenize
+from secure_query.settings import setting
 
 
 @dataclass(frozen=True)
@@ -27,9 +27,9 @@ def confidence_threshold() -> float:
     """SECURE_QUERY_LINK_CONFIDENCE; 0 (the default) turns the refusal off.
 
     Off by default: at 0.55 on a 22-table catalog it refused 17 of 53 answerable
-    questions (docs/STATUS.md, 2026-11-11).
+    questions (docs/PLAN.md, not shipped).
     """
-    raw = (os.environ.get("SECURE_QUERY_LINK_CONFIDENCE") or "0").strip()
+    raw = setting("SECURE_QUERY_LINK_CONFIDENCE", "0")
     try:
         return min(1.0, max(0.0, float(raw)))
     except ValueError:

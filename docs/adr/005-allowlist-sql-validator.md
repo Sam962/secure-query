@@ -2,8 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-11  
-**Supersedes:** [ADR 004](004-keep-both-planners.md) for the *default* NL path —
-LQP remains for catalog-owned metrics only. Complements [ADR 003](003-validated-sql-planner.md).
+**Supersedes:** ADR 004 (in git history). Complements [ADR 003](003-validated-sql-planner.md).
 
 ## Context
 
@@ -21,8 +20,8 @@ execute and leaked PII. Fan-out aggregates laundered through a CTE, and
    function of those). Forbidden AST shapes are rejected by name.
 2. **Validated SQL is the default** NL planner (`SECURE_QUERY_PLANNER=sql`).
    Update 2026-11-22: it is the only NL planner; the LogicalPlan question planner was removed.
-3. **LQP** stays as the IR for analyst-owned metrics and deterministic explain-back,
-   not as a peer NL path.
+3. **LQP** stayed for analyst-owned metrics until 2026-12-29, when it was removed: a metric
+   is now the owner's definition, checked as SQL.
 4. Every ask writes a **TraceRecord** (including refusals), separate from execute audit.
 
 ## Consequences
@@ -46,4 +45,4 @@ test. An aggregate must be one sqlglot knows as an aggregate, or the double-coun
 
 Both gates in the last bullet were measured (PLAN 1.4 and 1.5). DPC-lite never changed an
 outcome and was deleted. The link-confidence refusal would have refused 32% of answerable
-questions and is off by default. See [STATUS.md](../STATUS.md).
+questions and is off by default. Details: `git show evidence-2026-12:docs/STATUS.md`.

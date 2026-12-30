@@ -14,7 +14,7 @@ from secure_query.engine.databricks import (
     pii_risk_from_tags,
 )
 from secure_query.engine.execute import ExecuteOptions, ExecutionError
-from secure_query.kernel.compile import CompiledQuery
+from secure_query.kernel.query import CompiledQuery
 
 
 def test_map_uc_dtype() -> None:
@@ -173,7 +173,7 @@ class _FakeConnection:
 
 
 def test_execute_databricks_with_injected_connection(tmp_path: Path) -> None:
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     con = _FakeConnection(rows=[(1,), (2,), (3,)], columns=["n"])
     principal = Principal(principal_id="alice", tenant_id="sales")
     audit_path = tmp_path / "audit.jsonl"
@@ -194,7 +194,7 @@ def test_execute_databricks_with_injected_connection(tmp_path: Path) -> None:
 
 
 def test_execute_databricks_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
 
     def hang(*_a, **_k):
         import time
@@ -234,12 +234,47 @@ def test_databricks_timeout_cancels_the_running_statement() -> None:
 
     con = _FakeConnection(rows=[], columns=["n"])
     con.cursor = lambda: SlowCursor()  # type: ignore[method-assign]
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     before = set(threading.enumerate())
     with pytest.raises(ExecutionError, match="timeout"):
         execute_databricks(compiled, connection=con, options=ExecuteOptions(timeout_seconds=0.2))
     assert cancelled.is_set()
     assert not [t for t in set(threading.enumerate()) - before if t.name.startswith("sq-databricks")]
+
+
+@pytest.mark.parametrize("fails_at", ["opening", "the statement", "the query itself"])
+def test_a_warehouse_that_is_down_is_told_from_a_query_that_is_wrong(monkeypatch: pytest.MonkeyPatch, fails_at: str) -> None:
+    from secure_query.engine import databricks as engine
+    from secure_query.engine.execute import WarehouseUnavailable
+
+    class RequestError(Exception):
+        """As the connector names it."""
+
+    class MaxRetryDurationError(RequestError):
+        pass
+
+    class Connection:
+        def cursor(self):
+            return self
+
+        def execute(self, sql):
+            raise MaxRetryDurationError("down") if fails_at == "the statement" else ValueError("no such column")
+
+        def close(self):
+            pass
+
+    def connect(**settings):
+        if fails_at == "opening":
+            raise ValueError("BAD_REQUEST: Cannot create the resource")
+        return Connection()
+
+    monkeypatch.setattr(engine, "resolve_warehouse_token", lambda principal: "t")
+    monkeypatch.setattr(engine, "databricks_settings_from_env", lambda access_token: {})
+    monkeypatch.setattr(engine, "_POOL", engine._ConnectionPool())
+    monkeypatch.setattr(engine, "_connect", connect)
+    with pytest.raises(ExecutionError) as caught:
+        execute_databricks(CompiledQuery.of("SELECT 1"))
+    assert isinstance(caught.value, WarehouseUnavailable) is (fails_at != "the query itself")
 
 
 def test_databricks_timeout_holds_while_the_connector_waits_to_retry(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -282,7 +317,7 @@ def test_databricks_timeout_holds_while_the_connector_waits_to_retry(monkeypatch
     monkeypatch.setattr(engine, "databricks_settings_from_env", lambda access_token: {})
     monkeypatch.setattr(engine, "_POOL", engine._ConnectionPool())
     monkeypatch.setattr(engine, "_connect", lambda **settings: Connection())
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     started = time.monotonic()
     try:
         with pytest.raises(ExecutionError, match="timeout"):
@@ -379,7 +414,7 @@ def test_connection_pins_the_catalog_and_schema(monkeypatch) -> None:
 
     from secure_query.engine import databricks
     from secure_query.engine.execute import ExecutionError
-    from secure_query.kernel.compile import CompiledQuery
+    from secure_query.kernel.query import CompiledQuery
 
     for key, value in {
         "DATABRICKS_HOST": "https://dbc.example.com",
@@ -394,14 +429,14 @@ def test_connection_pins_the_catalog_and_schema(monkeypatch) -> None:
     monkeypatch.setenv("SECURE_QUERY_DATABRICKS_SCHEMA", "main.sales")
     seen: dict = {}
     monkeypatch.setattr(databricks, "_connect", lambda **kw: seen.update(kw) or _FakeConnection(rows=[], columns=[]))
-    databricks.execute_databricks(CompiledQuery(sql="SELECT 1", plan_hash="h", sql_hash="h", parameters=[]))
+    databricks.execute_databricks(CompiledQuery.of("SELECT 1"))
     assert seen["catalog"] == "main" and seen["schema"] == "sales"
     assert seen["access_token"] == "pat"
 
 
 def test_execute_uses_end_user_token(monkeypatch) -> None:
     from secure_query.engine import databricks
-    from secure_query.kernel.compile import CompiledQuery
+    from secure_query.kernel.query import CompiledQuery
 
     monkeypatch.setenv("DATABRICKS_HOST", "https://dbc.example.com")
     monkeypatch.setenv("DATABRICKS_HTTP_PATH", "/sql/1.0/warehouses/abc")
@@ -414,7 +449,7 @@ def test_execute_uses_end_user_token(monkeypatch) -> None:
     )
     principal = Principal(principal_id="alice", tenant_id="sales", warehouse_token="user-obo")
     databricks.execute_databricks(
-        CompiledQuery(sql="SELECT 1", plan_hash="h", sql_hash="h", parameters=[]),
+        CompiledQuery.of("SELECT 1"),
         principal=principal,
     )
     assert seen["access_token"] == "user-obo"
@@ -436,7 +471,7 @@ def test_connections_are_reused_per_credential_and_dropped_after_a_failure(monke
 
     monkeypatch.setattr(databricks, "_connect", connect)
     databricks._POOL.close_all()
-    compiled = CompiledQuery(sql="SELECT 1", plan_hash="p", sql_hash="s", parameters=[])
+    compiled = CompiledQuery.of("SELECT 1")
     alice = Principal(principal_id="alice", tenant_id="t", warehouse_token="alice-token")
     bob = Principal(principal_id="bob", tenant_id="t", warehouse_token="bob-token")
 
